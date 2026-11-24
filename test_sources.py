@@ -1,0 +1,515 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import sources
+import renewmap_compare
+import renewmap_report
+import renewmap_forecast
+
+
+class FakeResponse:
+    def __init__(self, payload=None, error=None, text=None):
+        self.payload = payload
+        self.error = error
+        self.text = text
+
+    def raise_for_status(self):
+        if self.error:
+            raise self.error
+
+    def json(self):
+        return self.payload
+
+
+class RenewmapSnapshotTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.latest = self.root / "renewmap_projects.json"
+        self.snapshots = self.root / "renewmap" / "snapshots"
+        self.log = self.root / "renewmap" / "renewmap_run_log.jsonl"
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def fetch(self, payload=None, error=None, text=None):
+        response = FakeResponse(payload=payload, error=error, text=text)
+        return lambda *args, **kwargs: response
+
+    def test_snapshot_preserves_response_text(self):
+        payload = {"projects": [{"id": "P1"}]}
+        response_text = '{"projects":[{"id":"P1"}]}'
+
+        sources.refresh_renewmap(
+            path=self.latest,
+            snapshots_dir=self.snapshots,
+            run_log=self.log,
+            get=self.fetch(payload, text=response_text),
+            key="test-key",
+        )
+
+        snapshot = next(self.snapshots.glob("*.json"))
+        self.assertEqual(response_text, snapshot.read_text(encoding="utf-8"))
+
+    def test_repeated_successes_create_distinct_snapshots(self):
+        payload = {"projects": [{"id": "P1"}, {"id": "P2"}]}
+        sources.refresh_renewmap(
+            path=self.latest,
+            snapshots_dir=self.snapshots,
+            run_log=self.log,
+            get=self.fetch(payload),
+            key="test-key",
+        )
+        sources.refresh_renewmap(
+            path=self.latest,
+            snapshots_dir=self.snapshots,
+            run_log=self.log,
+            get=self.fetch(payload),
+            key="test-key",
+        )
+
+        snapshots = list(self.snapshots.glob("*.json"))
+        self.assertEqual(2, len(snapshots))
+        for snapshot in snapshots:
+            self.assertEqual(payload, json.loads(snapshot.read_text(encoding="utf-8")))
+        self.assertEqual(2, len(self.log.read_text(encoding="utf-8").splitlines()))
+
+    def test_failure_does_not_replace_saved_data_or_create_snapshot(self):
+        payload = {"projects": [{"id": "P1"}]}
+        sources.refresh_renewmap(
+            path=self.latest,
+            snapshots_dir=self.snapshots,
+            run_log=self.log,
+            get=self.fetch(payload),
+            key="test-key",
+        )
+        original = self.latest.read_bytes()
+        original_snapshots = list(self.snapshots.glob("*.json"))
+
+        entry = sources.refresh_renewmap(
+            path=self.latest,
+            snapshots_dir=self.snapshots,
+            run_log=self.log,
+            get=self.fetch(error=RuntimeError("API unavailable")),
+            key="test-key",
+        )
+
+        self.assertIn("error", entry)
+        self.assertEqual(original, self.latest.read_bytes())
+        self.assertEqual(original_snapshots, list(self.snapshots.glob("*.json")))
+        log_entries = [
+            json.loads(line)
+            for line in self.log.read_text(encoding="utf-8").splitlines()
+        ]
+        self.assertTrue(log_entries[0]["success"])
+        self.assertFalse(log_entries[-1]["success"])
+
+
+class RenewmapComparisonTests(unittest.TestCase):
+    def test_addition_removal_status_transition_and_field_change(self):
+        before = {"projects": [
+            {
+                "id": "P1",
+                "name": "Alpha",
+                "status": "Planned",
+                "capacity_mw": 100,
+                "state": "NSW",
+            },
+            {
+                "id": "P2",
+                "name": "Removed project",
+                "status": "Construction",
+                "capacity_mw": 50,
+            },
+            {
+                "name": "No stable identifier",
+                "status": "Planned",
+            },
+        ]}
+        after = {"projects": [
+            {
+                "id": "P1",
+                "name": "Alpha",
+                "status": "Construction",
+                "capacity_mw": 125,
+                "state": "NSW",
+            },
+            {
+                "id": "P3",
+                "name": "Added project",
+                "status": "Planned",
+                "capacity_mw": 75,
+            },
+        ]}
+
+        result = renewmap_compare.compare_projects(
+            before, after, "before.json", "after.json"
+        )
+
+        self.assertEqual(1, result["totals"]["additions"])
+        self.assertEqual(1, result["totals"]["observed_disappearances"])
+        self.assertEqual(1, result["totals"]["status_transitions"])
+        self.assertEqual(1, result["totals"]["unidentified_before"])
+        self.assertEqual(0, result["totals"]["unidentified_after"])
+        self.assertFalse(result["confirmed_cancellations"])
+
+        alpha_changes = next(
+            item for item in result["field_changes"]
+            if item["project"]["identity"] == "id:P1"
+        )
+        changed_names = {item["field"] for item in alpha_changes["changes"]}
+        self.assertIn("status", changed_names)
+        self.assertIn("capacity_mw", changed_names)
+
+    def test_removal_is_not_inferred_as_cancellation(self):
+        before = {"projects": [
+            {"id": "P1", "name": "Gone", "status": "Construction"},
+        ]}
+        after = {"projects": []}
+
+        result = renewmap_compare.compare_projects(
+            before, after, "before.json", "after.json"
+        )
+
+        self.assertEqual(1, result["totals"]["observed_disappearances"])
+        self.assertEqual([], result["confirmed_cancellations"])
+        self.assertEqual([], result["status_transitions"])
+
+    def test_explicit_cancellation_status_is_confirmed(self):
+        before = {"projects": [
+            {"project_id": "P1", "status": "Construction"},
+        ]}
+        after = {"projects": [
+            {"project_id": "P1", "status": "Cancelled"},
+        ]}
+
+        result = renewmap_compare.compare_projects(
+            before, after, "before.json", "after.json"
+        )
+
+        self.assertEqual(1, len(result["confirmed_cancellations"]))
+        self.assertTrue(
+            result["status_transitions"][0]["confirmed_cancellation"]
+        )
+
+    def test_duplicate_stable_identifier_is_ambiguous(self):
+        before = {"projects": [
+            {"renewmap_id": "DUP", "name": "One"},
+            {"renewmap_id": "DUP", "name": "Two"},
+        ]}
+        after = {"projects": []}
+
+        result = renewmap_compare.compare_projects(
+            before, after, "before.json", "after.json"
+        )
+
+        self.assertEqual(1, result["totals"]["ambiguous_identifier_values"])
+        self.assertEqual(["renewmap_id:DUP"], result["ambiguous_identifier_values"])
+        self.assertEqual(0, result["totals"]["observed_disappearances"])
+
+
+class RenewmapReportTests(unittest.TestCase):
+    def test_counts_capacity_location_quality_and_trends(self):
+        before = {
+            "projects": [
+                {"id": "P1", "status": "Planned", "capacity_mw": 100,
+                 "state": "NSW", "region": "Sydney"},
+                {"id": "P2", "status": "Construction", "capacity_mw": "50 MW",
+                 "state": "VIC", "region": "Melbourne"},
+                {"id": "P3", "status": None, "capacity_mw": "unknown",
+                 "location": {"state": "QLD"}},
+            ]
+        }
+        after = {
+            "projects": [
+                {"id": "P1", "status": "Construction", "capacity_mw": 125,
+                 "state": "NSW", "region": "Sydney"},
+                {"id": "P4", "status": "Planned", "capacity_mw": -10,
+                 "state": "SA", "region": "Adelaide"},
+            ]
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            before_path = root / "before.json"
+            after_path = root / "after.json"
+            before_path.write_text(json.dumps(before), encoding="utf-8")
+            after_path.write_text(json.dumps(after), encoding="utf-8")
+
+            report = renewmap_report.build_report([before_path, after_path], data_centres_only=False)
+            snapshot = report["snapshots"][-1]
+
+            self.assertEqual(2, snapshot["project_count"])
+            self.assertEqual(125.0, snapshot["known_capacity_mw"])
+            self.assertEqual({"NSW": 125.0}, snapshot["known_capacity_by_state_mw"])
+            self.assertEqual(1, snapshot["data_quality"]["invalid_capacity"])
+            self.assertEqual(1, report["trends"][0]["totals"]["additions"])
+            self.assertEqual(2, report["trends"][0]["totals"]["observed_disappearances"])
+            self.assertEqual(1, report["trends"][0]["totals"]["status_transitions"])
+
+    def test_missing_location_and_capacity_are_separate_buckets(self):
+        payload = {"projects": [
+            {"id": "P1", "phase": "Proposed", "capacity": "not available"},
+            {"id": "P2", "phase": "Operating", "capacity": 25},
+        ]}
+
+        snapshot = renewmap_report.snapshot_report(payload, "sample.json")
+
+        self.assertEqual(25.0, snapshot["known_capacity_mw"])
+        self.assertEqual({"<missing>": 2}, snapshot["state_counts"])
+        self.assertEqual(1, snapshot["data_quality"]["invalid_capacity"])
+        self.assertEqual(2, snapshot["data_quality"]["missing_location"]["state"])
+
+
+class RenewmapForecastTests(unittest.TestCase):
+    def test_manual_unit_conversion_and_commissioning_fraction(self):
+        project = {
+        "id": "P1",
+        "name": "Example",
+        "capacity_mw": 100,
+        "commissioning_date": "2027-07-01",
+        }
+        scenario = {
+        "it_load_fraction": 0.5,
+        "utilization": 1.0,
+        "pue": 2.0,
+        "project_probability": 1.0,
+        "ramp_up": [1.0],
+        }
+
+        result = renewmap_forecast.calculate_project_forecast(
+        project, "manual", scenario, 2027, 2028
+        )
+
+        self.assertEqual(2027, result["annual"][0]["year"])
+        self.assertAlmostEqual(
+        100.0 * 0.5 * 2.0 * (13 - 7) / 12.0,
+        result["annual"][0]["average_demand_mw"],
+        )
+        self.assertEqual(100.0, result["annual"][1]["average_demand_mw"])
+        self.assertEqual([], result["issues"])
+
+    def test_explicit_it_load_does_not_apply_it_load_fraction(self):
+        project = {
+        "id": "P1",
+        "it_load_mw": 40,
+        "commissioning_year": 2026,
+        }
+        scenario = {
+        "it_load_fraction": 0.1,
+        "utilization": 0.5,
+        "pue": 1.5,
+        "project_probability": 1.0,
+        "ramp_up": [1.0],
+        }
+
+        result = renewmap_forecast.calculate_project_forecast(
+        project, "manual", scenario, 2026, 2026
+        )
+
+        self.assertEqual("explicit_it_load", result["capacity_type"])
+        self.assertAlmostEqual(30.0, result["annual"][0]["average_demand_mw"])
+
+    def test_missing_capacity_and_commissioning_are_explicit(self):
+        result = renewmap_forecast.calculate_project_forecast(
+        {"id": "P1"},
+        "manual",
+        renewmap_forecast.DEFAULT_ASSUMPTIONS["scenarios"]["medium"],
+        2026,
+        2027,
+        )
+
+        self.assertIn("missing_capacity", result["issues"])
+        self.assertIn("missing_commissioning_date", result["issues"])
+        self.assertEqual([], result["annual"])
+
+    def test_aggregate_totals_for_two_projects(self):
+        payload = {
+        "projects": [
+            {
+                "id": "P1",
+                "it_load_mw": 10,
+                "commissioning_date": "2026-01-01",
+            },
+            {
+                "id": "P2",
+                "it_load_mw": 10,
+                "commissioning_date": "2026-01-01",
+            },
+        ]
+        }
+        assumptions = {
+        "units": {},
+        "scenarios": {
+            "medium": {
+                "it_load_fraction": 1.0,
+                "utilization": 1.0,
+                "pue": 1.0,
+                "project_probability": 1.0,
+                "ramp_up": [1.0],
+            }
+        },
+        }
+
+        forecast = renewmap_forecast.build_forecast(
+        payload, assumptions, 2026, 2026
+        )
+
+        self.assertEqual(
+        20.0,
+        forecast["annual_totals"]["medium"]["2026"]["average_demand_mw"],
+        )
+        self.assertEqual(
+        175200.0,
+        forecast["annual_totals"]["medium"]["2026"]["annual_demand_mwh"],
+        )
+
+
+def real_shape(pid, tech, status, mw, state="NSW", sub_region="Sydney (SYD)"):
+    return {
+        "id": pid, "project_name": f"Project {pid}", "technology": tech,
+        "project_type": "load", "project_status": status, "project_size_mw": mw,
+        "state": state, "council_area": "Council",
+        "fields": [{"field_key": "aemo_sub_region_prj", "value": [sub_region]}],
+    }
+
+
+class RealPayloadShapeTests(unittest.TestCase):
+    def test_filter_keeps_only_data_centres(self):
+        payload = {"projects": [
+            real_shape("A", "Data Centre", "Operating", "10"),
+            real_shape("B", "Solar PV", "Operating", "100"),
+        ]}
+        kept = renewmap_compare.filter_data_centres(payload)
+        self.assertEqual(["A"], [p["id"] for p in kept["projects"]])
+
+    def test_report_uses_real_field_names(self):
+        payload = {"projects": [
+            real_shape("A", "Data Centre", "Operating", "10"),
+            real_shape("C", "Data Centre", "Abandoned", None, state="VIC"),
+        ]}
+        snap = renewmap_report.snapshot_report(payload, "s")
+        self.assertEqual(10.0, snap["known_capacity_mw"])
+        self.assertEqual(2, snap["region_counts"]["Sydney (SYD)"])
+        self.assertEqual({"Council": 2}, snap["lga_counts"])
+        self.assertEqual(1, snap["data_quality"]["missing_capacity"])
+
+    def test_abandoned_is_cancellation_and_nested_field_change_is_traced(self):
+        before = {"projects": [real_shape("A", "Data Centre", "Development", "10")]}
+        after = {"projects": [real_shape("A", "Data Centre", "Abandoned", "10")]}
+        after["projects"][0]["fields"].append({"field_key": "da_approval_prj", "value": "2025-01-01"})
+        result = renewmap_compare.compare_projects(before, after, "b", "a")
+        self.assertEqual(1, len(result["confirmed_cancellations"]))
+        changed = {c["field"] for c in result["field_changes"][0]["changes"]}
+        self.assertIn("fields.da_approval_prj", changed)
+
+    def test_status_timing_fallback_and_exclusion(self):
+        scenario = renewmap_forecast.DEFAULT_ASSUMPTIONS["scenarios"]["medium"]
+        op = renewmap_forecast.calculate_project_forecast(
+            real_shape("A", "Data Centre", "Operating", "100"), "medium", scenario, 2026, 2026)
+        # 100 MW * 0.6 IT * 1.35 PUE * 0.75 util * probability 1.0 * ramp 1.0
+        self.assertAlmostEqual(60.75, op["annual"][0]["average_demand_mw"])
+        self.assertEqual("status_assumption", op["commissioning_date_source"])
+        dev = renewmap_forecast.calculate_project_forecast(
+            real_shape("B", "Data Centre", "Development", "100"), "medium", scenario, 2026, 2030)
+        self.assertEqual("2029-07-01", dev["commissioning_date"])
+        self.assertEqual(0.0, dev["annual"][2]["average_demand_mw"])
+        gone = renewmap_forecast.calculate_project_forecast(
+            real_shape("C", "Data Centre", "Abandoned", "100"), "medium", scenario, 2026, 2030)
+        self.assertIn("excluded_status", gone["issues"])
+        self.assertEqual([], gone["annual"])
+
+
+class ManualOverrideTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.overrides = self.root / "manual_overrides.csv"
+        self.overrides.write_text(
+            "project_id,capacity_mw,rez,aemo_rez,aemo_sub_region,state,council_area,"
+            "network,commissioning_date,notes\n"
+            "P1,25,Q1,Central West Orana,New South Wales (NNSW),NSW,Example LGA,"
+            "NEM,2028-01-01,Analyst correction\n",
+            encoding="utf-8",
+        )
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_overrides_are_used_in_reports_and_forecasts_without_mutating_source(self):
+        project = {
+            "id": "P1",
+            "technology": "Data Centre",
+            "project_status": "Development",
+            "project_size_mw": None,
+            "state": "VIC",
+            "region": "Original region",
+            "rez": "Original REZ",
+        }
+        payload = {"projects": [project]}
+        snapshot_path = self.root / "snapshot.json"
+        snapshot_path.write_text(json.dumps(payload), encoding="utf-8")
+
+        report = renewmap_report.build_report(
+            [snapshot_path], overrides_path=self.overrides
+        )
+        snapshot = report["snapshots"][0]
+        self.assertEqual(25.0, snapshot["known_capacity_mw"])
+        self.assertEqual({"Q1": 1}, snapshot["rez_counts"])
+        self.assertEqual({"Q1": 25.0}, snapshot["known_capacity_by_rez_mw"])
+        self.assertEqual({"New South Wales (NNSW)": 1}, snapshot["region_counts"])
+        self.assertEqual({"Central West Orana": 1}, snapshot["aemo_rez_counts"])
+        self.assertEqual(1, report["manual_overrides"]["matched_latest"])
+        outputs = renewmap_report.save_report(report, self.root / "reports")
+        self.assertIn("capacity_rez", outputs)
+        self.assertEqual(
+            "value,known_capacity_mw\nQ1,25.0\n",
+            outputs["capacity_rez"].read_text(encoding="utf-8"),
+        )
+
+        forecast = renewmap_forecast.build_forecast(
+            payload,
+            renewmap_forecast.DEFAULT_ASSUMPTIONS,
+            2028,
+            2028,
+            overrides_path=self.overrides,
+        )
+        medium = next(
+            row for row in forecast["projects"]
+            if row["scenario"] == "medium"
+        )
+        self.assertEqual(25.0, medium["capacity_mw"])
+        self.assertEqual("2028-01-01", medium["commissioning_date"])
+        self.assertEqual("VIC", project["state"])
+        self.assertEqual("Original region", project["region"])
+        self.assertIsNone(project["project_size_mw"])
+
+    def test_duplicate_project_ids_are_rejected(self):
+        self.overrides.write_text(
+            "project_id,capacity_mw\nP1,10\nP1,20\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "duplicates project_id"):
+            renewmap_forecast.build_forecast(
+                {"projects": []},
+                renewmap_forecast.DEFAULT_ASSUMPTIONS,
+                2028,
+                2028,
+                overrides_path=self.overrides,
+            )
+
+    def test_invalid_manual_capacity_is_rejected(self):
+        self.overrides.write_text(
+            "project_id,capacity_mw\nP1,-1\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "non-negative"):
+            renewmap_report.build_report(
+                [self.root / "unused.json"], overrides_path=self.overrides
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

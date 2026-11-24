@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.tmp
+
+# Private credential
+data/renewmap_api_key.txt
+
+# Generated/runtime data
+data/renewmap_projects.json
+data/renewmap_source_status.json
+data/renewmap/renewmap_run_log.jsonl
+data/renewmap/snapshots/*.json
+data/renewmap/comparisons/*.json
+data/renewmap/reports/*
+data/renewmap/scenarios/forecast.json
+data/renewmap/scenarios/project_year_forecast.csv
+data/renewmap/scenarios/annual_totals.csv

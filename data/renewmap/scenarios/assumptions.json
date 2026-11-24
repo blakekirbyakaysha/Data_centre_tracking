@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "units": {
+    "capacity": "MW",
+    "annual_demand": "MWh/year",
+    "peak_or_average_demand": "MW",
+    "pue": "ratio; total facility demand / IT electrical demand",
+    "utilization": "fraction of nameplate or average load",
+    "probability": "fraction",
+    "status_timing_years": "years after the forecast start year (commissioned 1 July); 'operating' = already running and fully ramped; null = excluded"
+  },
+  "notes": "Renewmap capacity is treated as facility/grid capacity unless an explicit IT-load field is present. Renewmap has no commissioning date for data centres, so timing comes from status_timing_years. These are planning assumptions, not observed Renewmap facts.",
+  "scenarios": {
+    "low": {
+      "it_load_fraction": 0.4,
+      "utilization": 0.7,
+      "pue": 1.5,
+      "project_probability": 0.5,
+      "ramp_up": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "status_probability": {
+        "Operating": 1.0,
+        "Commissioning": 1.0,
+        "Construction": 0.9
+      },
+      "status_timing_years": {
+        "Operating": "operating",
+        "Commissioning": 0,
+        "Construction": 2,
+        "Development": 5,
+        "Abandoned": null,
+        "Decommissioned": null
+      }
+    },
+    "medium": {
+      "it_load_fraction": 0.6,
+      "utilization": 0.75,
+      "pue": 1.35,
+      "project_probability": 0.75,
+      "ramp_up": [
+        0.5,
+        0.75,
+        1.0
+      ],
+      "status_probability": {
+        "Operating": 1.0,
+        "Commissioning": 1.0,
+        "Construction": 0.95
+      },
+      "status_timing_years": {
+        "Operating": "operating",
+        "Commissioning": 0,
+        "Construction": 1,
+        "Development": 3,
+        "Abandoned": null,
+        "Decommissioned": null
+      }
+    },
+    "high": {
+      "it_load_fraction": 0.8,
+      "utilization": 0.85,
+      "pue": 1.25,
+      "project_probability": 1.0,
+      "ramp_up": [
+        0.75,
+        1.0
+      ],
+      "status_probability": {
+        "Operating": 1.0,
+        "Commissioning": 1.0,
+        "Construction": 1.0
+      },
+      "status_timing_years": {
+        "Operating": "operating",
+        "Commissioning": 0,
+        "Construction": 1,
+        "Development": 2,
+        "Abandoned": null,
+        "Decommissioned": null
+      }
+    }
+  }
+}
