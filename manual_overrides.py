@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import csv
+import json
 import math
+from datetime import date
 from pathlib import Path
 
 from renewmap_compare import IDENTIFIER_FIELDS
@@ -20,8 +22,231 @@ OVERRIDE_FIELDS = {
     "council_area": "council_area",
     "network": "network",
     "commissioning_date": "commissioning_date",
+    "da_submission_date": "da_submission_prj",
+    "da_approval_date": "da_approval_prj",
 }
-CSV_FIELDS = ["project_id", *OVERRIDE_FIELDS, "notes"]
+CONTEXT_FIELDS = [
+    "project_name",
+    "project_status",
+    "da_status",
+    "existing_da_submission",
+    "existing_da_approval",
+]
+CSV_FIELDS = ["project_id", *CONTEXT_FIELDS, *OVERRIDE_FIELDS, "notes"]
+SOURCE_VALUE_FIELDS = {
+    "capacity_mw": (
+        "project_size_mw",
+        "capacity_mw",
+        "capacityMW",
+        "capacity",
+        "megawatts",
+        "mw",
+    ),
+    "rez": ("rez",),
+    "aemo_rez": ("aemo_rez", "aemo_rez_2026_prj", "aemo_rez_2024_prj"),
+    "aemo_sub_region": ("region", "aemo_sub_region_prj"),
+    "state": ("state",),
+    "council_area": ("council_area",),
+    "network": ("network",),
+    "commissioning_date": (
+        "commissioning_date",
+        "operation_date",
+        "completion_date",
+        "expected_commissioning_date",
+        "expected_operation_date",
+    ),
+    "da_submission_date": ("da_submission_prj",),
+    "da_approval_date": ("da_approval_prj",),
+}
+
+
+def nested_field(project: dict, field_key: str):
+    entries = project.get("fields")
+    if isinstance(entries, list):
+        for entry in entries:
+            if isinstance(entry, dict) and entry.get("field_key") == field_key:
+                return entry.get("value")
+    return None
+
+
+def _text(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, list):
+        values = [str(item).strip() for item in value if item is not None and str(item).strip()]
+        return "; ".join(values)
+    if isinstance(value, dict):
+        return ""
+    text = str(value).strip()
+    return text if text else ""
+
+
+def _missing_capacity(project: dict) -> bool:
+    for field in ("it_load_mw", "it_capacity_mw", "data_centre_it_load_mw",
+                  "it_load_kw", "it_capacity_kw", "capacity_kw", "megawatts_kw",
+                  "project_size_mw", "capacity_mw", "capacityMW", "capacity",
+                  "megawatts", "mw"):
+        if field not in project:
+            continue
+        value = project[field]
+        if value is None or isinstance(value, bool):
+            continue
+        try:
+            if isinstance(value, str):
+                text = value.strip().replace(",", "")
+                if text.lower().endswith("mw"):
+                    text = text[:-2].strip()
+                elif text.lower().endswith("kw"):
+                    text = text[:-2].strip()
+                    number = float(text) / 1000.0
+                    if math.isfinite(number) and number >= 0:
+                        return False
+                    continue
+                number = float(text)
+            elif isinstance(value, (int, float)):
+                number = float(value)
+            else:
+                continue
+        except ValueError:
+            continue
+        if math.isfinite(number) and number >= 0:
+            return False
+    return True
+
+
+def _missing_forecast_timing(project: dict) -> bool:
+    from renewmap_forecast import (
+        DEFAULT_ASSUMPTIONS,
+        parse_commissioning_date,
+        status_timing,
+    )
+
+    commissioning, _ = parse_commissioning_date(project)
+    if commissioning is not None:
+        return False
+    _, fallback_state = status_timing(
+        project,
+        DEFAULT_ASSUMPTIONS["scenarios"]["medium"],
+        2026,
+    )
+    return fallback_state in ("missing", "invalid")
+
+
+def needs_manual_override(project: dict) -> bool:
+    """Whether a project should be listed for analyst review."""
+    if not isinstance(project, dict):
+        return False
+
+    if _missing_capacity(project):
+        return True
+    if _missing_forecast_timing(project):
+        return True
+
+    if _text(project.get("da_status")).casefold() == "approved":
+        if not _text(nested_field(project, "da_approval_prj")):
+            return True
+
+    from renewmap_report import INVALID, MISSING, location_value, status_value
+
+    if status_value(project) in (MISSING, INVALID):
+        return True
+    if not _text(project.get("da_status")) or not _text(project.get("network")):
+        return True
+    for field in ("state", "region", "lga"):
+        if location_value(project, field) in (MISSING, INVALID):
+            return True
+
+    return False
+
+
+def prepopulated_rows(payload: dict) -> list[dict[str, str]]:
+    """Build review rows for data-centre projects with missing critical values."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("projects"), list):
+        raise ValueError("payload does not contain a projects list")
+
+    rows = []
+    for project in payload["projects"]:
+        if not isinstance(project, dict):
+            continue
+        technology = _text(project.get("technology"))
+        if technology.casefold() != "data centre":
+            continue
+
+        project_id = next(
+            (
+                _text(project[field])
+                for field in IDENTIFIER_FIELDS
+                if _text(project.get(field))
+            ),
+            "",
+        )
+        if not project_id or not needs_manual_override(project):
+            continue
+
+        rows.append({
+            "project_id": project_id,
+            "project_name": _text(project.get("project_name")),
+            "project_status": _text(project.get("project_status")),
+            "da_status": _text(project.get("da_status")),
+            "existing_da_submission": _text(nested_field(project, "da_submission_prj")),
+            "existing_da_approval": _text(nested_field(project, "da_approval_prj")),
+            "capacity_mw": "",
+            "rez": "",
+            "aemo_rez": "",
+            "aemo_sub_region": "",
+            "state": "",
+            "council_area": "",
+            "network": "",
+            "commissioning_date": "",
+            "da_submission_date": "",
+            "da_approval_date": "",
+            "notes": "",
+        })
+    return sorted(rows, key=lambda row: (row["project_name"].casefold(), row["project_id"]))
+
+
+def write_prepopulated_overrides(
+    payload: dict,
+    path: Path = OVERRIDES_FILE,
+) -> Path:
+    """Write review rows while retaining existing analyst-entered values."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    generated = {
+        row["project_id"]: row
+        for row in prepopulated_rows(payload)
+    }
+    if path.exists():
+        load_overrides(path)
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            for existing in csv.DictReader(handle):
+                project_id = (existing.get("project_id") or "").strip()
+                if not project_id:
+                    continue
+                retained = {
+                    field: (existing.get(field) or "").strip()
+                    for field in (*OVERRIDE_FIELDS, "notes")
+                }
+                if not any(retained.values()):
+                    continue
+                row = generated.setdefault(project_id, {
+                    field: (existing.get(field) or "").strip()
+                    for field in CSV_FIELDS
+                })
+                for field, value in retained.items():
+                    if value:
+                        row[field] = value
+    rows = sorted(
+        generated.values(),
+        key=lambda row: (row["project_name"].casefold(), row["project_id"]),
+    )
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    tmp.replace(path)
+    return path
 
 
 def load_overrides(path: Path = OVERRIDES_FILE) -> dict[str, dict]:
@@ -80,11 +305,135 @@ def load_overrides(path: Path = OVERRIDES_FILE) -> dict[str, dict]:
                             f"{path}:{line_number} capacity_mw must be finite and non-negative"
                         )
                     project_overrides[OVERRIDE_FIELDS[field]] = number
+                elif field in ("da_submission_date", "da_approval_date", "commissioning_date"):
+                    try:
+                        date.fromisoformat(value[:10])
+                    except ValueError as exc:
+                        raise ValueError(
+                            f"{path}:{line_number} {field} must be an ISO date"
+                        ) from exc
+                    project_overrides[OVERRIDE_FIELDS[field]] = value[:10]
                 else:
                     project_overrides[OVERRIDE_FIELDS[field]] = value
             if project_overrides:
                 overrides[project_id] = project_overrides
     return overrides
+
+
+def _normalized_comparison_value(field: str, value):
+    text = _text(value)
+    if not text:
+        return None
+    if field == "capacity_mw":
+        normalized = text
+        if normalized.lower().endswith("mw"):
+            normalized = normalized[:-2].strip()
+        try:
+            number = float(normalized.replace(",", ""))
+        except ValueError:
+            return None
+        return number if math.isfinite(number) and number >= 0 else None
+    if field in ("commissioning_date", "da_submission_date", "da_approval_date"):
+        try:
+            return date.fromisoformat(text[:10]).isoformat()
+        except ValueError:
+            return None
+    return text.casefold()
+
+
+def _source_value(project: dict, override_field: str):
+    for source_field in SOURCE_VALUE_FIELDS[override_field]:
+        value = project.get(source_field)
+        if value is None:
+            value = nested_field(project, source_field)
+        if override_field == "commissioning_date" and isinstance(value, dict):
+            year = value.get("year")
+            month = value.get("month", 1)
+            if (
+                isinstance(year, int)
+                and not isinstance(year, bool)
+                and isinstance(month, int)
+                and not isinstance(month, bool)
+            ):
+                try:
+                    value = date(year, month, 1).isoformat()
+                except ValueError:
+                    pass
+        if _normalized_comparison_value(override_field, value) is not None:
+            return value, (
+                f"fields.{source_field}"
+                if nested_field(project, source_field) is not None
+                and project.get(source_field) is None
+                else source_field
+            )
+    if override_field == "commissioning_date":
+        year = project.get("commissioning_year")
+        month = project.get("commissioning_month", 1)
+        if isinstance(year, int) and not isinstance(year, bool) and isinstance(month, int):
+            try:
+                return date(year, month, 1).isoformat(), "commissioning_year"
+            except ValueError:
+                pass
+    return None, None
+
+
+def override_source_updates(payload: dict, overrides: dict[str, dict]) -> list[dict]:
+    """Find non-empty manual overrides whose raw Renewmap source is now populated."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("projects"), list):
+        raise ValueError("payload does not contain a projects list")
+
+    updates = []
+    for project in payload["projects"]:
+        if not isinstance(project, dict):
+            continue
+        project_id = next(
+            (
+                _text(project.get(field))
+                for field in IDENTIFIER_FIELDS
+                if _text(project.get(field))
+            ),
+            "",
+        )
+        project_overrides = overrides.get(project_id)
+        if not project_overrides:
+            continue
+
+        for override_field in OVERRIDE_FIELDS:
+            target_field = OVERRIDE_FIELDS[override_field]
+            if target_field not in project_overrides:
+                continue
+            source_value, source_field = _source_value(project, override_field)
+            source_normalized = _normalized_comparison_value(
+                override_field, source_value
+            )
+            if source_normalized is None:
+                continue
+            manual_value = project_overrides[target_field]
+            manual_normalized = _normalized_comparison_value(
+                override_field, manual_value
+            )
+            updates.append({
+                "project_id": project_id,
+                "project_name": _text(project.get("project_name") or project.get("name")),
+                "field": override_field,
+                "manual_value": _text(manual_value),
+                "renewmap_field": source_field,
+                "renewmap_value": _text(source_value),
+                "values_match": manual_normalized == source_normalized,
+                "recommended_action": (
+                    "clear_override"
+                    if manual_normalized == source_normalized
+                    else "review_difference"
+                ),
+            })
+    return sorted(
+        updates,
+        key=lambda row: (
+            row["project_name"].casefold(),
+            row["project_id"],
+            row["field"],
+        ),
+    )
 
 
 def apply_overrides(payload: dict, overrides: dict[str, dict]) -> dict:
@@ -105,7 +454,53 @@ def apply_overrides(payload: dict, overrides: dict[str, dict]) -> dict:
             None,
         )
         if project_id in overrides:
-            projects.append({**project, **overrides[project_id]})
+            values = overrides[project_id]
+            updated = {**project}
+            fields = list(project.get("fields", [])) if isinstance(project.get("fields"), list) else []
+            for field, value in values.items():
+                if field in ("da_submission_prj", "da_approval_prj"):
+                    updated[field] = value
+                    replaced = False
+                    nested_fields = []
+                    for entry in fields:
+                        if isinstance(entry, dict) and entry.get("field_key") == field:
+                            nested_fields.append({**entry, "value": value})
+                            replaced = True
+                        else:
+                            nested_fields.append(entry)
+                    if not replaced:
+                        nested_fields.append({"field_key": field, "field_name": field, "value": value})
+                    fields = nested_fields
+                else:
+                    updated[field] = value
+            if fields:
+                updated["fields"] = fields
+            projects.append(updated)
         else:
             projects.append(project)
     return {**payload, "projects": projects}
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Prepopulate or validate the manual override CSV"
+    )
+    parser.add_argument(
+        "payload",
+        nargs="?",
+        default=ROOT / "data" / "renewmap_projects.json",
+        help="Renewmap JSON payload used to identify projects needing review",
+    )
+    parser.add_argument(
+        "--output",
+        default=OVERRIDES_FILE,
+        help="Output override CSV path",
+    )
+    args = parser.parse_args()
+    payload_path = Path(args.payload)
+    payload = json.loads(payload_path.read_text(encoding="utf-8"))
+    written = write_prepopulated_overrides(payload, Path(args.output))
+    rows = prepopulated_rows(payload)
+    print(f"Wrote {len(rows)} project rows to {written}")

@@ -1,7 +1,9 @@
+import csv
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import sources
 import renewmap_compare
@@ -30,6 +32,9 @@ class RenewmapSnapshotTests(unittest.TestCase):
         self.latest = self.root / "renewmap_projects.json"
         self.snapshots = self.root / "renewmap" / "snapshots"
         self.log = self.root / "renewmap" / "renewmap_run_log.jsonl"
+        exporter = patch("convert.export_data_centres")
+        exporter.start()
+        self.addCleanup(exporter.stop)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -262,6 +267,37 @@ class RenewmapReportTests(unittest.TestCase):
         self.assertEqual(1, snapshot["data_quality"]["invalid_capacity"])
         self.assertEqual(2, snapshot["data_quality"]["missing_location"]["state"])
 
+    def test_da_status_network_and_development_assessment(self):
+        payload = {"projects": [
+            {
+                "id": "P1", "technology": "Data Centre",
+                "project_status": "Development", "da_status": "Approved",
+                "network": "NEM", "project_size_mw": 100,
+            },
+            {
+                "id": "P2", "technology": "Data Centre",
+                "project_status": "Development", "da_status": "Assessment",
+                "network": "NEM", "project_size_mw": 100,
+            },
+            {
+                "id": "P3", "technology": "Data Centre",
+                "project_status": "Operating", "da_status": "Approved",
+                "network": "Off-Grid", "project_size_mw": 100,
+            },
+        ]}
+
+        snapshot = renewmap_report.snapshot_report(payload, "sample.json")
+
+        self.assertEqual({"NEM": 2, "Off-Grid": 1}, snapshot["network_counts"])
+        self.assertEqual(
+            {"Approved": 2, "Assessment": 1},
+            snapshot["da_status_counts"],
+        )
+        self.assertEqual(
+            {"Approved": 1, "Assessment": 1},
+            snapshot["development_da_status_counts"],
+        )
+
 
 class RenewmapForecastTests(unittest.TestCase):
     def test_manual_unit_conversion_and_commissioning_fraction(self):
@@ -435,6 +471,86 @@ class ManualOverrideTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def test_prepopulation_includes_missing_capacity_and_approved_da_without_approval(self):
+        from manual_overrides import needs_manual_override, prepopulated_rows
+
+        missing_capacity = {
+            "id": "P1",
+            "technology": "Data Centre",
+            "project_name": "Missing capacity",
+            "project_status": "Development",
+            "da_status": "Not Submitted",
+            "state": "NSW",
+            "council_area": "Test",
+            "network": "NEM",
+            "rez": "Q1",
+            "postcode": "2000",
+            "aemo_rez": "Central West Orana",
+            "commissioning_date": "2028-01-01",
+        }
+        approved_missing_approval = {
+            "id": "P2",
+            "technology": "Data Centre",
+            "project_name": "Approved without datetime",
+            "project_status": "Development",
+            "da_status": "Approved",
+            "project_size_mw": 10,
+            "state": "NSW",
+            "council_area": "Test",
+            "network": "NEM",
+            "rez": "Q1",
+            "postcode": "2000",
+            "aemo_rez": "Central West Orana",
+            "commissioning_date": "2028-01-01",
+            "fields": [],
+        }
+
+        self.assertTrue(needs_manual_override(missing_capacity))
+        self.assertTrue(needs_manual_override(approved_missing_approval))
+        rows = prepopulated_rows({"projects": [missing_capacity, approved_missing_approval]})
+        self.assertEqual({"P1", "P2"}, {row["project_id"] for row in rows})
+
+    def test_prepopulation_ignores_optional_locations_and_status_timing_fallback(self):
+        from manual_overrides import needs_manual_override
+
+        project = {
+            "id": "P1",
+            "technology": "Data Centre",
+            "project_name": "Operating project",
+            "project_status": "Operating",
+            "da_status": "Not Submitted",
+            "project_size_mw": 10,
+            "state": "NSW",
+            "region": "Sydney, Newcastle & Wollongong (SNW)",
+            "council_area": "Sydney",
+            "network": "NEM",
+        }
+
+        self.assertFalse(needs_manual_override(project))
+
+    def test_prepopulation_preserves_existing_manual_values(self):
+        from manual_overrides import write_prepopulated_overrides
+
+        path = self.root / "manual_overrides.csv"
+        path.write_text(
+            "project_id,capacity_mw,notes\nP1,12,Analyst value\n",
+            encoding="utf-8",
+        )
+        payload = {"projects": [{
+            "id": "P1",
+            "technology": "Data Centre",
+            "project_name": "Needs review",
+            "project_status": "Development",
+            "da_status": "Not Submitted",
+        }]}
+
+        write_prepopulated_overrides(payload, path)
+
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            row = next(csv.DictReader(handle))
+        self.assertEqual("12", row["capacity_mw"])
+        self.assertEqual("Analyst value", row["notes"])
+
     def tearDown(self):
         self.temp.cleanup()
 
@@ -486,6 +602,51 @@ class ManualOverrideTests(unittest.TestCase):
         self.assertEqual("Original region", project["region"])
         self.assertIsNone(project["project_size_mw"])
 
+    def test_report_flags_overrides_when_renewmap_has_values(self):
+        self.overrides.write_text(
+            "project_id,capacity_mw,da_approval_date,commissioning_date,state,council_area\n"
+            "P1,25,2025-01-02,2028-01-01,NSW,Old council\n",
+            encoding="utf-8",
+        )
+        snapshot_path = self.root / "snapshot.json"
+        snapshot_path.write_text(json.dumps({"projects": [{
+            "id": "P1",
+            "technology": "Data Centre",
+            "project_name": "Alpha",
+            "project_status": "Development",
+            "da_status": "Approved",
+            "project_size_mw": "30",
+            "operation_date": "2028-01-01T00:00:00.000Z",
+            "state": "NSW",
+            "fields": [{
+                "field_key": "da_approval_prj",
+                "value": "2025-01-02T00:00:00.000Z",
+            }],
+        }]}), encoding="utf-8")
+
+        report = renewmap_report.build_report(
+            [snapshot_path], overrides_path=self.overrides
+        )
+        updates = {
+            row["field"]: row
+            for row in report["manual_override_source_updates"]
+        }
+
+        self.assertEqual({"capacity_mw", "da_approval_date", "commissioning_date", "state"}, set(updates))
+        self.assertEqual("review_difference", updates["capacity_mw"]["recommended_action"])
+        self.assertFalse(updates["capacity_mw"]["values_match"])
+        self.assertEqual("clear_override", updates["da_approval_date"]["recommended_action"])
+        self.assertTrue(updates["da_approval_date"]["values_match"])
+        self.assertNotIn("council_area", updates)
+
+        outputs = renewmap_report.save_report(report, self.root / "reports")
+        self.assertIn("manual_override_source_updates", outputs)
+        with outputs["manual_override_source_updates"].open(
+            encoding="utf-8", newline=""
+        ) as handle:
+            csv_rows = list(csv.DictReader(handle))
+        self.assertEqual(4, len(csv_rows))
+
     def test_duplicate_project_ids_are_rejected(self):
         self.overrides.write_text(
             "project_id,capacity_mw\nP1,10\nP1,20\n",
@@ -509,6 +670,29 @@ class ManualOverrideTests(unittest.TestCase):
             renewmap_report.build_report(
                 [self.root / "unused.json"], overrides_path=self.overrides
             )
+
+    def test_da_timestamp_overrides_update_nested_fields(self):
+        self.overrides.write_text(
+            "project_id,da_submission_date,da_approval_date\n"
+            "P1,2025-02-01,2025-08-15\n",
+            encoding="utf-8",
+        )
+        project = {
+            "id": "P1",
+            "technology": "Data Centre",
+            "fields": [],
+        }
+        payload = renewmap_forecast.apply_overrides(
+            {"projects": [project]},
+            renewmap_forecast.load_overrides(self.overrides),
+        )
+        updated = payload["projects"][0]
+        nested = {
+            entry["field_key"]: entry["value"]
+            for entry in updated["fields"]
+        }
+        self.assertEqual("2025-02-01", nested["da_submission_prj"])
+        self.assertEqual("2025-08-15", nested["da_approval_prj"])
 
 
 if __name__ == "__main__":

@@ -103,6 +103,16 @@ def first_value(project: dict, field_names: Iterable[str]):
     return None
 
 
+def nested_field_value(project: dict, field_name: str):
+    entries = project.get("fields")
+    if not isinstance(entries, list):
+        return None
+    for entry in entries:
+        if isinstance(entry, dict) and entry.get("field_key") == field_name:
+            return entry.get("value")
+    return None
+
+
 def stable_identity(project: dict) -> str | None:
     for field_name in IDENTIFIER_FIELDS:
         value = project.get(field_name)
@@ -400,6 +410,9 @@ def calculate_project_forecast(
         "identity": identity,
         "name": name,
         "status": status,
+        "da_status": first_value(project, ("da_status",)),
+        "da_submission_date": nested_field_value(project, "da_submission_prj"),
+        "da_approval_date": nested_field_value(project, "da_approval_prj"),
         "capacity_mw": capacity,
         "capacity_type": (
             "explicit_it_load"
@@ -517,6 +530,9 @@ def save_forecast(forecast: dict, output_dir: Path) -> dict[str, Path]:
                 "identity": project["identity"] or "",
                 "name": project["name"] or "",
                 "status": project["status"] or "",
+                "da_status": project["da_status"] or "",
+                "da_submission_date": project["da_submission_date"] or "",
+                "da_approval_date": project["da_approval_date"] or "",
                 "year": annual["year"],
                 "capacity_mw": project["capacity_mw"] if project["capacity_mw"] is not None else "",
                 "capacity_type": project["capacity_type"] or "",
@@ -532,6 +548,7 @@ def save_forecast(forecast: dict, output_dir: Path) -> dict[str, Path]:
         output_dir / "project_year_forecast.csv",
         [
             "scenario", "identity", "name", "status", "year", "capacity_mw",
+            "da_status", "da_submission_date", "da_approval_date",
             "capacity_type", "commissioning_date", "commissioning_date_source", "project_probability",
             "average_demand_mw", "annual_demand_mwh", "ramp_up_fraction",
             "issues",

@@ -20,7 +20,12 @@ from renewmap_compare import (
     load_snapshot,
     nested_field,
 )
-from manual_overrides import OVERRIDES_FILE, apply_overrides, load_overrides
+from manual_overrides import (
+    OVERRIDES_FILE,
+    apply_overrides,
+    load_overrides,
+    override_source_updates,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -122,6 +127,9 @@ def increment(counter: Counter, key: str, amount: float = 1) -> None:
 def snapshot_report(payload: dict, source: str) -> dict:
     projects = payload["projects"]
     status_counts = Counter()
+    da_status_counts = Counter()
+    network_counts = Counter()
+    development_da_status_counts = Counter()
     state_counts = Counter()
     region_counts = Counter()
     rez_counts = Counter()
@@ -154,6 +162,15 @@ def snapshot_report(payload: dict, source: str) -> dict:
         if status == INVALID:
             invalid_status += 1
         increment(status_counts, status)
+        da_status = valid_scalar(project.get("da_status"))
+        increment(da_status_counts, da_status or MISSING)
+        network = valid_scalar(project.get("network"))
+        increment(network_counts, network or MISSING)
+        if str(status).strip().casefold() == "development":
+            increment(
+                development_da_status_counts,
+                da_status or MISSING,
+            )
 
         location_counts = (
             ("state", state_counts),
@@ -200,6 +217,9 @@ def snapshot_report(payload: dict, source: str) -> dict:
         "source": source,
         "project_count": project_count,
         "status_counts": dict(sorted(status_counts.items())),
+        "da_status_counts": dict(sorted(da_status_counts.items())),
+        "network_counts": dict(sorted(network_counts.items())),
+        "development_da_status_counts": dict(sorted(development_da_status_counts.items())),
         "state_counts": dict(sorted(state_counts.items())),
         "region_counts": dict(sorted(region_counts.items())),
         "rez_counts": dict(sorted(rez_counts.items())),
@@ -283,6 +303,16 @@ def save_report(report: dict, output_dir: Path) -> dict[str, Path]:
     outputs = {"summary": summary_path}
     outputs["status_counts"] = write_count_csv(
         output_dir / "status_counts.csv", snapshot["status_counts"]
+    )
+    outputs["da_status_counts"] = write_count_csv(
+        output_dir / "da_status_counts.csv", snapshot["da_status_counts"]
+    )
+    outputs["network_counts"] = write_count_csv(
+        output_dir / "network_counts.csv", snapshot["network_counts"]
+    )
+    outputs["development_da_status_counts"] = write_count_csv(
+        output_dir / "development_da_status_counts.csv",
+        snapshot["development_da_status_counts"],
     )
     for field in ("state", "region", "rez", "aemo_rez", "lga", "postcode"):
         outputs[f"{field}_counts"] = write_count_csv(
@@ -428,6 +458,20 @@ def save_report(report: dict, output_dir: Path) -> dict[str, Path]:
         ["before", "after", "identity", "name", "field", "old", "new"],
         changed_location_status_rows,
     )
+    outputs["manual_override_source_updates"] = write_csv(
+        output_dir / "manual_override_source_updates.csv",
+        [
+            "project_id",
+            "project_name",
+            "field",
+            "manual_value",
+            "renewmap_field",
+            "renewmap_value",
+            "values_match",
+            "recommended_action",
+        ],
+        report.get("manual_override_source_updates", []),
+    )
     return outputs
 
 
@@ -463,6 +507,10 @@ def build_report(
             "comparison": comparison,
         })
 
+    source_updates = (
+        override_source_updates(loaded[-1], overrides)
+        if loaded else []
+    )
     return {
         "scope": (
             "Data-centre projects only (technology 'Data Centre')"
@@ -483,6 +531,7 @@ def build_report(
         "manual_overrides": {
             "source": str(overrides_path),
             "rows": len(overrides),
+            "source_updates": len(source_updates),
             "matched_latest": sum(
                 1
                 for project in loaded[-1]["projects"]
@@ -494,6 +543,7 @@ def build_report(
                 )
             ) if loaded else 0,
         },
+        "manual_override_source_updates": source_updates,
         "snapshots": snapshots,
         "trends": trends,
     }
@@ -528,6 +578,7 @@ def main() -> int:
         "latest_project_count": report["snapshots"][-1]["project_count"],
         "latest_known_capacity_mw": report["snapshots"][-1]["known_capacity_mw"],
         "trend_pairs": len(report["trends"]),
+        "manual_override_source_updates": report["manual_overrides"]["source_updates"],
         "outputs": {name: str(path) for name, path in outputs.items()},
     }, indent=2))
     return 0

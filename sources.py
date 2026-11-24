@@ -178,6 +178,15 @@ def refresh_renewmap(status: dict | None = None, *, path: Path = RENEWMAP_JSON,
 
         # Keep a convenient latest-payload mirror for callers and the existing status interface.
         save_json(payload, path)
+        try:
+            from convert import export_data_centres
+            export_data_centres(payload)
+        except Exception as exc:
+            append_run_log({
+                "attempt_at": attempted_at,
+                "success": False,
+                "error": f"CSV export failed: {type(exc).__name__}: {str(exc)[:160]}",
+            }, run_log)
 
         entry["last_checked"] = attempted_at
         entry["last_success"] = attempted_at

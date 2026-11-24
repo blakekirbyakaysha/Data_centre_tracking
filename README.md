@@ -37,6 +37,12 @@ snapshots.
 Live HTTP or certificate failures are reported and leave existing saved data
 intact.
 
+Every successful refresh also overwrites `projects.csv` with the filtered
+Renewmap data-centre projects. The export retains all available data-centre
+columns, including sparse DA submission and DA approval timestamps. The CSV is
+intended for direct NEM tracking, while retaining network labels such as
+`Off-Grid` to monitor non-NEM trends.
+
 Renewmap returns all energy projects. Compare, report and forecast keep only
 `technology == "Data Centre"` unless you pass `--all-projects`.
 
@@ -75,10 +81,31 @@ override columns are `capacity_mw`, `rez`, `aemo_rez`, `aemo_sub_region`,
 analyst context. Leave a cell empty to retain the snapshot value. Capacity
 must be a finite, non-negative MW value.
 
+Rebuild the review list after a snapshot refresh with:
+
+```powershell
+py manual_overrides.py data/renewmap_projects.json --output data/manual_overrides.csv
+```
+
+The generator includes data-centre projects missing capacity, forecast timing
+that cannot be supplied by an existing status assumption, approved DA approval
+datetimes, or core report fields (status, DA status, network, state, region, or
+council area). Sparse optional groupings such as REZ and postcode do not by
+themselves add every project to the review list. Existing analyst-entered
+overrides and notes are retained when the list is regenerated.
+
 Report summaries and demand forecasts apply these overrides automatically.
 For another CSV, pass `--overrides path\to\file.csv` to either command. Snapshot
 comparisons continue to compare the original Renewmap data, so analyst
 corrections are not mistaken for changes made by Renewmap.
+
+Each report run also writes
+`data/renewmap/reports/manual_override_source_updates.csv`. It lists manual
+overrides for which the latest raw snapshot now has a value, with both values
+shown. `clear_override` means the values match and the manual cell can be
+cleared to resume using Renewmap data; `review_difference` means the values
+differ and should be checked before changing the override. No override is
+cleared automatically.
 
 ## Forecast electricity demand
 
