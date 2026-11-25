@@ -104,8 +104,11 @@ def nested_field(project: dict, field_key: str):
 
 def first_value(project: dict, field_names: Iterable[str]):
     for field_name in field_names:
-        if field_name in project:
-            return project[field_name]
+        value = project.get(field_name)
+        if value is not None and not (
+            isinstance(value, str) and not value.strip()
+        ):
+            return value
     return None
 
 

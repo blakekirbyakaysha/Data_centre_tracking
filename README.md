@@ -43,8 +43,13 @@ columns, including sparse DA submission and DA approval timestamps. The CSV is
 intended for direct NEM tracking, while retaining network labels such as
 `Off-Grid` to monitor non-NEM trends.
 
-Renewmap returns all energy projects. Compare, report and forecast keep only
-`technology == "Data Centre"` unless you pass `--all-projects`.
+Renewmap returns all energy projects. Compare and forecast keep only
+`technology == "Data Centre"` unless you pass `--all-projects`. Reports default
+to NEM-connected data centres for the detailed main pipeline. Off-grid data
+centres in NSW, VIC, QLD, SA, TAS, and ACT are reported separately in a concise
+side-interest section; they are not included in NEM state, stage, or REZ
+totals. The report's `--all-projects` option includes other technologies but
+keeps NEM and off-grid pipelines separate.
 
 ## Compare snapshots
 
@@ -66,10 +71,37 @@ Pass two or more snapshots in chronological order:
 py renewmap_report.py data/renewmap/snapshots/BEFORE.json data/renewmap/snapshots/AFTER.json
 ```
 
-CSV and JSON output is written to `data/renewmap/reports/`. Status and location
-counts, known capacity totals, status movements, entries/disappearances, and
-data-quality counts are included. Missing and invalid values remain explicit
-and locations are not geocoded or inferred.
+Outputs are written to `data/renewmap/reports/`. Use `monthly_update.md` as the
+shareable summary: it shows current facility capacity by development status,
+the development pipeline split by state and DA stage, month-to-month state/DA
+stage and REZ capacity changes, status movements, new DA approvals, and
+projects entering or disappearing from the snapshot. The state matrix is in
+MW and includes Operating, Construction, Development by DA status,
+Commissioning, and an active-pipeline total. Active-pipeline totals include Operating,
+Construction, Commissioning, and Development; other and terminal statuses are
+shown separately. Its changes section compares the latest
+adjacent snapshot pair supplied.
+
+`state_pipeline.csv` contains the current state-by-stage matrix, and
+`state_pipeline_changes.csv` records the same cells before and after each
+snapshot pair, including capacity and project-count changes.
+`state_rez_pipeline.csv` and `state_rez_pipeline_changes.csv` provide REZ and
+“No REZ recorded” capacity by state, both current and by snapshot pair.
+`off_grid_summary.csv` and `off_grid_changes.csv` provide the corresponding
+concise off-grid status totals and changes. `pipeline_summary.csv`,
+`pipeline_changes.csv`, and `da_approvals.csv` provide other compact tables.
+The detailed CSVs retain location counts and capacity, including LGA and
+postcode. “No REZ recorded” is reported separately and should not be read as a
+verified non-REZ location. Capacity totals use known, valid MW values only;
+missing and invalid values are reported in the data-quality outputs. A project
+disappearing from a snapshot is not treated as a confirmed withdrawal.
+
+Each report run also writes `run_manifest.json`. It records the run ID,
+snapshots used, and archived output filenames. A timestamped copy of every
+report run is stored in `data/renewmap/reports/archive/<run-id>/`; the top-level
+report files remain the latest-run convenience copies. If a report set existed
+before the manifest was introduced, it is retained under a `pre-manifest-*`
+archive entry.
 
 ## Maintain manual overrides
 

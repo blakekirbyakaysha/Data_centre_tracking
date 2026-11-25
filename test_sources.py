@@ -220,19 +220,19 @@ class RenewmapReportTests(unittest.TestCase):
         before = {
             "projects": [
                 {"id": "P1", "status": "Planned", "capacity_mw": 100,
-                 "state": "NSW", "region": "Sydney"},
+                 "state": "NSW", "region": "Sydney", "network": "NEM"},
                 {"id": "P2", "status": "Construction", "capacity_mw": "50 MW",
-                 "state": "VIC", "region": "Melbourne"},
+                 "state": "VIC", "region": "Melbourne", "network": "NEM"},
                 {"id": "P3", "status": None, "capacity_mw": "unknown",
-                 "location": {"state": "QLD"}},
+                 "location": {"state": "QLD"}, "network": "NEM"},
             ]
         }
         after = {
             "projects": [
                 {"id": "P1", "status": "Construction", "capacity_mw": 125,
-                 "state": "NSW", "region": "Sydney"},
+                 "state": "NSW", "region": "Sydney", "network": "NEM"},
                 {"id": "P4", "status": "Planned", "capacity_mw": -10,
-                 "state": "SA", "region": "Adelaide"},
+                 "state": "SA", "region": "Adelaide", "network": "NEM"},
             ]
         }
 
@@ -253,6 +253,185 @@ class RenewmapReportTests(unittest.TestCase):
             self.assertEqual(1, report["trends"][0]["totals"]["additions"])
             self.assertEqual(2, report["trends"][0]["totals"]["observed_disappearances"])
             self.assertEqual(1, report["trends"][0]["totals"]["status_transitions"])
+
+    def test_monthly_report_scopes_pipeline_and_summarizes_changes(self):
+        before = {"projects": [
+            {"id": "P1", "name": "North project", "status": None,
+             "project_status": "Development",
+             "project_size_mw": 100, "state": "NSW", "network": "NEM",
+             "da_status": "Assessment", "rez": "North REZ"},
+            {"id": "P2", "name": "Off-grid project", "status": None,
+             "project_status": "Development",
+             "project_size_mw": 50, "state": "VIC", "network": "Off-Grid"},
+            {"id": "P7", "name": "NEM build", "status": None,
+             "project_status": "Development",
+             "project_size_mw": 50, "state": "VIC", "network": "NEM"},
+            {"id": "P3", "project_status": "Operating", "project_size_mw": 900,
+             "state": "WA", "network": "Off-Grid"},
+            {"id": "P4", "project_status": "Operating", "project_size_mw": 800,
+             "state": "NSW", "network": "SWIS"},
+            {"id": "P6", "project_status": "Abandoned", "project_size_mw": 900,
+             "state": "NSW", "network": "NEM"},
+        ]}
+        after = {"projects": [
+            {"id": "P1", "name": "North project", "status": None,
+             "project_status": "Development",
+             "project_size_mw": 110, "state": "NSW", "network": "NEM",
+             "da_status": "Approved", "rez": "North REZ"},
+            {"id": "P2", "name": "Off-grid project", "status": None,
+             "project_status": "Construction",
+             "project_size_mw": 50, "state": "VIC", "network": "Off-Grid"},
+            {"id": "P7", "name": "NEM build", "status": None,
+             "project_status": "Construction",
+             "project_size_mw": 50, "state": "VIC", "network": "NEM"},
+            {"id": "P5", "name": "New project", "project_status": "Development",
+             "project_size_mw": 25, "state": "NSW", "network": "NEM"},
+            {"id": "P6", "project_status": "Abandoned", "project_size_mw": 900,
+             "state": "NSW", "network": "NEM"},
+        ]}
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            before_path = root / "before.json"
+            after_path = root / "after.json"
+            overrides_path = root / "overrides.csv"
+            before_path.write_text(json.dumps(before), encoding="utf-8")
+            after_path.write_text(json.dumps(after), encoding="utf-8")
+            overrides_path.write_text("project_id\n", encoding="utf-8")
+
+            report = renewmap_report.build_report(
+                [before_path, after_path],
+                data_centres_only=False,
+                overrides_path=overrides_path,
+            )
+            latest = report["snapshots"][-1]
+            off_grid_latest = report["off_grid_snapshots"][-1]
+            changes = report["trends"][0]["pipeline_changes"]
+            off_grid_changes = report["off_grid_trends"][0]["changes"]
+
+            self.assertEqual(4, latest["project_count"])
+            self.assertEqual(1085.0, latest["known_capacity_mw"])
+            self.assertEqual(3, latest["active_project_count"])
+            self.assertEqual(185.0, latest["active_pipeline_capacity_mw"])
+            self.assertEqual(1, off_grid_latest["project_count"])
+            self.assertEqual(50.0, off_grid_latest["active_pipeline_capacity_mw"])
+            self.assertEqual(
+                110.0,
+                latest["known_capacity_by_development_da_status_mw"]["Approved"],
+            )
+            self.assertEqual(
+                135.0,
+                latest["state_pipeline_capacity_mw"]["Active pipeline total\0NSW"],
+            )
+            state_deltas = {
+                (row["stage"], row["state"]): row
+                for row in changes["state_pipeline"]
+            }
+            self.assertEqual(
+                110.0,
+                state_deltas[("Development — DA approved", "NSW")]["capacity_change_mw"],
+            )
+            self.assertEqual(
+                50.0,
+                state_deltas[("Construction", "VIC")]["capacity_change_mw"],
+            )
+            self.assertEqual(
+                35.0,
+                state_deltas[("Active pipeline total", "NSW")]["capacity_change_mw"],
+            )
+            rez_totals = latest["state_rez_capacity_mw"]
+            self.assertEqual(110.0, rez_totals["REZ\0NSW"])
+            self.assertEqual(75.0, sum(
+                value for key, value in rez_totals.items()
+                if key.startswith("No REZ recorded\0")
+            ))
+            state_rez_deltas = {
+                (row["classification"], row["state"]): row
+                for row in changes["state_rez"]
+            }
+            self.assertEqual(
+                10.0,
+                state_rez_deltas[("REZ", "NSW")]["capacity_change_mw"],
+            )
+            self.assertEqual(
+                25.0,
+                state_rez_deltas[("No REZ recorded", "NSW")]["capacity_change_mw"],
+            )
+            self.assertEqual(
+                185.0,
+                sum(
+                    latest["state_rez_capacity_mw"].get(
+                        f"Active pipeline total\0{state}", 0
+                    )
+                    for state in renewmap_report.STATE_PIPELINE_STATES
+                ),
+            )
+            self.assertEqual(
+                35.0,
+                next(row["change_mw"] for row in changes["capacity_delta_by_state_mw"]
+                     if row["group"] == "NSW"),
+            )
+            self.assertEqual(
+                1,
+                next(row["project_count"] for row in changes["status_movements"]
+                     if row["movement"] == "Development -> Construction"),
+            )
+            self.assertEqual(
+                "Development -> Construction",
+                off_grid_changes["status_transitions"][0]["old_status"]
+                + " -> "
+                + off_grid_changes["status_transitions"][0]["new_status"],
+            )
+            self.assertEqual(110.0, changes["da_approvals"][0]["capacity_mw"])
+            self.assertEqual("No REZ recorded", next(
+                row["group"] for row in changes["capacity_delta_by_rez_classification_mw"]
+                if row["group"] == "No REZ recorded"
+            ))
+
+            outputs = renewmap_report.save_report(report, root / "reports")
+            markdown = outputs["monthly_update"].read_text(encoding="utf-8")
+            self.assertIn("Current pipeline", markdown)
+            self.assertIn("Off-grid pipeline (separate from NEM)", markdown)
+            self.assertIn("Other and terminal statuses", markdown)
+            self.assertIn("State pipeline capacity (MW)", markdown)
+            self.assertIn("State pipeline capacity change (MW)", markdown)
+            self.assertIn("Active pipeline by state and REZ classification (MW)", markdown)
+            self.assertIn("REZ classification by state change (MW)", markdown)
+            self.assertIn("Development — DA approved", markdown)
+            self.assertIn("New DA approvals recorded:** 1 projects, 0.110 GW", markdown)
+            self.assertTrue(outputs["pipeline_summary"].exists())
+            self.assertTrue(outputs["pipeline_changes"].exists())
+            self.assertTrue(outputs["off_grid_summary"].exists())
+            self.assertTrue(outputs["off_grid_changes"].exists())
+            with outputs["state_pipeline"].open(encoding="utf-8", newline="") as handle:
+                self.assertEqual(70, len(list(csv.DictReader(handle))))
+            with outputs["state_pipeline_changes"].open(encoding="utf-8", newline="") as handle:
+                self.assertEqual(70, len(list(csv.DictReader(handle))))
+            with outputs["state_rez_pipeline"].open(encoding="utf-8", newline="") as handle:
+                self.assertEqual(21, len(list(csv.DictReader(handle))))
+            with outputs["state_rez_pipeline_changes"].open(encoding="utf-8", newline="") as handle:
+                self.assertEqual(21, len(list(csv.DictReader(handle))))
+            self.assertTrue(outputs["run_manifest"].exists())
+            manifest = json.loads(outputs["run_manifest"].read_text(encoding="utf-8"))
+            self.assertEqual(1, len(manifest["runs"]))
+            first_archive = root / "reports" / manifest["runs"][0]["archive_dir"]
+            self.assertTrue((first_archive / "monthly_update.md").exists())
+            archived_update = (first_archive / "monthly_update.md").read_text(
+                encoding="utf-8"
+            )
+            report["scope"] = "Updated scope for archive test"
+            second_outputs = renewmap_report.save_report(report, root / "reports")
+            second_manifest = json.loads(
+                second_outputs["run_manifest"].read_text(encoding="utf-8")
+            )
+            self.assertEqual(2, len(second_manifest["runs"]))
+            self.assertIn("Updated scope for archive test", second_outputs[
+                "monthly_update"
+            ].read_text(encoding="utf-8"))
+            self.assertEqual(
+                archived_update,
+                (first_archive / "monthly_update.md").read_text(encoding="utf-8"),
+            )
 
     def test_missing_location_and_capacity_are_separate_buckets(self):
         payload = {"projects": [
