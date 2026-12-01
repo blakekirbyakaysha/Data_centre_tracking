@@ -11,10 +11,27 @@ from pathlib import Path
 from renewmap_compare import IDENTIFIER_FIELDS
 
 
+def parse_override_date(value: str) -> date:
+    """Parse an ISO date (optionally with time) or a day-first D/MM/YYYY date.
+
+    Excel in Australian locale re-saves ISO dates as D/MM/YYYY, so both are
+    accepted. Slash dates are always read day-first.
+    """
+    text = value.strip()
+    if "/" in text:
+        parts = text.split("/")
+        if len(parts) != 3 or not all(part.isdigit() for part in parts) or len(parts[2]) != 4:
+            raise ValueError(f"invalid D/MM/YYYY date {value!r}")
+        day, month, year = (int(part) for part in parts)
+        return date(year, month, day)
+    return date.fromisoformat(text[:10])
+
+
 ROOT = Path(__file__).resolve().parent
 OVERRIDES_FILE = ROOT / "data" / "manual_overrides.csv"
 OVERRIDE_FIELDS = {
     "capacity_mw": "project_size_mw",
+    "capacity_basis": "capacity_basis",
     "rez": "rez",
     "aemo_rez": "aemo_rez",
     "aemo_sub_region": "region",
@@ -24,6 +41,7 @@ OVERRIDE_FIELDS = {
     "commissioning_date": "commissioning_date",
     "da_submission_date": "da_submission_prj",
     "da_approval_date": "da_approval_prj",
+    "maturity": "maturity",
 }
 CONTEXT_FIELDS = [
     "project_name",
@@ -31,8 +49,11 @@ CONTEXT_FIELDS = [
     "da_status",
     "existing_da_submission",
     "existing_da_approval",
+    "existing_commissioning_date",
 ]
-CSV_FIELDS = ["project_id", *CONTEXT_FIELDS, *OVERRIDE_FIELDS, "notes"]
+# Analyst evidence kept alongside the overrides; recorded, never applied to a project.
+METADATA_FIELDS = ("basis_confidence", "basis_evidence")
+CSV_FIELDS = ["project_id", *CONTEXT_FIELDS, *OVERRIDE_FIELDS, "notes", *METADATA_FIELDS]
 SOURCE_VALUE_FIELDS = {
     "capacity_mw": (
         "project_size_mw",
@@ -42,6 +63,7 @@ SOURCE_VALUE_FIELDS = {
         "megawatts",
         "mw",
     ),
+    "capacity_basis": (),
     "rez": ("rez",),
     "aemo_rez": ("aemo_rez", "aemo_rez_2026_prj", "aemo_rez_2024_prj"),
     "aemo_sub_region": ("region", "aemo_sub_region_prj"),
@@ -57,7 +79,59 @@ SOURCE_VALUE_FIELDS = {
     ),
     "da_submission_date": ("da_submission_prj",),
     "da_approval_date": ("da_approval_prj",),
+    "maturity": ("maturity",),
 }
+# Development-maturity ratings; each maps to a scenario probability
+# (``maturity_probability`` in the assumptions file).
+MATURITY_VALUES = ("advanced", "progressing", "early", "stalled")
+CAPACITY_BASIS_VALUES = {
+    "it load": "IT load",
+    "facility load": "Facility load",
+}
+
+
+def normalize_capacity_basis(value) -> str | None:
+    """Return a canonical load-basis label, or None when it is unrecognised."""
+    normalized = _text(value).casefold().replace("_", " ").replace("-", " ")
+    return CAPACITY_BASIS_VALUES.get(" ".join(normalized.split()))
+
+
+# Segment rule for capacity with no recorded basis: in the analyst-classified
+# projects, operating sites under this size are almost all quoted as IT load.
+INFERRED_IT_LOAD_LABEL = "IT load (inferred)"
+INFERRED_IT_LOAD_MAX_MW = 20.0
+
+
+def _reported_capacity_mw(project: dict) -> float | None:
+    for field in ("project_size_mw", "capacity_mw", "capacityMW", "capacity",
+                  "megawatts", "mw"):
+        value = project.get(field)
+        if value is None or isinstance(value, bool):
+            continue
+        try:
+            number = float(str(value).strip().replace(",", "").removesuffix("MW").strip())
+        except ValueError:
+            continue
+        if math.isfinite(number) and number >= 0:
+            return number
+    return None
+
+
+def project_capacity_basis(project: dict) -> str:
+    """Classify the reported MW basis; infer it only for small operating sites."""
+    registered_basis = normalize_capacity_basis(project.get("capacity_basis"))
+    if registered_basis:
+        return registered_basis
+    for field in ("it_load_mw", "it_capacity_mw", "data_centre_it_load_mw",
+                  "it_load_kw", "it_capacity_kw"):
+        if field in project and project[field] is not None:
+            return "IT load"
+    status = _text(project.get("project_status") or project.get("status"))
+    capacity = _reported_capacity_mw(project)
+    if (status.casefold() == "operating" and capacity is not None
+            and capacity < INFERRED_IT_LOAD_MAX_MW):
+        return INFERRED_IT_LOAD_LABEL
+    return "Unclassified"
 
 
 def nested_field(project: dict, field_key: str):
@@ -119,11 +193,16 @@ def _missing_forecast_timing(project: dict) -> bool:
         DEFAULT_ASSUMPTIONS,
         parse_commissioning_date,
         status_timing,
+        first_value,
+        STATUS_FIELDS,
     )
 
     commissioning, _ = parse_commissioning_date(project)
     if commissioning is not None:
         return False
+    status = first_value(project, STATUS_FIELDS)
+    if _text(status).casefold() == "operating":
+        return True
     _, fallback_state = status_timing(
         project,
         DEFAULT_ASSUMPTIONS["scenarios"]["medium"],
@@ -137,7 +216,13 @@ def needs_manual_override(project: dict) -> bool:
     if not isinstance(project, dict):
         return False
 
+    network = _text(project.get("network"))
+    if network and network.casefold() != "nem":
+        return False  # demand forecasting covers NEM-connected projects only
+
     if _missing_capacity(project):
+        return True
+    if project_capacity_basis(project) == "Unclassified":
         return True
     if _missing_forecast_timing(project):
         return True
@@ -190,7 +275,9 @@ def prepopulated_rows(payload: dict) -> list[dict[str, str]]:
             "da_status": _text(project.get("da_status")),
             "existing_da_submission": _text(nested_field(project, "da_submission_prj")),
             "existing_da_approval": _text(nested_field(project, "da_approval_prj")),
+            "existing_commissioning_date": _existing_commissioning_date(project),
             "capacity_mw": "",
+            "capacity_basis": "",
             "rez": "",
             "aemo_rez": "",
             "aemo_sub_region": "",
@@ -200,9 +287,17 @@ def prepopulated_rows(payload: dict) -> list[dict[str, str]]:
             "commissioning_date": "",
             "da_submission_date": "",
             "da_approval_date": "",
+            "maturity": "",
             "notes": "",
         })
     return sorted(rows, key=lambda row: (row["project_name"].casefold(), row["project_id"]))
+
+
+def _existing_commissioning_date(project: dict) -> str:
+    from renewmap_forecast import parse_commissioning_date
+
+    commissioning, _ = parse_commissioning_date(project)
+    return commissioning.isoformat() if commissioning else ""
 
 
 def write_prepopulated_overrides(
@@ -225,7 +320,7 @@ def write_prepopulated_overrides(
                     continue
                 retained = {
                     field: (existing.get(field) or "").strip()
-                    for field in (*OVERRIDE_FIELDS, "notes")
+                    for field in (*OVERRIDE_FIELDS, "notes", *METADATA_FIELDS)
                 }
                 if not any(retained.values()):
                     continue
@@ -307,12 +402,29 @@ def load_overrides(path: Path = OVERRIDES_FILE) -> dict[str, dict]:
                     project_overrides[OVERRIDE_FIELDS[field]] = number
                 elif field in ("da_submission_date", "da_approval_date", "commissioning_date"):
                     try:
-                        date.fromisoformat(value[:10])
+                        parsed = parse_override_date(value)
                     except ValueError as exc:
                         raise ValueError(
-                            f"{path}:{line_number} {field} must be an ISO date"
+                            f"{path}:{line_number} {field} must be a YYYY-MM-DD "
+                            "or D/MM/YYYY date"
                         ) from exc
-                    project_overrides[OVERRIDE_FIELDS[field]] = value[:10]
+                    project_overrides[OVERRIDE_FIELDS[field]] = parsed.isoformat()
+                elif field == "capacity_basis":
+                    normalized = normalize_capacity_basis(value)
+                    if normalized is None:
+                        choices = ", ".join(CAPACITY_BASIS_VALUES.values())
+                        raise ValueError(
+                            f"{path}:{line_number} capacity_basis must be one of: {choices}"
+                        )
+                    project_overrides[OVERRIDE_FIELDS[field]] = normalized
+                elif field == "maturity":
+                    normalized = value.casefold()
+                    if normalized not in MATURITY_VALUES:
+                        raise ValueError(
+                            f"{path}:{line_number} maturity must be one of: "
+                            + ", ".join(MATURITY_VALUES)
+                        )
+                    project_overrides[OVERRIDE_FIELDS[field]] = normalized
                 else:
                     project_overrides[OVERRIDE_FIELDS[field]] = value
             if project_overrides:
@@ -335,7 +447,7 @@ def _normalized_comparison_value(field: str, value):
         return number if math.isfinite(number) and number >= 0 else None
     if field in ("commissioning_date", "da_submission_date", "da_approval_date"):
         try:
-            return date.fromisoformat(text[:10]).isoformat()
+            return parse_override_date(text).isoformat()
         except ValueError:
             return None
     return text.casefold()
@@ -504,3 +616,81 @@ if __name__ == "__main__":
     written = write_prepopulated_overrides(payload, Path(args.output))
     rows = prepopulated_rows(payload)
     print(f"Wrote {len(rows)} project rows to {written}")
+
+
+PHASES_FILE = ROOT / "data" / "capacity_phases.csv"
+PHASE_COLUMNS = [
+    "project_id",
+    "project_name",
+    "phase",
+    "capacity_mw",
+    "first_operation_date",
+    "status",
+    "confidence",
+    "source",
+    "notes",
+]
+PHASE_STATUSES = ("built", "under construction", "planned")
+
+
+def load_capacity_phases(path: Path = PHASES_FILE) -> dict[str, list[dict]]:
+    """Load project build phases keyed by project_id.
+
+    Each row is one phase of a project's recorded capacity, in the same load
+    basis (IT or facility) as the project. ``first_operation_date`` accepts
+    YYYY-MM-DD or D/MM/YYYY. ``status`` is built, under construction or
+    planned; when blank it is built if a date is given, otherwise planned.
+    Built phases need a date. A missing file means no phases.
+    """
+    path = Path(path)
+    if not path.exists():
+        return {}
+    phases: dict[str, list[dict]] = {}
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        missing = {"project_id", "capacity_mw"} - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError(f"{path}: missing columns: {', '.join(sorted(missing))}")
+        for line_number, row in enumerate(reader, start=2):
+            values = {key: (value or "").strip() for key, value in row.items() if key}
+            project_id = values.get("project_id", "")
+            if not project_id:
+                if any(values.values()):
+                    raise ValueError(f"{path}:{line_number} has phase values but no project_id")
+                continue
+            text = values.get("capacity_mw", "")
+            if text.lower().endswith("mw"):
+                text = text[:-2].strip()
+            try:
+                capacity = float(text.replace(",", ""))
+            except ValueError as exc:
+                raise ValueError(f"{path}:{line_number} has invalid capacity_mw {values.get('capacity_mw')!r}") from exc
+            if not math.isfinite(capacity) or capacity < 0:
+                raise ValueError(f"{path}:{line_number} capacity_mw must be finite and non-negative")
+            first_operation = None
+            if values.get("first_operation_date"):
+                try:
+                    first_operation = parse_override_date(values["first_operation_date"])
+                except ValueError as exc:
+                    raise ValueError(
+                        f"{path}:{line_number} first_operation_date must be a "
+                        "YYYY-MM-DD or D/MM/YYYY date"
+                    ) from exc
+            status = values.get("status", "").casefold()
+            if not status:
+                status = "built" if first_operation else "planned"
+            if status not in PHASE_STATUSES:
+                raise ValueError(
+                    f"{path}:{line_number} status must be one of: {', '.join(PHASE_STATUSES)}"
+                )
+            if status == "built" and first_operation is None:
+                raise ValueError(f"{path}:{line_number} built phase needs a first_operation_date")
+            phases.setdefault(project_id, []).append({
+                "phase": values.get("phase") or str(len(phases.get(project_id, [])) + 1),
+                "capacity_mw": capacity,
+                "first_operation_date": first_operation,
+                "status": status,
+                "confidence": values.get("confidence", ""),
+                "source": values.get("source", ""),
+            })
+    return phases

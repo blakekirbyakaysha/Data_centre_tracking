@@ -26,6 +26,7 @@ from manual_overrides import (
     apply_overrides,
     load_overrides,
     override_source_updates,
+    project_capacity_basis,
 )
 
 
@@ -259,6 +260,8 @@ def snapshot_report(payload: dict, source: str) -> dict:
     lga_counts = Counter()
     postcode_counts = Counter()
     known_capacity_by_status = defaultdict(float)
+    capacity_basis_counts = Counter()
+    known_capacity_by_basis = defaultdict(float)
     known_capacity_by_state = defaultdict(float)
     known_capacity_by_region = defaultdict(float)
     known_capacity_by_rez = defaultdict(float)
@@ -291,6 +294,7 @@ def snapshot_report(payload: dict, source: str) -> dict:
             continue
 
         status = status_value(project)
+        capacity_basis = project_capacity_basis(project)
         active_status = status.strip().casefold() in ACTIVE_PIPELINE_STATUSES
         if active_status:
             active_project_count += 1
@@ -336,6 +340,8 @@ def snapshot_report(payload: dict, source: str) -> dict:
             invalid_capacity += 1
         else:
             increment(known_capacity_by_status, status, capacity)
+            increment(capacity_basis_counts, capacity_basis)
+            increment(known_capacity_by_basis, capacity_basis, capacity)
             increment(status_state_capacity, f"{status}\0{location_value(project, 'state')}", capacity)
             increment(status_region_capacity, f"{status}\0{location_value(project, 'region')}", capacity)
             increment(rez_class_capacity, rez_classification(project), capacity)
@@ -409,6 +415,11 @@ def snapshot_report(payload: dict, source: str) -> dict:
         "lga_counts": dict(sorted(lga_counts.items())),
         "postcode_counts": dict(sorted(postcode_counts.items())),
         "known_capacity_mw": round(known_capacity, 6),
+        "capacity_basis_counts": dict(sorted(capacity_basis_counts.items())),
+        "known_capacity_by_basis_mw": {
+            key: round(value, 6)
+            for key, value in sorted(known_capacity_by_basis.items())
+        },
         "active_project_count": active_project_count,
         "active_pipeline_capacity_mw": round(active_pipeline_capacity, 6),
         "active_capacity_by_state_mw": {
@@ -743,14 +754,25 @@ def monthly_update_markdown(report: dict) -> str:
         f"**Scope:** {report['scope']}",
         f"**Off-grid side-interest:** {report['off_grid_scope']}",
         "",
-        "Capacity is facility capacity in GW. Totals include projects with known, "
-        "valid capacity only; they are not demand forecasts.",
+        "Capacity totals show Renewmap's reported MW values in GW; they do not "
+        "convert between IT and facility load. Totals include known, valid values "
+        "only and are not demand forecasts.",
+        "",
+        "## Recorded capacity load basis",
+        "",
+        "| Load basis | Projects | Reported capacity (GW) |",
+        "|---|---:|---:|",
+    ]
+    for basis, count in snapshot["capacity_basis_counts"].items():
+        capacity = snapshot["known_capacity_by_basis_mw"].get(basis, 0)
+        lines.append(f"| {basis} | {count} | {format_gw(capacity)} |")
+    lines.extend([
         "",
         "## Current pipeline",
         "",
         "| Development status | Projects | Capacity (GW) |",
         "|---|---:|---:|",
-    ]
+    ])
     for status, count in snapshot["status_counts"].items():
         if status.strip().casefold() not in ACTIVE_PIPELINE_STATUSES:
             continue
@@ -1172,6 +1194,19 @@ def save_report(report: dict, output_dir: Path) -> dict[str, Path]:
         output_dir / "capacity_by_status.csv",
         "status",
         snapshot["known_capacity_by_status_mw"],
+    )
+    basis_rows = [
+        {
+            "capacity_basis": basis,
+            "project_count": count,
+            "known_capacity_mw": snapshot["known_capacity_by_basis_mw"].get(basis, 0),
+        }
+        for basis, count in snapshot["capacity_basis_counts"].items()
+    ]
+    outputs["capacity_load_basis"] = write_csv(
+        output_dir / "capacity_by_load_basis.csv",
+        ["capacity_basis", "project_count", "known_capacity_mw"],
+        basis_rows,
     )
     outputs["capacity_state"] = write_capacity_csv(
         output_dir / "capacity_by_state.csv",

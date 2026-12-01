@@ -484,10 +484,10 @@ class RenewmapForecastTests(unittest.TestCase):
         "id": "P1",
         "name": "Example",
         "capacity_mw": 100,
-        "commissioning_date": "2027-07-01",
+        "capacity_basis": "Facility load",
+        "commissioning_date": "2027-10-01",
         }
         scenario = {
-        "it_load_fraction": 0.5,
         "utilization": 1.0,
         "pue": 2.0,
         "project_probability": 1.0,
@@ -495,25 +495,25 @@ class RenewmapForecastTests(unittest.TestCase):
         }
 
         result = renewmap_forecast.calculate_project_forecast(
-        project, "manual", scenario, 2027, 2028
+        project, "manual", scenario, 2028, 2029
         )
 
-        self.assertEqual(2027, result["annual"][0]["year"])
+        self.assertEqual(2028, result["annual"][0]["year"])
         self.assertAlmostEqual(
-        100.0 * 0.5 * 2.0 * (13 - 7) / 12.0,
+        100.0 * 9 / 12.0,  # Oct-Jun of FY2028; facility load is not uplifted by PUE
         result["annual"][0]["average_demand_mw"],
         )
         self.assertEqual(100.0, result["annual"][1]["average_demand_mw"])
         self.assertEqual([], result["issues"])
 
-    def test_explicit_it_load_does_not_apply_it_load_fraction(self):
+    def test_explicit_it_load_is_uplifted_by_pue(self):
         project = {
         "id": "P1",
         "it_load_mw": 40,
-        "commissioning_year": 2026,
+        "commissioning_year": 2025,
+        "commissioning_month": 7,
         }
         scenario = {
-        "it_load_fraction": 0.1,
         "utilization": 0.5,
         "pue": 1.5,
         "project_probability": 1.0,
@@ -546,12 +546,12 @@ class RenewmapForecastTests(unittest.TestCase):
             {
                 "id": "P1",
                 "it_load_mw": 10,
-                "commissioning_date": "2026-01-01",
+                "commissioning_date": "2025-07-01",
             },
             {
                 "id": "P2",
                 "it_load_mw": 10,
-                "commissioning_date": "2026-01-01",
+                "commissioning_date": "2025-07-01",
             },
         ]
         }
@@ -591,6 +591,234 @@ def real_shape(pid, tech, status, mw, state="NSW", sub_region="Sydney (SYD)"):
     }
 
 
+class CapacityPhaseTests(unittest.TestCase):
+    SCENARIO = {
+        "utilization": 1.0, "pue": 1.0, "project_probability": 0.5,
+        "ramp_up": [0.5, 1.0],
+        "status_probability": {"Operating": 1.0, "Construction": 0.8},
+        "status_timing_years": {"Operating": "operating", "Construction": 1,
+                                "Development": 3},
+    }
+
+    def write_phases(self, text):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / "capacity_phases.csv"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_loader_accepts_both_date_formats_and_defaults_status(self):
+        from manual_overrides import load_capacity_phases
+        from datetime import date
+        phases = load_capacity_phases(self.write_phases(
+            "project_id,phase,capacity_mw,first_operation_date,status\n"
+            "A,1,40,1/07/2017,\n"
+            "A,2,30,2024-07-01,built\n"
+            "A,3,10,,under construction\n"))
+        self.assertEqual(
+            [date(2017, 7, 1), date(2024, 7, 1), None],
+            [phase["first_operation_date"] for phase in phases["A"]])
+        self.assertEqual(["built", "built", "under construction"],
+                         [phase["status"] for phase in phases["A"]])
+
+    def test_built_phase_requires_date(self):
+        from manual_overrides import load_capacity_phases
+        with self.assertRaisesRegex(ValueError, "needs a first_operation_date"):
+            load_capacity_phases(self.write_phases(
+                "project_id,capacity_mw,status\nA,10,built\n"))
+
+    def test_phases_ramp_separately_with_planned_remainder(self):
+        from datetime import date
+        project = real_shape("A", "Data Centre", "Operating", "100")
+        project["capacity_basis"] = "Facility load"
+        project["capacity_phases"] = [
+            {"phase": "1", "capacity_mw": 40.0, "status": "built",
+             "first_operation_date": date(2017, 7, 1)},
+            {"phase": "2", "capacity_mw": 20.0, "status": "built",
+             "first_operation_date": date(2025, 7, 1)},
+        ]
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", self.SCENARIO, 2026, 2030, as_of=date(2026, 11, 1))
+        demand = {row["year"]: row["average_demand_mw"] for row in result["annual"]}
+        # FY2026: 40 MW mature + 20 MW at half ramp; remainder not yet built.
+        self.assertAlmostEqual(50.0, demand[2026])
+        # Remainder (40 MW) is planned: Development timing 3 years from Nov 2026
+        # (FY2030, 8/12 of the year), half ramp, scenario probability 0.5.
+        self.assertAlmostEqual(60.0 + 40 * 0.5 * 0.5 * 8 / 12, demand[2030], places=5)
+        self.assertEqual("2017-07-01", result["commissioning_date"])
+        self.assertEqual("capacity_phases", result["commissioning_date_source"])
+        self.assertEqual(["1", "2", "remainder"], [p["phase"] for p in result["phases"]])
+
+    def test_phases_exceeding_capacity_are_flagged(self):
+        from datetime import date
+        project = real_shape("A", "Data Centre", "Operating", "10")
+        project["capacity_basis"] = "IT load"
+        project["capacity_phases"] = [
+            {"phase": "1", "capacity_mw": 12.0, "status": "built",
+             "first_operation_date": date(2017, 7, 1)}]
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", self.SCENARIO, 2026, 2026)
+        self.assertIn("phases_exceed_capacity", result["issues"])
+        self.assertAlmostEqual(12.0, result["annual"][0]["average_demand_mw"])
+
+    def test_build_forecast_attaches_phases_and_reports_installed_capacity(self):
+        project = real_shape("A", "Data Centre", "Operating", "100")
+        project["capacity_basis"] = "IT load"
+        project["network"] = "NEM"
+        phases = self.write_phases(
+            "project_id,phase,capacity_mw,first_operation_date\n"
+            "A,1,60,1/07/2017\n"
+            "MISSING,1,5,1/07/2017\n")
+        overrides = phases.with_name("overrides.csv")
+        overrides.write_text("project_id\n", encoding="utf-8")
+        assumptions = {"scenarios": {"manual": {**self.SCENARIO, "pue": 1.5}}}
+        from datetime import date
+        forecast = renewmap_forecast.build_forecast(
+            {"projects": [project]}, assumptions, 2026, 2027, overrides,
+            date(2026, 11, 1), phases)
+        self.assertEqual(["MISSING"], forecast["unmatched_capacity_phase_projects"])
+        installed = forecast["installed_capacity"]["manual"]["2026"]
+        self.assertAlmostEqual(60.0, installed["it_load_mw"])
+        self.assertAlmostEqual(90.0, installed["facility_equivalent_mw"])
+        self.assertNotIn("installed", forecast["projects"][0])
+
+
+class MaturityProbabilityTests(unittest.TestCase):
+    SCENARIO = {
+        "utilization": 1.0, "pue": 1.0, "project_probability": 0.75,
+        "ramp_up": [1.0],
+        "status_probability": {"Operating": 1.0, "Construction": 0.9},
+        "status_timing_years": {"Operating": "operating", "Construction": 1,
+                                "Development": 1},
+        "maturity_probability": {"advanced": 0.75, "progressing": 0.5,
+                                 "early": 0.25, "stalled": 0.0},
+        "da_status_maturity": {"Approved": "advanced", "Not Submitted": "early"},
+    }
+
+    def probability(self, project):
+        return renewmap_forecast.project_probability(project, self.SCENARIO)
+
+    def test_development_maturity_from_da_status_then_manual_rating(self):
+        project = {"project_status": "Development", "da_status": "Not Submitted"}
+        self.assertEqual((0.25, "maturity_da_status"), self.probability(project))
+        project["maturity"] = "stalled"
+        self.assertEqual((0.0, "maturity_manual"), self.probability(project))
+
+    def test_unmapped_development_falls_back_to_scenario_probability(self):
+        project = {"project_status": "Development", "da_status": "Something else"}
+        self.assertEqual((0.75, "scenario"), self.probability(project))
+
+    def test_maturity_does_not_apply_beyond_development(self):
+        project = {"project_status": "Construction", "da_status": "Not Submitted",
+                   "maturity": "stalled"}
+        self.assertEqual((0.9, "known"), self.probability(project))
+
+    def test_unknown_rating_is_invalid(self):
+        project = {"project_status": "Development", "maturity": "maybe"}
+        self.assertEqual((0.0, "invalid"), self.probability(project))
+
+    def test_planned_phases_use_project_maturity(self):
+        from datetime import date
+        project = real_shape("A", "Data Centre", "Construction", "100")
+        project["capacity_basis"] = "Facility load"
+        project["maturity"] = "early"
+        project["capacity_phases"] = [
+            {"phase": "1", "capacity_mw": 40.0, "status": "under construction",
+             "first_operation_date": date(2026, 7, 1)}]
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", self.SCENARIO, 2027, 2030, as_of=date(2026, 7, 1))
+        probabilities = {p["phase"]: p["probability"] for p in result["phases"]}
+        self.assertEqual({"1": 0.9, "remainder": 0.25}, probabilities)
+
+    def test_undated_development_capacity_is_delayed_and_spread(self):
+        from datetime import date
+        scenario = {**self.SCENARIO, "development_spread": [0.5, 0.5],
+                    "maturity_delay_years": {"early": 1}}
+        project = real_shape("A", "Data Centre", "Development", "100")
+        project["capacity_basis"] = "Facility load"
+        project["da_status"] = "Not Submitted"  # early: +1 year
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", scenario, 2027, 2031, as_of=date(2026, 7, 1))
+        demand = {row["year"]: row["average_demand_mw"] for row in result["annual"]}
+        # Development timing Jul 2027, +1 year delay: 50 MW in FY2029, 50 MW in FY2030.
+        self.assertEqual("2028-07-01", result["commissioning_date"])
+        self.assertAlmostEqual(0.0, demand[2028])
+        self.assertAlmostEqual(50 * 0.25, demand[2029])
+        self.assertAlmostEqual(100 * 0.25, demand[2030])
+
+    def test_dated_and_non_development_capacity_is_not_spread(self):
+        from datetime import date
+        scenario = {**self.SCENARIO, "development_spread": [0.5, 0.5]}
+        project = real_shape("A", "Data Centre", "Construction", "100")
+        project["capacity_basis"] = "Facility load"
+        project["capacity_phases"] = [
+            {"phase": "1", "capacity_mw": 40.0, "status": "planned",
+             "first_operation_date": date(2028, 7, 1)}]
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", scenario, 2027, 2031, as_of=date(2026, 7, 1))
+        phases = [(p["phase"], p["capacity_mw"], p["commissioning_date"])
+                  for p in result["phases"]]
+        # Dated planned phase kept whole; undated remainder spread over two years.
+        self.assertEqual([("1", 40.0, "2028-07-01"),
+                          ("remainder", 30.0, "2027-07-01"),
+                          ("remainder", 30.0, "2028-07-01")], phases)
+
+    def test_override_loader_validates_maturity(self):
+        from manual_overrides import load_overrides
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / "overrides.csv"
+        path.write_text("project_id,maturity\nP1,Early\n", encoding="utf-8")
+        self.assertEqual({"P1": {"maturity": "early"}}, load_overrides(path))
+        path.write_text("project_id,maturity\nP1,maybe\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "maturity must be one of"):
+            load_overrides(path)
+
+
+class FinancialYearTests(unittest.TestCase):
+    def test_financial_year_boundaries(self):
+        from datetime import date
+        fy = renewmap_forecast.financial_year
+        self.assertEqual(2026, fy(date(2025, 7, 1)))
+        self.assertEqual(2026, fy(date(2026, 6, 30)))
+        self.assertEqual(2027, fy(date(2026, 7, 1)))
+        frac = renewmap_forecast.commissioning_availability_fraction
+        self.assertEqual(1.0, frac(date(2025, 7, 1), 2026))
+        self.assertAlmostEqual(1 / 12, frac(date(2026, 6, 1), 2026))
+        self.assertAlmostEqual(8 / 12, frac(date(2026, 11, 1), 2027))
+        self.assertEqual(1.0, frac(date(2025, 6, 1), 2026))
+
+    def test_ramp_counts_financial_years(self):
+        project = {"id": "P1", "capacity_mw": 100, "capacity_basis": "Facility load",
+                   "commissioning_date": "2026-11-01"}
+        scenario = {"utilization": 1.0, "pue": 1.0, "project_probability": 1.0,
+                    "ramp_up": [0.5, 1.0]}
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", scenario, 2026, 2028)
+        demand = [row["average_demand_mw"] for row in result["annual"]]
+        # Opens in FY2027: nothing in FY2026, 8/12 of a half ramp, then full.
+        self.assertEqual(0.0, demand[0])
+        self.assertAlmostEqual(100 * 0.5 * 8 / 12, demand[1], places=5)
+        self.assertEqual(100.0, demand[2])
+
+    def test_status_timing_counts_from_as_of_date(self):
+        from datetime import date
+        scenario = renewmap_forecast.DEFAULT_ASSUMPTIONS["scenarios"]["medium"]
+        project = real_shape("B", "Data Centre", "Construction", "100")
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "medium", scenario, 2026, 2030, as_of=date(2026, 11, 25))
+        # Medium construction timing is 1 year after the as-of month.
+        self.assertEqual("2027-11-01", result["commissioning_date"])
+        self.assertEqual(0.0, result["annual"][1]["average_demand_mw"])  # FY2027
+
+    def test_snapshot_file_name_gives_as_of_date(self):
+        from datetime import date
+        self.assertEqual(
+            date(2026, 11, 25),
+            renewmap_forecast.snapshot_as_of(Path("20261125T051346119885Z.json")))
+        self.assertIsNone(renewmap_forecast.snapshot_as_of(Path("latest.json")))
+
+
 class RealPayloadShapeTests(unittest.TestCase):
     def test_filter_keeps_only_data_centres(self):
         payload = {"projects": [
@@ -620,16 +848,85 @@ class RealPayloadShapeTests(unittest.TestCase):
         changed = {c["field"] for c in result["field_changes"][0]["changes"]}
         self.assertIn("fields.da_approval_prj", changed)
 
+    def test_forecast_excludes_non_nem_projects(self):
+        def project(pid, network):
+            item = real_shape(pid, "Data Centre", "Operating", "10")
+            item["network"] = network
+            return item
+
+        payload = {"projects": [
+            project("N", "NEM"), project("W", "SWIS"),
+            project("O", "Off-Grid"), project("U", None),
+        ]}
+        with tempfile.TemporaryDirectory() as tmp:
+            empty = Path(tmp) / "overrides.csv"
+            empty.write_text("project_id" + chr(10), encoding="utf-8")
+            result = renewmap_forecast.build_forecast(
+                payload, renewmap_forecast.DEFAULT_ASSUMPTIONS, 2026, 2027, empty)
+        names = {p["identity"] for p in result["projects"]}
+        self.assertEqual({"id:N", "id:U"}, names)
+        self.assertEqual(
+            {"id:W", "id:O"},
+            {p["identity"] for p in result["excluded_non_nem_projects"]})
+
+    def test_small_operating_unlabelled_capacity_is_inferred_it_load(self):
+        from manual_overrides import project_capacity_basis
+        small = real_shape("S", "Data Centre", "Operating", "5")
+        large = real_shape("L", "Data Centre", "Operating", "50")
+        dev = real_shape("D", "Data Centre", "Development", "5")
+        self.assertEqual("IT load (inferred)", project_capacity_basis(small))
+        self.assertEqual("Unclassified", project_capacity_basis(large))
+        self.assertEqual("Unclassified", project_capacity_basis(dev))
+        explicit = {**large, "capacity_basis": "Facility load"}
+        self.assertEqual("Facility load", project_capacity_basis(explicit))
+        scenario = renewmap_forecast.DEFAULT_ASSUMPTIONS["scenarios"]["medium"]
+        result = renewmap_forecast.calculate_project_forecast(
+            small, "medium", scenario, 2026, 2026)
+        self.assertEqual("inferred_it_load", result["capacity_type"])
+        self.assertIn("inferred_capacity_basis", result["issues"])
+        # 5 MW IT * 1.35 PUE * 0.75 utilisation
+        self.assertAlmostEqual(5 * 1.35 * 0.75, result["annual"][0]["average_demand_mw"])
+
+    def test_da_dates_only_delay_ramp_start(self):
+        scenario = renewmap_forecast.DEFAULT_ASSUMPTIONS["scenarios"]["medium"]
+
+        def dev(**da):
+            project = real_shape("A", "Data Centre", "Development", "100")
+            for key, value in da.items():
+                project["fields"].append({"field_key": key, "value": value})
+            return renewmap_forecast.calculate_project_forecast(
+                project, "medium", scenario, 2026, 2035)
+
+        # Status assumption (start of FY2026 + 3y = 2028-07-01) is later than
+        # approval 2025 + 2y build.
+        early = dev(da_approval_prj="2025-01-01T00:00:00.000Z")
+        self.assertEqual("2028-07-01", early["commissioning_date"])
+        self.assertEqual("status_assumption", early["commissioning_date_source"])
+        # Approval in 2028 + 2y build pushes the start to 2030-01-01.
+        late = dev(da_approval_prj="2028-01-01T00:00:00.000Z")
+        self.assertEqual("2030-01-01", late["commissioning_date"])
+        self.assertEqual("da_inferred", late["commissioning_date_source"])
+        # Submission only: +1.5y approval +2y build.
+        sub = dev(da_submission_prj="2028-01-01T00:00:00.000Z")
+        self.assertEqual("2031-07-01", sub["commissioning_date"])
+        # An explicit commissioning date always wins.
+        explicit = real_shape("A", "Data Centre", "Development", "100")
+        explicit["commissioning_date"] = "2027-01-01"
+        explicit["fields"].append({"field_key": "da_approval_prj", "value": "2030-01-01"})
+        result = renewmap_forecast.calculate_project_forecast(
+            explicit, "medium", scenario, 2026, 2035)
+        self.assertEqual("2027-01-01", result["commissioning_date"])
+
     def test_status_timing_fallback_and_exclusion(self):
         scenario = renewmap_forecast.DEFAULT_ASSUMPTIONS["scenarios"]["medium"]
         op = renewmap_forecast.calculate_project_forecast(
             real_shape("A", "Data Centre", "Operating", "100"), "medium", scenario, 2026, 2026)
-        # 100 MW * 0.6 IT * 1.35 PUE * 0.75 util * probability 1.0 * ramp 1.0
-        self.assertAlmostEqual(60.75, op["annual"][0]["average_demand_mw"])
+        # unclassified is modelled as facility load: 100 MW * 0.75 util
+        self.assertAlmostEqual(75.0, op["annual"][0]["average_demand_mw"])
         self.assertEqual("status_assumption", op["commissioning_date_source"])
         dev = renewmap_forecast.calculate_project_forecast(
             real_shape("B", "Data Centre", "Development", "100"), "medium", scenario, 2026, 2030)
-        self.assertEqual("2029-07-01", dev["commissioning_date"])
+        self.assertEqual("2028-07-01", dev["commissioning_date"])
         self.assertEqual(0.0, dev["annual"][2]["average_demand_mw"])
         gone = renewmap_forecast.calculate_project_forecast(
             real_shape("C", "Data Centre", "Abandoned", "100"), "medium", scenario, 2026, 2030)
@@ -689,8 +986,29 @@ class ManualOverrideTests(unittest.TestCase):
         rows = prepopulated_rows({"projects": [missing_capacity, approved_missing_approval]})
         self.assertEqual({"P1", "P2"}, {row["project_id"] for row in rows})
 
-    def test_prepopulation_ignores_optional_locations_and_status_timing_fallback(self):
-        from manual_overrides import needs_manual_override
+    def test_prepopulation_lists_capacity_with_unclassified_load_basis(self):
+        from manual_overrides import prepopulated_rows
+
+        project = {
+            "id": "P1",
+            "technology": "Data Centre",
+            "project_name": "Unclassified capacity",
+            "project_status": "Development",
+            "da_status": "Assessment",
+            "network": "NEM",
+            "state": "NSW",
+            "region": "Sydney",
+            "council_area": "Example",
+            "project_size_mw": 100,
+        }
+
+        rows = prepopulated_rows({"projects": [project]})
+
+        self.assertEqual(1, len(rows))
+        self.assertEqual("", rows[0]["capacity_basis"])
+
+    def test_prepopulation_requires_actual_start_date_for_operating_projects(self):
+        from manual_overrides import needs_manual_override, prepopulated_rows
 
         project = {
             "id": "P1",
@@ -699,20 +1017,46 @@ class ManualOverrideTests(unittest.TestCase):
             "project_status": "Operating",
             "da_status": "Not Submitted",
             "project_size_mw": 10,
+            "capacity_basis": "Facility load",
             "state": "NSW",
             "region": "Sydney, Newcastle & Wollongong (SNW)",
             "council_area": "Sydney",
             "network": "NEM",
         }
 
+        self.assertTrue(needs_manual_override(project))
+        rows = prepopulated_rows({"projects": [project]})
+        self.assertEqual("", rows[0]["existing_commissioning_date"])
+
+        project["commissioning_date"] = "2021-06-15"
         self.assertFalse(needs_manual_override(project))
+
+    def test_prepopulation_shows_existing_commissioning_date_as_context(self):
+        from manual_overrides import prepopulated_rows
+
+        project = {
+            "id": "P1",
+            "technology": "Data Centre",
+            "project_name": "Operating project",
+            "project_status": "Operating",
+            "da_status": "Not Submitted",
+            "state": "NSW",
+            "region": "Sydney, Newcastle & Wollongong (SNW)",
+            "council_area": "Sydney",
+            "network": "NEM",
+            "operation_date": "2021-06-15T00:00:00.000Z",
+        }
+
+        row = prepopulated_rows({"projects": [project]})[0]
+        self.assertEqual("2021-06-15", row["existing_commissioning_date"])
 
     def test_prepopulation_preserves_existing_manual_values(self):
         from manual_overrides import write_prepopulated_overrides
 
         path = self.root / "manual_overrides.csv"
         path.write_text(
-            "project_id,capacity_mw,notes\nP1,12,Analyst value\n",
+            "project_id,capacity_mw,capacity_basis,notes\n"
+            "P1,12,Facility load,Analyst value\n",
             encoding="utf-8",
         )
         payload = {"projects": [{
@@ -728,6 +1072,7 @@ class ManualOverrideTests(unittest.TestCase):
         with path.open(encoding="utf-8-sig", newline="") as handle:
             row = next(csv.DictReader(handle))
         self.assertEqual("12", row["capacity_mw"])
+        self.assertEqual("Facility load", row["capacity_basis"])
         self.assertEqual("Analyst value", row["notes"])
 
     def tearDown(self):
@@ -780,6 +1125,90 @@ class ManualOverrideTests(unittest.TestCase):
         self.assertEqual("VIC", project["state"])
         self.assertEqual("Original region", project["region"])
         self.assertIsNone(project["project_size_mw"])
+
+    def test_registered_it_load_basis_is_used_by_reports_and_forecasts(self):
+        self.overrides.write_text(
+            "project_id,capacity_basis\nP1,IT load\n",
+            encoding="utf-8",
+        )
+        project = {
+            "id": "P1",
+            "technology": "Data Centre",
+            "project_status": "Operating",
+            "project_size_mw": 100,
+            "network": "NEM",
+        }
+        payload = {"projects": [project]}
+
+        snapshot_path = self.root / "snapshot.json"
+        snapshot_path.write_text(json.dumps(payload), encoding="utf-8")
+        report = renewmap_report.build_report(
+            [snapshot_path], overrides_path=self.overrides
+        )
+        snapshot = report["snapshots"][0]
+        self.assertEqual(100.0, snapshot["known_capacity_by_basis_mw"]["IT load"])
+        outputs = renewmap_report.save_report(report, self.root / "reports")
+        with outputs["capacity_load_basis"].open(encoding="utf-8", newline="") as handle:
+            basis_rows = list(csv.DictReader(handle))
+        self.assertEqual("IT load", basis_rows[0]["capacity_basis"])
+        self.assertEqual("100.0", basis_rows[0]["known_capacity_mw"])
+
+        forecast = renewmap_forecast.build_forecast(
+            payload,
+            renewmap_forecast.DEFAULT_ASSUMPTIONS,
+            2026,
+            2026,
+            overrides_path=self.overrides,
+        )
+        medium = next(row for row in forecast["projects"] if row["scenario"] == "medium")
+        self.assertEqual("IT load", medium["capacity_basis"])
+        self.assertEqual("explicit_it_load", medium["capacity_type"])
+        self.assertAlmostEqual(101.25, medium["annual"][0]["average_demand_mw"])
+
+    def test_unclassified_capacity_basis_is_reported_as_review_issue(self):
+        project = {
+            "id": "P1",
+            "technology": "Data Centre",
+            "project_status": "Operating",
+            "project_size_mw": 100,
+            "commissioning_date": "2020-01-01",
+        }
+        result = renewmap_forecast.calculate_project_forecast(
+            project,
+            "medium",
+            renewmap_forecast.DEFAULT_ASSUMPTIONS["scenarios"]["medium"],
+            2026,
+            2026,
+        )
+        self.assertIn("unclassified_capacity_basis", result["issues"])
+
+    def test_invalid_capacity_basis_is_rejected(self):
+        self.overrides.write_text(
+            "project_id,capacity_basis\nP1,unknown\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "capacity_basis must be one of"):
+            renewmap_forecast.load_overrides(self.overrides)
+
+    def test_excel_day_first_dates_are_accepted(self):
+        self.overrides.write_text(
+            "project_id,commissioning_date,da_approval_date\n"
+            "P1,1/07/2018,25/12/2024\n"
+            "P2,2026-03-01,\n",
+            encoding="utf-8",
+        )
+        overrides = renewmap_forecast.load_overrides(self.overrides)
+        self.assertEqual(overrides["P1"]["commissioning_date"], "2018-07-01")
+        self.assertEqual(overrides["P1"]["da_approval_prj"], "2024-12-25")
+        self.assertEqual(overrides["P2"]["commissioning_date"], "2026-03-01")
+
+    def test_invalid_slash_date_is_rejected(self):
+        self.overrides.write_text(
+            "project_id,commissioning_date\nP1,07/25/2018\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "D/MM/YYYY"):
+            renewmap_forecast.load_overrides(self.overrides)
 
     def test_report_flags_overrides_when_renewmap_has_values(self):
         self.overrides.write_text(

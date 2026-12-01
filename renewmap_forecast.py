@@ -18,7 +18,14 @@ from renewmap_compare import (
     STATUS_FIELDS,
     load_snapshot,
 )
-from manual_overrides import OVERRIDES_FILE, apply_overrides, load_overrides
+from manual_overrides import (
+    OVERRIDES_FILE,
+    PHASES_FILE,
+    apply_overrides,
+    load_capacity_phases,
+    load_overrides,
+    project_capacity_basis,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -35,17 +42,26 @@ DEFAULT_ASSUMPTIONS = {
         "pue": "ratio; total facility demand / IT electrical demand",
         "utilization": "fraction of nameplate or average load",
         "probability": "fraction",
-        "status_timing_years": "years after the forecast start year (commissioned 1 July); 'operating' = already running and fully ramped; null = excluded",
+        "status_timing_years": "years after the as-of date (snapshot date by default); 'operating' = already running and fully ramped; null = excluded",
+        "year": "Australian financial year ending 30 June (FY2026 = 1 July 2025 to 30 June 2026)",
     },
     "notes": (
-        "Renewmap capacity is treated as facility/grid capacity unless an "
-        "explicit IT-load field is present. Renewmap has no commissioning date "
-        "for data centres, so timing comes from status_timing_years. These are "
-        "planning assumptions, not observed Renewmap facts."
+        "Facility load = IT load x PUE (IT plus cooling and supporting systems). "
+        "Registered IT-load capacity is converted to facility demand using PUE; "
+        "registered facility-load capacity is already facility demand and is not "
+        "uplifted again. Capacity with no recorded basis is treated as facility "
+        "load and flagged for review. Renewmap has no commissioning date for data "
+        "centres, so ramp start comes from, in order: an explicit commissioning "
+        "date (manual override), else the later of the status_timing_years "
+        "assumption and the DA-derived earliest date (DA approval date, or DA "
+        "submission date + da_approval_years, plus build_years). DA dates only "
+        "delay a project, never bring it forward. These are planning "
+        "assumptions, not observed Renewmap facts."
     ),
     "scenarios": {
         "low": {
-            "it_load_fraction": 0.40,
+            "da_approval_years": 2.0,
+            "build_years": 3,
             "utilization": 0.70,
             "pue": 1.50,
             "project_probability": 0.50,
@@ -54,7 +70,8 @@ DEFAULT_ASSUMPTIONS = {
             "status_timing_years": {"Operating": "operating", "Commissioning": 0, "Construction": 2, "Development": 5, "Abandoned": None, "Decommissioned": None},
         },
         "medium": {
-            "it_load_fraction": 0.60,
+            "da_approval_years": 1.5,
+            "build_years": 2,
             "utilization": 0.75,
             "pue": 1.35,
             "project_probability": 0.75,
@@ -63,7 +80,8 @@ DEFAULT_ASSUMPTIONS = {
             "status_timing_years": {"Operating": "operating", "Commissioning": 0, "Construction": 1, "Development": 3, "Abandoned": None, "Decommissioned": None},
         },
         "high": {
-            "it_load_fraction": 0.80,
+            "da_approval_years": 1.0,
+            "build_years": 1,
             "utilization": 0.85,
             "pue": 1.25,
             "project_probability": 1.00,
@@ -143,7 +161,7 @@ def parse_capacity(project: dict) -> tuple[float | None, str]:
             continue
         number = numeric_kw(project[field_name])
         if number is not None:
-            return number / 1000.0, "known_facility"
+            return number / 1000.0, _capacity_state(project)
         return None, "invalid"
 
     for field_name in CAPACITY_FIELDS:
@@ -154,9 +172,18 @@ def parse_capacity(project: dict) -> tuple[float | None, str]:
             continue
         number = numeric_mw(value)
         if number is not None:
-            return number, "known_facility"
+            return number, _capacity_state(project)
         return None, "invalid"
     return None, "missing"
+
+
+def _capacity_state(project: dict) -> str:
+    basis = project_capacity_basis(project)
+    if basis in ("IT load", "IT load (inferred)"):
+        return "known_it_load"
+    if basis == "Facility load":
+        return "known_facility"
+    return "known_unclassified"
 
 
 def numeric_mw(value) -> float | None:
@@ -253,7 +280,6 @@ def validate_scenario(name: str, scenario: dict) -> dict:
     if not isinstance(scenario, dict):
         raise ValueError(f"scenario {name} must be an object")
     validated = {
-        "it_load_fraction": fraction(scenario.get("it_load_fraction"), f"{name}.it_load_fraction"),
         "utilization": fraction(scenario.get("utilization"), f"{name}.utilization"),
         "pue": float(scenario.get("pue")) if isinstance(scenario.get("pue"), (int, float)) and not isinstance(scenario.get("pue"), bool) else float("nan"),
         "project_probability": fraction(
@@ -261,8 +287,29 @@ def validate_scenario(name: str, scenario: dict) -> dict:
         ),
         "ramp_up": [],
     }
+    for key, default in (("da_approval_years", 1.5), ("build_years", 2)):
+        value = scenario.get(key, default)
+        if isinstance(value, bool) or not isinstance(value, (int, float))                 or not math.isfinite(value) or value < 0:
+            raise ValueError(f"{name}.{key} must be a non-negative number")
+        validated[key] = float(value)
     if not math.isfinite(validated["pue"]) or validated["pue"] < 1:
         raise ValueError(f"{name}.pue must be a finite number at least 1")
+    spread = scenario.get("development_spread")
+    if spread is not None:
+        if (not isinstance(spread, list) or not spread
+                or any(isinstance(w, bool) or not isinstance(w, (int, float))
+                       or not math.isfinite(w) or w < 0 for w in spread)
+                or sum(spread) <= 0):
+            raise ValueError(
+                f"{name}.development_spread must be a list of non-negative "
+                "weights with a positive total")
+    delays = scenario.get("maturity_delay_years")
+    if delays is not None:
+        if not isinstance(delays, dict) or any(
+                isinstance(v, bool) or not isinstance(v, (int, float))
+                or not math.isfinite(v) or v < 0 for v in delays.values()):
+            raise ValueError(
+                f"{name}.maturity_delay_years must map ratings to non-negative years")
     ramp_up = scenario.get("ramp_up")
     if not isinstance(ramp_up, list) or not ramp_up:
         raise ValueError(f"{name}.ramp_up must be a non-empty list")
@@ -273,12 +320,43 @@ def validate_scenario(name: str, scenario: dict) -> dict:
     return validated
 
 
+def project_maturity(project: dict, scenario: dict) -> tuple[str | None, str | None]:
+    """Development maturity: the analyst rating, else mapped from DA status."""
+    rating = str(project.get("maturity") or "").strip().casefold()
+    if rating:
+        return rating, "manual"
+    da_status = str(project.get("da_status") or "").strip().casefold()
+    for key, value in (scenario.get("da_status_maturity") or {}).items():
+        if da_status and str(key).casefold() == da_status:
+            return str(value).casefold(), "da_status"
+    return None, None
+
+
 def project_probability(project: dict, scenario: dict) -> tuple[float, str]:
     for field_name in ("probability", "inclusion_probability", "project_probability"):
         if field_name in project:
             value = project[field_name]
             try:
                 return fraction(value, f"project.{field_name}"), "known"
+            except ValueError:
+                return 0.0, "invalid"
+
+    # Planned (Development) capacity is weighted by how far the proposal has got.
+    maturity_probability = scenario.get("maturity_probability")
+    status = first_value(project, STATUS_FIELDS)
+    if (
+        isinstance(maturity_probability, dict)
+        and str(status or "").strip().casefold() == "development"
+    ):
+        rating, source = project_maturity(project, scenario)
+        if rating is not None:
+            if rating not in maturity_probability:
+                return 0.0, "invalid"
+            try:
+                return (
+                    fraction(maturity_probability[rating], f"maturity_probability.{rating}"),
+                    f"maturity_{source}",
+                )
             except ValueError:
                 return 0.0, "invalid"
 
@@ -298,8 +376,37 @@ def project_probability(project: dict, scenario: dict) -> tuple[float, str]:
 OPERATING_SINCE = date(1900, 1, 1)
 
 
-def status_timing(project: dict, scenario: dict, start_year: int) -> tuple[date | None, str]:
-    """Assumed commissioning date from project status; (None, reason) if not applicable."""
+def financial_year(value: date) -> int:
+    """Australian financial year ending 30 June (1 July 2025 -> FY2026)."""
+    return value.year + 1 if value.month >= 7 else value.year
+
+
+def financial_year_start(year: int) -> date:
+    return date(year - 1, 7, 1)
+
+
+def snapshot_as_of(path: Path) -> date | None:
+    """Date encoded in a snapshot file name such as 20261125T051346119885Z.json."""
+    try:
+        return datetime.strptime(Path(path).stem[:8], "%Y%m%d").date()
+    except ValueError:
+        return None
+
+
+def status_timing(
+    project: dict, scenario: dict, start_year: int, as_of: date | None = None
+) -> tuple[date | None, str]:
+    """Assumed commissioning date from project status; (None, reason) if not applicable.
+
+    Timing is counted from ``as_of`` (normally the snapshot date), so a
+    forecast window that starts in a past financial year does not move
+    pipeline projects into the past. Without ``as_of`` it is counted from the
+    start of the first forecast financial year.
+    """
+    anchor = (
+        date(as_of.year, as_of.month, 1) if as_of is not None
+        else financial_year_start(start_year)
+    )
     table = scenario.get("status_timing_years")
     status = first_value(project, STATUS_FIELDS)
     if not isinstance(table, dict) or status is None:
@@ -312,15 +419,152 @@ def status_timing(project: dict, scenario: dict, start_year: int) -> tuple[date 
         if value == "operating":
             return OPERATING_SINCE, "known"
         if isinstance(value, int) and not isinstance(value, bool):
-            return date(start_year + value, 7, 1), "known"
+            return _add_years(anchor, value), "known"
         return None, "invalid"
     return None, "missing"
 
 
+def _iso_date(value) -> date | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return date.fromisoformat(value.strip()[:10])
+    except ValueError:
+        return None
+
+
+def _add_years(start: date, years: float) -> date:
+    months = round(years * 12)
+    index = start.year * 12 + (start.month - 1) + months
+    return date(index // 12, index % 12 + 1, 1)
+
+
+def da_earliest_commissioning(project: dict, scenario: dict) -> date | None:
+    """Earliest feasible ramp start implied by DA dates; None if no DA date."""
+    approval = _iso_date(nested_field_value(project, "da_approval_prj"))         or _iso_date(project.get("da_approval_prj"))
+    if approval is None:
+        submission = _iso_date(nested_field_value(project, "da_submission_prj"))             or _iso_date(project.get("da_submission_prj"))
+        if submission is None:
+            return None
+        approval = _add_years(submission, float(scenario.get("da_approval_years", 1.5)))
+    return _add_years(approval, float(scenario.get("build_years", 2)))
+
+
 def commissioning_availability_fraction(commissioning: date, year: int) -> float:
-    if commissioning.year != year:
+    """Share of financial year ``year`` remaining from the commissioning month."""
+    if financial_year(commissioning) != year:
         return 1.0
-    return (13 - commissioning.month) / 12.0
+    months_elapsed = (commissioning.month - 7) % 12
+    return (12 - months_elapsed) / 12.0
+
+
+PHASE_STATUS_AS_PROJECT_STATUS = {
+    "built": "Operating",
+    "under construction": "Construction",
+    "planned": "Development",
+}
+PHASE_TOLERANCE_MW = 1e-6
+
+
+def capacity_tranches(
+    project: dict,
+    scenario: dict,
+    capacity: float | None,
+    commissioning: date | None,
+    probability: float,
+    start_year: int,
+    as_of: date | None,
+    assumed_development_timing: bool = False,
+) -> tuple[list[dict], list[str]]:
+    """Split a project's capacity into independently ramping tranches.
+
+    Without ``capacity_phases`` the whole capacity is one tranche. With
+    phases, each phase is a tranche: dated phases ramp from their own date,
+    undated ones are timed like Construction (under construction) or
+    Development (planned). Recorded capacity not covered by phases becomes a
+    planned ``remainder`` tranche.
+    """
+    phases = project.get("capacity_phases") or []
+    if not phases:
+        if capacity is None or commissioning is None:
+            return [], []
+        return [{
+            "phase": None, "capacity_mw": capacity, "commissioning": commissioning,
+            "probability": probability, "status": None, "source": None,
+            "spread": assumed_development_timing,
+        }], []
+
+    issues = []
+    entries = [dict(phase) for phase in phases]
+    phased_mw = sum(phase["capacity_mw"] for phase in entries)
+    if capacity is None:
+        issues.append("capacity_from_phases")
+    elif phased_mw > capacity + PHASE_TOLERANCE_MW:
+        issues.append("phases_exceed_capacity")
+    elif capacity - phased_mw > PHASE_TOLERANCE_MW:
+        entries.append({
+            "phase": "remainder", "capacity_mw": capacity - phased_mw,
+            "first_operation_date": None, "status": "planned",
+            "source": "recorded capacity not covered by phases",
+        })
+
+    tranches = []
+    for phase in entries:
+        stand_in = {
+            "project_status": PHASE_STATUS_AS_PROJECT_STATUS[phase["status"]],
+            "maturity": project.get("maturity"),
+            "da_status": project.get("da_status"),
+        }
+        tranche_commissioning = phase.get("first_operation_date")
+        spread = tranche_commissioning is None and phase["status"] == "planned"
+        if tranche_commissioning is None:
+            tranche_commissioning, _ = status_timing(stand_in, scenario, start_year, as_of)
+        if tranche_commissioning is None:
+            issues.append("untimed_phase")
+            continue
+        # A built phase counts as operating even when the project's recorded
+        # status lags (e.g. Renewmap still lists it as Construction).
+        tranche_probability, _ = project_probability(stand_in, scenario)
+        tranches.append({
+            "phase": phase["phase"], "capacity_mw": phase["capacity_mw"],
+            "commissioning": tranche_commissioning, "probability": tranche_probability,
+            "status": phase["status"], "source": phase.get("source"),
+            "spread": spread,
+        })
+    return tranches, issues
+
+
+def spread_development_tranches(
+    tranches: list[dict], project: dict, scenario: dict
+) -> list[dict]:
+    """Spread undated Development capacity over later years.
+
+    A tranche timed by the Development status assumption is delayed by
+    ``maturity_delay_years`` for the project's maturity rating, then split
+    across consecutive years by the ``development_spread`` weights (the first
+    weight lands on the delayed date, the next a year later, and so on).
+    Without those settings, tranches are returned unchanged.
+    """
+    weights = scenario.get("development_spread") or [1.0]
+    delays = scenario.get("maturity_delay_years") or {}
+    rating, _ = project_maturity(project, scenario)
+    delay = delays.get(rating, 0) if rating else 0
+    total = sum(weights)
+    spread = []
+    for tranche in tranches:
+        if not tranche.get("spread"):
+            spread.append(tranche)
+            continue
+        start = _add_years(tranche["commissioning"], delay)
+        for offset, weight in enumerate(weights):
+            if weight <= 0:
+                continue
+            spread.append({
+                **tranche,
+                "capacity_mw": tranche["capacity_mw"] * weight / total,
+                "commissioning": _add_years(start, offset),
+            })
+    return spread
 
 
 def calculate_project_forecast(
@@ -329,15 +573,24 @@ def calculate_project_forecast(
     scenario: dict,
     start_year: int,
     end_year: int,
+    as_of: date | None = None,
 ) -> dict:
+    """Forecast one project for financial years start_year..end_year."""
     validated = validate_scenario(scenario_name, scenario)
     capacity, capacity_state = parse_capacity(project)
     commissioning, date_state = parse_commissioning_date(project)
     date_source = "renewmap" if commissioning else None
     if commissioning is None:
-        commissioning, fallback_state = status_timing(project, scenario, start_year)
+        commissioning, fallback_state = status_timing(
+            project, scenario, start_year, as_of
+        )
         if commissioning is not None:
             date_source = "status_assumption"
+            if commissioning != OPERATING_SINCE:
+                da_floor = da_earliest_commissioning(project, scenario)
+                if da_floor is not None and da_floor > commissioning:
+                    commissioning = da_floor
+                    date_source = "da_inferred"
         elif fallback_state != "missing":
             date_state = fallback_state
     probability, probability_state = project_probability(project, scenario)
@@ -346,6 +599,10 @@ def calculate_project_forecast(
     issues = []
     if capacity is None:
         issues.append(f"{capacity_state}_capacity")
+    elif project_capacity_basis(project) == "IT load (inferred)":
+        issues.append("inferred_capacity_basis")
+    elif project_capacity_basis(project) == "Unclassified":
+        issues.append("unclassified_capacity_basis")  # modelled as facility load
     if commissioning is None:
         issues.append(
             "excluded_status" if date_state == "excluded_status"
@@ -354,43 +611,73 @@ def calculate_project_forecast(
     if probability_state == "invalid":
         issues.append("invalid_project_probability")
 
-    if capacity is not None and commissioning is not None:
-        capacity_type = (
-            "it_load_mw"
-            if parse_capacity(project)[1] == "known_it_load"
-            else "renewmap_capacity_mw"
-        )
-        it_load_mw = (
-            capacity
-            if capacity_type == "it_load_mw"
-            else capacity * validated["it_load_fraction"]
-        )
-        facility_mw = it_load_mw * validated["pue"]
+    phased = bool(project.get("capacity_phases"))
+    if phased and capacity is None:
+        # Phases supply the capacity; the load basis still comes from the project.
+        capacity_state = _capacity_state(project)
+        issues = [issue for issue in issues if not issue.endswith("_capacity")]
+    assumed_development_timing = (
+        date_source in ("status_assumption", "da_inferred")
+        and str(first_value(project, STATUS_FIELDS) or "").strip().casefold()
+        == "development"
+    )
+    tranches, phase_issues = capacity_tranches(
+        project, scenario, capacity, commissioning, probability, start_year, as_of,
+        assumed_development_timing,
+    )
+    tranches = spread_development_tranches(tranches, project, scenario)
+    issues.extend(phase_issues)
+    if phased and tranches:
+        issues = [issue for issue in issues if not issue.endswith("_commissioning_date")]
+        commissioning = min(tranche["commissioning"] for tranche in tranches)
+        if capacity is None:
+            capacity = sum(tranche["capacity_mw"] for tranche in tranches)
+        date_source = "capacity_phases"
+    if tranches and commissioning != OPERATING_SINCE:
+        # Reported date is the earliest tranche (after any Development spread).
+        commissioning = min(tranche["commissioning"] for tranche in tranches)
+
+    if tranches:
+        capacity_type = {
+            "known_it_load": "it_load_mw",
+            "known_facility": "facility_load_mw",
+            "known_unclassified": "unclassified_renewmap_capacity_mw",
+        }[capacity_state]
+        # Facility load already includes PUE overhead; only IT load is uplifted.
+        facility_factor = validated["pue"] if capacity_type == "it_load_mw" else 1.0
+        tranche_mw = sum(tranche["capacity_mw"] for tranche in tranches) or 1.0
 
         for year in range(start_year, end_year + 1):
-            if year < commissioning.year:
-                year_mwh = 0.0
-                ramp_fraction = 0.0
-                availability_fraction = 0.0
-                demand_mw = 0.0
-            else:
-                ramp_index = year - commissioning.year
-                ramp_fraction = (
+            demand_mw = 0.0
+            weighted_ramp = 0.0
+            weighted_availability = 0.0
+            for tranche in tranches:
+                first_year = financial_year(tranche["commissioning"])
+                if year < first_year:
+                    continue
+                ramp_index = year - first_year
+                ramp = (
                     validated["ramp_up"][ramp_index]
                     if ramp_index < len(validated["ramp_up"])
                     else validated["ramp_up"][-1]
                 )
-                availability_fraction = commissioning_availability_fraction(
-                    commissioning, year
+                availability = commissioning_availability_fraction(
+                    tranche["commissioning"], year
                 )
-                demand_mw = (
-                    facility_mw
+                demand_mw += (
+                    tranche["capacity_mw"]
+                    * facility_factor
                     * validated["utilization"]
-                    * probability
-                    * ramp_fraction
-                    * availability_fraction
+                    * tranche["probability"]
+                    * ramp
+                    * availability
                 )
-                year_mwh = demand_mw * HOURS_PER_YEAR
+                weighted_ramp += tranche["capacity_mw"] * ramp
+                weighted_availability += tranche["capacity_mw"] * availability
+            # Ramp and availability are capacity-weighted across tranches.
+            ramp_fraction = weighted_ramp / tranche_mw
+            availability_fraction = weighted_availability / tranche_mw
+            year_mwh = demand_mw * HOURS_PER_YEAR
 
             annual.append({
                 "year": year,
@@ -414,20 +701,58 @@ def calculate_project_forecast(
         "da_submission_date": nested_field_value(project, "da_submission_prj"),
         "da_approval_date": nested_field_value(project, "da_approval_prj"),
         "capacity_mw": capacity,
+        "capacity_basis": project_capacity_basis(project),
         "capacity_type": (
-            "explicit_it_load"
-            if parse_capacity(project)[1] == "known_it_load"
-            else "renewmap_facility_capacity"
-            if capacity is not None
+            "inferred_it_load"
+            if project_capacity_basis(project) == "IT load (inferred)"
+            else "explicit_it_load"
+            if capacity_state == "known_it_load"
+            else "facility_load"
+            if capacity_state == "known_facility"
+            else "unclassified_renewmap_capacity"
+            if capacity_state == "known_unclassified"
             else None
         ),
         "commissioning_date": commissioning.isoformat() if commissioning else None,
         "commissioning_date_source": date_source,
         "project_probability": probability,
         "project_probability_source": probability_state,
+        "maturity": project_maturity(project, scenario)[0],
         "issues": issues,
+        "phases": [
+            {
+                "phase": tranche["phase"],
+                "capacity_mw": round(tranche["capacity_mw"], 6),
+                "commissioning_date": tranche["commissioning"].isoformat(),
+                "status": tranche["status"],
+                "probability": tranche["probability"],
+                "source": tranche["source"],
+            }
+            for tranche in tranches
+            if tranche["phase"] is not None
+        ],
+        "installed": [
+            {
+                "capacity_mw": tranche["capacity_mw"],
+                "commissioning_date": tranche["commissioning"].isoformat(),
+                "probability": tranche["probability"],
+            }
+            for tranche in tranches
+        ],
         "annual": annual,
     }
+
+
+def is_non_nem(project: dict) -> bool:
+    """True when the project is recorded on a network other than the NEM.
+
+    Demand forecasting covers NEM-connected projects only. Projects with no
+    network recorded are kept so the gap stays visible.
+    """
+    network = project.get("network")
+    if not isinstance(network, str) or not network.strip():
+        return False
+    return network.strip().casefold() != "nem"
 
 
 def build_forecast(
@@ -436,6 +761,8 @@ def build_forecast(
     start_year: int,
     end_year: int,
     overrides_path: Path = OVERRIDES_FILE,
+    as_of: date | None = None,
+    phases_path: Path = PHASES_FILE,
 ) -> dict:
     if not isinstance(payload, dict) or not isinstance(payload.get("projects"), list):
         raise ValueError("payload does not contain a projects list")
@@ -447,10 +774,43 @@ def build_forecast(
         validate_scenario(scenario_name, scenario)
 
     payload = apply_overrides(payload, load_overrides(overrides_path))
+    capacity_phases = load_capacity_phases(phases_path)
+    matched_phase_ids = set()
+    attached = []
+    for project in payload["projects"]:
+        identity = stable_identity(project) if isinstance(project, dict) else None
+        project_id = identity.split(":", 1)[1] if identity else None
+        if project_id in capacity_phases:
+            matched_phase_ids.add(project_id)
+            project = {**project, "capacity_phases": capacity_phases[project_id]}
+        attached.append(project)
+    payload = {**payload, "projects": attached}
+    unmatched_phase_ids = sorted(set(capacity_phases) - matched_phase_ids)
+    excluded_non_nem = [
+        {"identity": stable_identity(project),
+         "name": first_value(project, NAME_FIELDS),
+         "network": project.get("network")}
+        for project in payload["projects"]
+        if isinstance(project, dict) and is_non_nem(project)
+    ]
+    payload = {
+        **payload,
+        "projects": [
+            project for project in payload["projects"]
+            if not (isinstance(project, dict) and is_non_nem(project))
+        ],
+    }
     projects = []
     annual_totals = {
         scenario_name: {
             str(year): {"average_demand_mw": 0.0, "annual_demand_mwh": 0.0}
+            for year in range(start_year, end_year + 1)
+        }
+        for scenario_name in assumptions["scenarios"]
+    }
+    installed = {
+        scenario_name: {
+            str(year): {"it_load_mw": 0.0, "facility_load_mw": 0.0}
             for year in range(start_year, end_year + 1)
         }
         for scenario_name in assumptions["scenarios"]
@@ -460,11 +820,24 @@ def build_forecast(
             continue
         for scenario_name, raw_scenario in assumptions["scenarios"].items():
             scenario = dict(raw_scenario)
-            if "status_probability" in assumptions and "status_probability" not in scenario:
-                scenario["status_probability"] = assumptions["status_probability"]
+            for shared in ("status_probability", "da_status_maturity"):
+                if shared in assumptions and shared not in scenario:
+                    scenario[shared] = assumptions[shared]
             result = calculate_project_forecast(
-                project, scenario_name, scenario, start_year, end_year
+                project, scenario_name, scenario, start_year, end_year, as_of
             )
+            key = (
+                "it_load_mw"
+                if result["capacity_type"] in ("explicit_it_load", "inferred_it_load")
+                else "facility_load_mw"
+            )
+            for tranche in result.pop("installed"):
+                operating_from = date.fromisoformat(tranche["commissioning_date"])
+                for year in range(start_year, end_year + 1):
+                    if operating_from <= date(year, 6, 30):
+                        installed[scenario_name][str(year)][key] += (
+                            tranche["capacity_mw"] * tranche["probability"]
+                        )
             projects.append(result)
             for year_result in result["annual"]:
                 year = str(year_result["year"])
@@ -474,6 +847,23 @@ def build_forecast(
                 annual_totals[scenario_name][year]["annual_demand_mwh"] += (
                     year_result["annual_demand_mwh"]
                 )
+
+    installed_capacity = {}
+    for scenario_name, years in installed.items():
+        pue = float(assumptions["scenarios"][scenario_name]["pue"])
+        installed_capacity[scenario_name] = {
+            year: {
+                "it_load_mw": round(values["it_load_mw"], 6),
+                "facility_load_mw": round(values["facility_load_mw"], 6),
+                "it_equivalent_mw": round(
+                    values["it_load_mw"] + values["facility_load_mw"] / pue, 6
+                ),
+                "facility_equivalent_mw": round(
+                    values["it_load_mw"] * pue + values["facility_load_mw"], 6
+                ),
+            }
+            for year, values in years.items()
+        }
 
     rounded_totals = {}
     for scenario_name, years in annual_totals.items():
@@ -488,10 +878,15 @@ def build_forecast(
         "model": "Renewmap scenario electricity demand",
         "assumption_units": assumptions.get("units", {}),
         "assumption_notes": assumptions.get("notes"),
+        "year_basis": "Australian financial year ending 30 June",
         "start_year": start_year,
         "end_year": end_year,
+        "as_of": as_of.isoformat() if as_of else None,
         "projects": projects,
         "annual_totals": rounded_totals,
+        "installed_capacity": installed_capacity,
+        "unmatched_capacity_phase_projects": unmatched_phase_ids,
+        "excluded_non_nem_projects": excluded_non_nem,
         "non_project_rows": sum(
             1 for project in payload["projects"] if not isinstance(project, dict)
         ),
@@ -535,10 +930,12 @@ def save_forecast(forecast: dict, output_dir: Path) -> dict[str, Path]:
                 "da_approval_date": project["da_approval_date"] or "",
                 "year": annual["year"],
                 "capacity_mw": project["capacity_mw"] if project["capacity_mw"] is not None else "",
+                "capacity_basis": project["capacity_basis"],
                 "capacity_type": project["capacity_type"] or "",
                 "commissioning_date": project["commissioning_date"] or "",
                 "commissioning_date_source": project["commissioning_date_source"] or "",
                 "project_probability": project["project_probability"],
+                "maturity": project.get("maturity") or "",
                 "average_demand_mw": annual["average_demand_mw"],
                 "annual_demand_mwh": annual["annual_demand_mwh"],
                 "ramp_up_fraction": annual["ramp_up_fraction"],
@@ -549,7 +946,8 @@ def save_forecast(forecast: dict, output_dir: Path) -> dict[str, Path]:
         [
             "scenario", "identity", "name", "status", "year", "capacity_mw",
             "da_status", "da_submission_date", "da_approval_date",
-            "capacity_type", "commissioning_date", "commissioning_date_source", "project_probability",
+            "capacity_basis", "capacity_type", "commissioning_date",
+            "commissioning_date_source", "project_probability", "maturity",
             "average_demand_mw", "annual_demand_mwh", "ramp_up_fraction",
             "issues",
         ],
@@ -570,7 +968,23 @@ def save_forecast(forecast: dict, output_dir: Path) -> dict[str, Path]:
         ["scenario", "year", "average_demand_mw", "annual_demand_mwh"],
         total_rows,
     )
-    return {"summary": summary_path, "project_year": project_csv, "totals": totals_csv}
+    installed_rows = [
+        {"scenario": scenario_name, "year": year, **values}
+        for scenario_name, years in forecast.get("installed_capacity", {}).items()
+        for year, values in years.items()
+    ]
+    installed_csv = write_csv(
+        output_dir / "installed_capacity.csv",
+        ["scenario", "year", "it_load_mw", "facility_load_mw",
+         "it_equivalent_mw", "facility_equivalent_mw"],
+        installed_rows,
+    )
+    return {
+        "summary": summary_path,
+        "project_year": project_csv,
+        "totals": totals_csv,
+        "installed_capacity": installed_csv,
+    }
 
 
 calculate_project = calculate_project_forecast
@@ -581,8 +995,16 @@ def main() -> int:
         description="Calculate low, medium, and high demand scenarios for Renewmap projects."
     )
     parser.add_argument("snapshot", help="Renewmap snapshot JSON file")
-    parser.add_argument("--start-year", type=int, required=True)
-    parser.add_argument("--end-year", type=int, required=True)
+    parser.add_argument(
+        "--start-year", type=int, required=True,
+        help="First financial year (ending 30 June), e.g. 2026 = FY2025-26",
+    )
+    parser.add_argument("--end-year", type=int, required=True, help="Last financial year")
+    parser.add_argument(
+        "--as-of", type=date.fromisoformat,
+        help="Date status-based timing is counted from (YYYY-MM-DD; "
+        "default: snapshot file date, else today)",
+    )
     parser.add_argument(
         "--all-projects", action="store_true",
         help="Include every Renewmap project, not just technology 'Data Centre'",
@@ -598,6 +1020,11 @@ def main() -> int:
         help="CSV of project_id-keyed manual overrides",
     )
     parser.add_argument(
+        "--phases",
+        default=str(PHASES_FILE),
+        help="CSV of project build phases (default: data/capacity_phases.csv)",
+    )
+    parser.add_argument(
         "--output-dir",
         default=str(FORECAST_DIR),
         help="Output directory (default: data/renewmap/scenarios)",
@@ -606,14 +1033,17 @@ def main() -> int:
 
     payload = load_snapshot(Path(args.snapshot), not args.all_projects)
     assumptions = load_assumptions(Path(args.assumptions))
+    as_of = args.as_of or snapshot_as_of(Path(args.snapshot)) or date.today()
     forecast = build_forecast(
-        payload, assumptions, args.start_year, args.end_year, Path(args.overrides)
+        payload, assumptions, args.start_year, args.end_year, Path(args.overrides), as_of,
+        Path(args.phases),
     )
     outputs = save_forecast(forecast, Path(args.output_dir))
     print(json.dumps({
         "snapshot": args.snapshot,
         "start_year": args.start_year,
         "end_year": args.end_year,
+        "as_of": as_of.isoformat(),
         "project_scenario_rows": len(forecast["projects"]),
         "outputs": {name: str(path) for name, path in outputs.items()},
     }, indent=2))
