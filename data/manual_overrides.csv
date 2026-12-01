@@ -1,161 +1,254 @@
-﻿project_id,project_name,project_status,da_status,existing_da_submission,existing_da_approval,capacity_mw,rez,aemo_rez,aemo_sub_region,state,council_area,network,commissioning_date,da_submission_date,da_approval_date,notes
-26625a85-06df-4cf2-b6ec-76180371783d,100 Wickham Data Centre,Operating,Approved,,,,,,,,,,,,,
-06b3f742-d2a7-4b7c-9f77-6cee66ed24d9,140-204 Western Avenue Data Centre,Development,Approved,2023-03-29T00:00:00.000Z,2023-12-21T00:00:00.000Z,,,,,,,,,,,
-fd61f9d6-0038-40e3-b3e7-98d9958045f7,171 Leakes Rd Data Centre,Construction,Approved,2024-12-12T00:00:00.000Z,2025-04-04T00:00:00.000Z,,,,,,,,,,,
-628a3966-b405-43a0-bdcf-fe88c4a7a427,185 Brookville Drive Data Centre,Development,Not Submitted,,,,,,,,,,,,,
-08736d29-5b30-4002-8d00-a506ab69b406,24 Little Edward Data Centre,Operating,Approved,,,,,,,,,,,,,
-d2a96b5b-0d46-40c6-8821-ce068bd02464,360 St Pauls Terrace Data Centre,Operating,Approved,,,,,,,,,,,,,
-cb1bbf41-c990-4cb9-8cb5-b207ddf9071e,44-50 Waterloo Rd Data Centre,Abandoned,Withdrawn,,,,,,,,,,,,,
-32ac2d9a-8c60-4483-997f-3cdcc53b5a1c,5G Networks Brisbane Data Centre,Operating,Approved,,,,,,,,,,,,,
-35b228f2-578a-4771-96da-ad316a198f44,63 Sunshine Road Data Centre,Development,Approved,2024-11-02T00:00:00.000Z,2025-04-04T00:00:00.000Z,,,,,,,,,,,
-ba777471-328d-4b11-9065-0486879e17cf,80 Kinloch Court Data Centre,Construction,Approved,2024-06-29T00:00:00.000Z,2024-06-29T00:00:00.000Z,,,,,,,,,,,
-10b8c6bf-0dbc-4b37-9d01-6fbe5b098576,AAPT Richmond,Operating,Approved,,,,,,,,,,,,,
-aee5c1e8-af50-41bd-8f6e-3db0dae54672,ABX1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-0477cdd0-9884-4d6b-90d1-91179e82a56f,ADC Mitchell,Operating,Approved,,,,,,,,,,,,,
-4d81e841-66f5-4498-b34d-8964544530b9,ADL01 Data Centre,Operating,Approved,,,,,,,,,,,,,
-a48a7945-c80f-4ee9-9cc5-ca8aaffa0572,ADL02 Data Centre,Operating,Approved,,,,,,,,,,,,,
-cf1afbfe-2956-4601-af0b-7741e682ae81,ADL03 Data Centre,Development,Approved,,,,,,,,,,,,,
-3961f2cf-dfb2-424a-98b3-a359f0b7ca05,AirTrunk MEL1,Operating,Approved,,,,,,,,,,,,,
-85040c4d-723c-4350-abdd-e420695aaf5b,AirTrunk MEL3,Development,Assessment,2026-07-01T00:00:00.000Z,,,,,,,,,,,,
-7678a3ce-4d30-4ddc-a31a-8a65989a77a4,AirTrunk SYD1,Operating,Approved,,,,,,,,,,,,,
-341db04c-2acb-4c33-aa42-2e67e114a254,ANZ Data Centre,Operating,Approved,,,,,,,,,,,,,
-c11a2e06-ae66-4fcd-bf8c-21bb837391f2,Area9 Data Centre,Operating,Approved,,,,,,,,,,,,,
-6b4ca3be-8f89-4981-9dd1-b9d6355ef7b5,AWS 22 Delivery Road Data Centre,Operating,Approved,,,,,,,,,,,,,
-d060c3ac-577e-4b68-a1d1-2087845e9533,AWS 54-80 Ferris Road Data Centre,Construction,Approved,2024-06-29T00:00:00.000Z,2024-10-03T00:00:00.000Z,,,,,,,,,,,
-5c649d19-6e8e-49f2-ac39-6dfbbb87bc7b,AWS Syd1,Operating,Approved,,,,,,,,,,,,,
-80449172-9355-4402-a2f3-4a546ef7fb6d,AWS Syd51,Operating,Approved,,,,,,,,,,,,,
-fd7a4674-538e-4d6b-a932-8020566d2995,AWS Syd52,Operating,Approved,,,,,,,,,,,,,
-2ef88dde-9ecc-4b4a-8fba-b2e7fe321b2a,AWS Syd56,Operating,Approved,,2018-07-13T00:00:00.000Z,,,,,,,,,,,
-c5dab6bb-1f94-4881-8eb6-cca380c20d3a,Beetaloo Digital Data Centre,Development,Not Submitted,,,,,,,,,,,,,
-6e15fc96-41e4-489a-b5d7-24a5d36dc317,Beetaloo Digital Data Centre (Expansion),Development,Not Submitted,,,,,,,,,,,,,
-87942a8f-47b4-4920-b6d5-3047b49e335f,Brisbane Airport Data Centre,Operating,Approved,,,,,,,,,,,,,
-2b42e2f1-f95d-45c4-87ad-195f7d73bf1a,Brisbane Airport Data Centre Stage 2,Operating,Approved,,,,,,,,,,,,,
-b9b05ef4-acd9-4e11-97f0-b00ba96ca488,CDC Brooklyn Campus Two,Operating,Approved,,,,,,,,,,,,,
-6d9ed0ff-d6d6-43d9-ab99-f9e512cf40a7,CDC Eastern Creek 1,Operating,Approved,,,,,,,,,,,,,
-2e381768-2a43-4567-b12b-a9538729da35,CDC Eastern Creek 2,Operating,Approved,,,,,,,,,,,,,
-6dea79b7-a0e8-4572-8295-80904e5112d9,CDC Fyshwick Campus One,Operating,Approved,,,,,,,,,,,,,
-807f2dd1-5aa6-46eb-8bfd-c7dc1c82e89d,CDC Hazelmere,Development,Assessment,2026-02-04T00:00:00.000Z,,,,,,,,,,,,
-785cf4d5-7e74-46ba-9a90-586c950e26b3,CDC Hume Campus One,Operating,Approved,,,,,,,,,,,,,
-e74d4f43-440f-4711-9734-197bb2d9e6b4,CDC Hume Campus Three,Operating,Approved,,,,,,,,,,,,,
-c963b06a-dc4f-4244-a648-cc3532a550f8,CDC Hume Campus Two,Operating,Approved,,,,,,,,,,,,,
-e203dbdf-2a01-4941-a255-5055bb654738,CDC Hume Campus Two (H6),Operating,Approved,,,,,,,,,,,,,
-c4d48c31-e488-43ce-aab1-bb441843b60d,CDC Maddington Campus,Commissioning,Approved,2025-06-24T00:00:00.000Z,2025-09-10T00:00:00.000Z,,,,,,,,,,,
-8f882fc4-da0d-4027-a2a9-5b464dbcbf2d,CFS1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-061d2721-d8bd-44ee-8564-2218f6332a81,CITEC Edward Data Centre,Operating,Approved,,,,,,,,,,,,,
-d9e84b93-4ea5-40da-aaa9-93b46235e4df,Colocity DC1,Operating,Approved,,,,,,,,,,,,,
-bf69fb62-d34c-435b-ae9d-7918552a73da,Colocity DC3,Operating,Approved,,,,,,,,,,,,,
-63841f51-7ef9-440f-b2f5-32cde604da82,DB01 Data Centre,Operating,Approved,,,,,,,,,,,,,
-6cd6120e-e2b3-444e-93fb-0919fe8c015f,DC1 Edinburgh Parks Data Centre,Operating,Approved,,,,,,,,,,,,,
-60182fc9-7f75-4430-9527-fc86406d9f11,DC2 Hawthorn Data Centre,Operating,Approved,,,,,,,,,,,,,
-7396a19e-deb4-4eb4-b529-c443bc9845e5,DIG SYD01 Data Centre,Development,Approved,,2020-02-28T00:00:00.000Z,,,,,,,,,,,
-ca366e7d-333d-4987-a329-21be35182a7c,DigiCo ADL1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-855c7c87-ff50-445a-b234-4328a7b99f37,DigiCo ADL2 Data Centre,Operating,Approved,,,,,,,,,,,,,
-4b53b2a4-1634-495a-ba79-7885e43185b9,Dongara Data Centre,Operating,Approved,,,,,,,,,,,,,
-a827597a-0139-4528-981f-b91d397ed33a,DXN-SYD01,Operating,Approved,,,,,,,,,,,,,
-9844fdac-b248-4fa5-b1e3-b46d49fe8b6d,EC1 Grafton,Operating,Approved,,,,,,,,,,,,,
-17ae090e-9aa7-4f19-a807-a95ad15ecff1,EC10 Nowra,Operating,Approved,,,,,,,,,,,,,
-391a8d39-5590-4f73-bf17-2319c8b6f161,EC11 Brisbane Data Centre,Operating,Approved,,,,,,,,,,,,,
-c63f4601-05bd-4133-9188-47056899f7be,EC14 Townsville Data Centre,Operating,Approved,,,,,,,,,,,,,
-9ecd4958-6d7c-4d60-8e0b-2dfdc7f3eb69,EC15 Cairns Data Centre,Operating,Approved,,,,,,,,,,,,,
-659560b0-f618-4380-819c-813a1700841b,EC21 Mackay Data Centre,Operating,Approved,,,,,,,,,,,,,
-2c987546-131d-4e88-8eeb-c41adfbc841a,EC3 Bendigo,Operating,Approved,,,,,,,,,,,,,
-d0ccc6e4-0063-42a1-bd93-5fcb77f612da,EC5 Albury,Operating,Approved,,,,,,,,,,,,,
-1acd317e-45f5-4763-ac49-eb6c720a4636,EC8 Traralgon,Operating,Approved,,,,,,,,,,,,,
-78915749-4d6c-45c1-b7c9-f3e623227c71,Epsilon Data Centre,Operating,Approved,,,,,,,,,,,,,
-eb6b0f9d-4973-4d0d-94f8-d2cfebbbbc46,Equinix AE1,Operating,Approved,,,,,,,,,,,,,
-daeb4f3a-f001-4a30-8d21-b954a419d3b9,Equinix BR1,Operating,Approved,,,,,,,,,,,,,
-1df33e2c-eb26-471b-8e75-dce94a41c2cc,Equinix CA1,Operating,Approved,,,,,,,,,,,,,
-043dc6e9-655d-4efc-8235-0dbf57947bd9,Equinix ME1,Operating,Approved,2016-10-07T00:00:00.000Z,2017-07-12T00:00:00.000Z,,,,,,,,,,,
-19621c2d-1e8d-4f5b-8c66-a5525b45fb58,Equinix ME2,Operating,Approved,,,,,,,,,,,,,
-128ea5a7-8e2f-4948-812e-3a5894bd5436,Equinix ME4,Operating,Approved,,,,,,,,,,,,,
-2b600cff-054e-4c80-a7f9-efbb0987af0d,Equinix ME5,Operating,Approved,,,,,,,,,,,,,
-4b8cf07a-da67-450e-b137-cf135e9e6d3a,Equinix PE1,Operating,Approved,,,,,,,,,,,,,
-5ffe5bda-46bc-4d69-bb25-f2f5adb5f5be,Equinix PE2,Operating,Approved,,,,,,,,,,,,,
-75bf3d68-98c2-4011-963d-cceca86e7690,Equinix PE3,Operating,Approved,,,,,,,,,,,,,
-949368e5-45eb-4bbe-8842-347373684dc8,Equinix SY1,Operating,Approved,,,,,,,,,,,,,
-d9dbce0d-40dd-4a41-9d45-a9e757710673,Equinix SY2,Operating,Approved,,,,,,,,,,,,,
-e82f0f23-a47b-4815-8d60-31a6f3c7e275,Equinix SY6,Operating,Approved,,,,,,,,,,,,,
-6cea1fbe-cc99-430d-8f34-976cfc91dec0,Equinix SY7,Operating,Approved,,,,,,,,,,,,,
-67d5a58b-3a42-4970-a6d6-c92b72637677,Equinix SY8,Operating,Approved,,,,,,,,,,,,,
-f6043541-c0c7-4650-960e-906ab0dbe50d,Fujitsu Eight Mile Plains Data Centre,Operating,Approved,,,,,,,,,,,,,
-849ed6e3-2147-4f16-a2af-650d0042fa51,Fujitsu Malaga Data Centre,Operating,Approved,,,,,,,,,,,,,
-313a7e1f-f57d-45ec-96c4-3c33132a3eb3,Fujitsu Noble Park Data Centre,Operating,Approved,,,,,,,,,,,,,
-d260b1c1-c480-47de-9441-37f52d46c954,Fujitsu North Ryde Data Centre,Operating,Approved,,,,,,,,,,,,,
-082a2506-02ae-409d-bdc9-3aa5a7024cce,Fujitsu Olympic Park Data Centre (AWS SYD7),Operating,Approved,,,,,,,,,,,,,
-6996e5a0-5d5b-4c0c-98bd-3e92187b80b4,Fujitsu South Australia Data Centre,Operating,Approved,,,,,,,,,,,,,
-2cf5f7d3-7107-4285-acf9-8502a557d164,Fujitsu Victoria Data Centre,Operating,Approved,,,,,,,,,,,,,
-6bbd9212-16ef-4186-aaca-645f93181baa,Genesis Data Centre,Development,Approved,2021-06-29T00:00:00.000Z,2022-01-19T00:00:00.000Z,,,,,,,,,,,
-9e06fb67-c919-434d-ae62-c07e8fe5f7a1,GreenSquareDC WAi1,Development,Withdrawn,2026-01-22T00:00:00.000Z,,,,,,,,,,,,
-5c2e8c35-e862-4e63-92c0-3137f4e1b54c,GreenSquareDC WAi1 (previous),Abandoned,Approved,,2022-10-17T00:00:00.000Z,,,,,,,,,,,
-045f3947-f810-4928-9a7d-6ea7c4a311d4,IBM Cloud: MEL01 Data Centre,Operating,Approved,,,,,,,,,,,,,
-600fed41-fca8-4b50-8f15-db64df78097a,INSITE DC Melbourne Campus,Development,Assessment,2026-10-29T00:00:00.000Z,,,,,,,,,,,,
-3461eb38-b388-4933-8ea4-804ec927ae95,Interactive 1 Tarver Data Centre,Operating,Approved,,,,,,,,,,,,,
-e10e4c2e-3c40-4674-883a-6b0cd8afe19e,Interactive Brisbane Data Centre,Operating,Approved,,,,,,,,,,,,,
-8750a98b-d9f2-4278-b038-9d4806268a2a,Interactive Melbourne Data Centre,Operating,Approved,,,,,,,,,,,,,
-9711face-7876-43a7-9ec9-f9045a7faeed,Macquarie IC2,Operating,Approved,,,,,,,,,,,,,
-74743a81-dc2d-4f64-9062-2fe4db09fc8e,Macquarie IC3 East,Operating,Approved,,,,,,,,,,,,,
-4bd27101-117c-4029-95ee-9e4935d4b9fb,Macquarie IC4,Operating,Approved,,,,,,,,,,,,,
-74fb43fd-fdbe-4bbd-999a-4ddf5cd91e4d,Macquarie IC5,Operating,Approved,,,,,,,,,,,,,
-6831bc02-4379-4b83-914e-5850bcd1005d,MEL01A,Operating,Approved,,,,,,,,,,,,,
-051b0b58-69ea-4e1b-a648-858a0f95e9b6,MEL01B,Operating,Approved,,,,,,,,,,,,,
-ebb73f8b-1482-4b49-bd74-f3d66e046e95,MEL01C,Construction,Approved,,,,,,,,,,,,,
-f5648c8b-4a29-48c0-8f5a-38cbf2808c13,MEL01D,Construction,Approved,,,,,,,,,,,,,
-5bcf946f-09b5-4dd0-9d8c-955a3310a94c,MEL02,Construction,Approved,,,,,,,,,,,,,
-d89f022a-e7fc-4918-b976-2549c8b4f053,MEL03,Development,Approved,2025-12-12T00:00:00.000Z,2026-06-19T00:00:00.000Z,,,,,,,,,,,
-d0cb7ebf-bdf1-4576-9158-32d6b71b3ca7,MEL1 Melbourne Data Centre,Operating,Approved,,,,,,,,,,,,,
-67700a9f-7041-4303-927e-caff19c39dec,MEL10 Data Centre,Operating,Approved,,,,,,,,,,,,,
-d7d5d193-aa61-44d6-bb92-b32ee88a4521,MEL11 Data Centre,Operating,Approved,,,,,,,,,,,,,
-012f9d8c-f2c3-4f19-bc1a-edcdb9918c6f,Melbourne Data Centre (MDC),Operating,Approved,,,,,,,,,,,,,
-dad6983b-5bc7-4d1a-8b85-28d713176a09,Micron21 Melbourne Data Centre,Operating,Approved,,,,,,,,,,,,,
-48c13386-1841-492f-9cc0-de3bef0f036b,Microsoft Azure (Australia Southeast-Victoria),Operating,Approved,,,,,,,,,,,,,
-0cf527c3-5b98-4f06-b879-91e1d27c1349,Microsoft Azure (Woods Road),Operating,Approved,,,,,,,,,,,,,
-38359317-f1ed-4718-bcba-42892bb8c35a,Microsoft Azure MEL04,Operating,Approved,,,,,,,,,,,,,
-45388ad4-9bcd-40c5-87c5-e0f3ffa720a4,Microsoft Azure MEL05,Operating,Approved,2022-08-29T00:00:00.000Z,2023-02-17T00:00:00.000Z,,,,,,,,,,,
-979c6efd-f8d1-46d3-a4e7-7b6c20e29179,Microsoft Azure MEL06,Development,Approved,2022-08-29T00:00:00.000Z,2023-02-17T00:00:00.000Z,,,,,,,,,,,
-e809d2bd-d91f-40e5-9fb6-65681e8b0717,Microsoft Azure SYD08 (Station Road Data Centre),Operating,Approved,,,,,,,,,,,,,
-b6466559-7d86-436d-83d2-25ca8420bbd2,Microsoft Garden Drive MEL07,Operating,Approved,,,,,,,,,,,,,
-917de4d0-6f43-4709-ba34-9f9897c9a261,Monarto Data Centre,Development,Not Submitted,,,,,,,,,,,,,
-7ca13ce0-3cd7-4dbb-bf29-55416f8d354f,Mount Atkinson 2 Data Centre,Development,Assessment,2026-07-01T00:00:00.000Z,,,,,,,,,,,,
-fd4b6144-cc5c-4550-872c-0af2b62bbb45,NEXTDC A1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-109fed82-63ba-4157-8a5d-0cfae39f3097,NEXTDC B1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-2faaad6a-954f-4a73-92d2-44748d1f98f3,NEXTDC B2 Data Centre Upgrade,Operating,Approved,,,,,,,,,,,,,
-eed4b1c4-cd7b-47eb-9e1d-3a99f15d533e,NEXTDC C1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-9dbc0e10-8860-4772-8e79-215fc5ba7865,NEXTDC D1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-0251088a-6494-47fc-8e53-a6e29708d13e,NEXTDC D2 Data Centre,Construction,Approved,,,,,,,,,,,,,
-12ba5160-f8dc-4b42-b611-cfe161fc20df,NEXTDC M1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-8c9b828b-1f80-45cc-ae5c-3feefe5b737c,NEXTDC M2 Data Centre,Operating,Approved,,,,,,,,,,,,,
-4da82bea-abc5-4b80-8ed8-7d7ddb15f8ac,NEXTDC M3 Data Centre (expansion),Construction,Approved,,,,,,,,,,,,,
-555a6fbf-fdec-40ec-a2b6-a273621e6f94,NEXTDC NE1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-cd50b37d-bd22-4738-856c-441e8a097d67,NEXTDC P1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-71256667-a8a5-4042-be9f-3cc962a15109,NEXTDC P2 Data Centre,Operating,Approved,,,,,,,,,,,,,
-34b79366-90fd-4380-89ca-2b0d991be53c,NEXTDC PH1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-4be3f1a0-06c4-40c5-ad59-4c22af2ab9ba,NEXTDC S1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-6ce75227-4db0-46e8-ade7-5439f9dbff70,NEXTDC S2 Data Centre,Operating,Approved,,,,,,,,,,,,,
-209dffbc-2ac3-4d1d-ba51-32303ce2cb25,NEXTDC S3 Data Centre,Operating,Approved,,,,,,,,,,,,,
-fd682db0-a3f2-4263-9c4a-257e332862ef,NEXTDC SC1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-26a92a96-bc2c-4e0f-9581-612f1816266b,NTl1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-7cc0ed1f-af90-4f92-838a-5410cdd7b1f7,PAC1 Leakes Road Data Centre,Construction,Approved,2025-03-28T00:00:00.000Z,2025-09-25T00:00:00.000Z,,,,,,,,,,,
-6f9eaff0-4fcb-435e-a3f1-f028ff6937be,PER01 Data Centre,Development,Approved,,2022-04-19T00:00:00.000Z,,,,,,,,,,,
-22d937f4-47eb-47c1-81ba-1f34b0241693,Pier DC,Operating,Approved,,,,,,,,,,,,,
-8395c288-2ee5-426c-89af-36294bb7dabd,Polaris Data Centre,Operating,Approved,2007-04-19T00:00:00.000Z,2007-05-30T00:00:00.000Z,,,,,,,,,,,
-96cc3978-0a19-40fe-8405-e71f3f491612,Port Hedland Data Centre (SP Energy),Development,Not Submitted,,,,,,,,,,,,,
-183d7aa2-6e0c-4a5b-91f1-3ee1a588b504,Project Ares (Data Centre),Development,Not Submitted,,,,,,,,,,,,,
-152eb5c3-361e-461a-bbb9-00d165c8d5d5,Project Meridien Data Centre,Development,Not Submitted,,,,,,,,,,,,,
-8222e63c-d32f-431c-bdf7-ee81bdda0bd6,Summit Sydney Data Centre,Operating,Approved,,,,,,,,,,,,,
-b04ad319-23ce-4c93-8773-d26a814f6860,Supernode DC,Development,Approved,,,,,,,,,,,,,
-6d639fd1-149c-4ac1-81f7-b00c5b6bd2fc,Swanbank Data Centre,Development,Assessment,2026-08-04T00:00:00.000Z,,,,,,,,,,,,
-c4ad3085-ffd8-4765-9b9f-90a619ef1d97,SYD01 Data Centre (DCI),Operating,Approved,,,,,,,,,,,,,
-38173c7f-b8b5-4487-8474-dc02966154bb,SYD02 Data Centre (DCI),Construction,Approved,2026-01-20T00:00:00.000Z,,,,,,,,,,,,
-a7164807-724a-4305-af95-51bcbff5cf22,SYD11 Data Centre,Operating,Approved,,,,,,,,,,,,,
-2a59380a-39cb-4016-a93e-e8166528c610,SYD14 Data Centre,Operating,Approved,,,,,,,,,,,,,
-0440e89c-6efe-4448-84c4-f428ab8078d3,Sydney Data Centre,Operating,Approved,,,,,,,,,,,,,
-11974330-b55a-43ce-97a3-d9d6cfee8379,Telstra Clayton Data Centre,Operating,Approved,,,,,,,,,,,,,
-cbe7013d-d64c-47e4-be59-797f417635c4,Telstra St Leonards Data Centre,Operating,Approved,,,,,,,,,,,,,
-09218a7e-efb5-455c-b460-6160ace26eac,Three Springs Data Centre,Development,Not Submitted,,,,,,,,,,,,,
-df282b92-1c69-4d68-897e-eda3307ac235,TMW1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-b214b35a-3ea8-4260-89f6-c6dcf443773a,Vocus Adelaide Data Centre,Operating,Approved,,,,,,,,,,,,,
-d5afde28-5b47-4c43-8c1e-dcd987d42d21,Vocus MEL04 Data Centre,Operating,Approved,,,,,,,,,,,,,
-4e431dad-e00e-4c37-a00e-6a0415a36475,Vocus PER01 Data Centre,Operating,Approved,,,,,,,,,,,,,
-0f0b2483-7ee9-42af-9845-9659cd0a28dd,Vocus PER02 Data Centre,Operating,Approved,,,,,,,,,,,,,
-d820af76-f3b0-42f2-bbc5-e3ad5d1c1669,WGA1 Data Centre,Operating,Approved,,,,,,,,,,,,,
-385dc76d-1744-4084-b5e1-ddec3e5f02e9,Woolloongabba Data Centre,Operating,Approved,,,,,,,,,,,,,
+﻿project_id,project_name,project_status,da_status,existing_da_submission,existing_da_approval,existing_commissioning_date,capacity_mw,capacity_basis,rez,aemo_rez,aemo_sub_region,state,council_area,network,commissioning_date,da_submission_date,da_approval_date,maturity,notes,basis_confidence,basis_evidence
+26625a85-06df-4cf2-b6ec-76180371783d,100 Wickham Data Centre,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+06b3f742-d2a7-4b7c-9f77-6cee66ed24d9,140-204 Western Avenue Data Centre,Development,Approved,2023-03-29T00:00:00.000Z,2023-12-21T00:00:00.000Z,,,,,,,,,,,,,,,,
+fd61f9d6-0038-40e3-b3e7-98d9958045f7,171 Leakes Rd Data Centre,Construction,Approved,2024-12-12T00:00:00.000Z,2025-04-04T00:00:00.000Z,,488,,,,,,,,,,,,,,
+628a3966-b405-43a0-bdcf-fe88c4a7a427,185 Brookville Drive Data Centre,Development,Not Submitted,,,,,,,,,,,,,,,,,,
+cf544d57-e7de-4555-a9de-78a85139620f,"22 O’Riordan Street, Alexandria",Abandoned,Withdrawn,2024-10-25T00:00:00.000Z,,,,,,,,,,,,,,,,,
+2cc3e9b6-05ee-4774-a5ad-a969b2273450,23-25 Waterloo Rd Data Centre,Development,Assessment,2025-08-19T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,High,NSW project description explicitly says total power consumption of 70MW at 23-25 Waterloo Road. | https://www.planningportal.nsw.gov.au/major-projects/projects/23-25-waterloo-road-data-centre
+08736d29-5b30-4002-8d00-a506ab69b406,24 Little Edward Data Centre,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+d2a96b5b-0d46-40c6-8821-ce068bd02464,360 St Pauls Terrace Data Centre,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+cb1bbf41-c990-4cb9-8cb5-b207ddf9071e,44-50 Waterloo Rd Data Centre,Abandoned,Withdrawn,,,,,,,,,,,,,,,,,,
+32ac2d9a-8c60-4483-997f-3cdcc53b5a1c,5G Networks Brisbane Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+35b228f2-578a-4771-96da-ad316a198f44,63 Sunshine Road Data Centre,Development,Approved,2024-11-02T00:00:00.000Z,2025-04-04T00:00:00.000Z,,,,,,,,,,,,,,,,
+b79be446-79ac-4cac-98e7-df8f2824d8db,7001 Hoepner Road Data Centre,Development,Approved,2018-10-03T00:00:00.000Z,2019-03-26T00:00:00.000Z,,,IT load,,,,,,,,,,,,Medium,"Planning coverage describes four initial data halls at 2.5MW each, reconciling to 10MW hall capacity. IT interpretation is inferred from hall-level allocation; report does not explicitly use IT load. Second-stage option is separate. | https://www.itnews.com.au/news/urbis-files-plans-for-brisbane-data-centre-build-513960"
+ba777471-328d-4b11-9065-0486879e17cf,80 Kinloch Court Data Centre,Construction,Approved,2024-06-29T00:00:00.000Z,2024-06-29T00:00:00.000Z,,,,,,,,,,,,,,,,
+10b8c6bf-0dbc-4b37-9d01-6fbe5b098576,AAPT Richmond,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+aee5c1e8-af50-41bd-8f6e-3db0dae54672,ABX1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,30/09/2022,,,,,Medium,"Leading Edge primary page states 750kW total site capacity and 375kW IT load per module. Two-module IT interpretation reconciles 0.75MW, but module count is inferred rather than an explicit total IT statement. | https://leadingedgedc.com/dc_location/albury/"
+0477cdd0-9884-4d6b-90d1-91179e82a56f,ADC Mitchell,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+4d81e841-66f5-4498-b34d-8964544530b9,ADL01 Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+a48a7945-c80f-4ee9-9cc5-ca8aaffa0572,ADL02 Data Centre,Operating,Approved,,,,,,,,,,,,31/12/2024,,,,,,
+cf1afbfe-2956-4601-af0b-7741e682ae81,ADL03 Data Centre,Development,Approved,,,,,,,,,,,,,,,,,,
+3961f2cf-dfb2-424a-98b3-a359f0b7ca05,AirTrunk MEL1,Operating,Approved,,,,,IT load,,,,,,,31/12/2017,,,,,High,Operator announcement states remaining phases deliver over 100MW of new IT load and bring MEL1 total campus to 185MW. Listed number matches the expanded IT campus. | https://airtrunk.com/airtrunk-expands-mel1-to-185mw-capacity/
+4a4d9b7e-4e10-4381-8833-3998de2dfe50,AirTrunk MEL2,Construction,Approved,2024-12-20T00:00:00.000Z,2025-03-28T00:00:00.000Z,,,IT load,,,,,,,,,,,,Assumed (manual),Deployable capacity' interpreted as IT load
+85040c4d-723c-4350-abdd-e420695aaf5b,AirTrunk MEL3,Development,Assessment,2026-07-01T00:00:00.000Z,,,,,,,,,,,,,,,,,
+7678a3ce-4d30-4ddc-a31a-8a65989a77a4,AirTrunk SYD1,Operating,Approved,,,,,IT load,,,,,,,31/12/2017,,,,,Medium,"Coloprice explicitly identifies 130MW published IT capacity. AirTrunk primary page confirms 130+MW campus capacity but does not itself call it IT. Secondary basis, so not high confidence. | https://coloprice.com/data-centers/australia/sydney/airtrunk-syd1-sydney-west/"
+17b1dbf0-2b67-4e8b-9094-6763be8923d7,AirTrunk SYD2,Operating,Approved,,2019-11-15T00:00:00.000Z,,,IT load,,,,,,,1/03/2021,,,,,Assumed (manual),Stated in planning submission
+0d86a0c6-6a9d-454a-b9a6-72c0a7159120,AirTrunk SYD3,Construction,Approved,2022-04-21T00:00:00.000Z,2023-09-05T00:00:00.000Z,,,Facility load,,,,,,,,,,,,High,NSW primary project SSD-41589232 explicitly states total power consumption of 400MW for 51 Huntingwood Drive. This directly matches the listed project/figure and takes precedence over a directory IT label. The advertised campus capacity may use another boundary; do not uplift the listed planning envelope. | https://www.planningportal.nsw.gov.au/major-projects/projects/51-huntingwood-drive-data-centre
+83612308-655b-4a74-82de-55131940feb4,Aldington Road Data Centre,Development,Assessment,2026-03-31T00:00:00.000Z,,,,IT load,,,,,,,,,,,,Medium,"Amended SEARs evidence review identifies maximum IT load up to 360MW. Current portal instead gives 444MW maximum power consumption: separate IT and facility figures, not interchangeable. | https://kiankyars.github.io/datacenter-atlas/sites/vcc-site-5f2c7f39622c2ec2ea03/"
+341db04c-2acb-4c33-aa42-2e67e114a254,ANZ Data Centre,Operating,Approved,,,,5,,,,,,,,1/01/1900,,,,,,
+fd62dc56-e311-41d2-9b8b-c3f43433223e,Apollo Data Centre,Development,Approved,2024-07-26T00:00:00.000Z,2026-09-02T00:00:00.000Z,,,Facility load,,,,,,,,,,,,Assumed (manual),https://certifiedstrategic.com/insights/goodman-project-apollo-macquarie-park-approved
+23836943-a56f-4a43-b197-053a3487be67,Apollo Place Data Centre,Development,Approved,2024-02-13T00:00:00.000Z,2025-10-09T00:00:00.000Z,,,Facility load,,,,,,,,,,,,Medium,ABC project table explicitly identifies Apollo Place as up to 45MW power consumption. Exact figure matches; secondary reporting rather than the underlying electrical schedule. | https://www.abc.net.au/news/2026-09-11/the-ai-data-centres-set-to-escape-planned-restrictions/107097556
+54e15970-e93e-49fc-a698-e0378307e948,Aurora Energy Precinct Data Centre,Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+6b4ca3be-8f89-4981-9dd1-b9d6355ef7b5,AWS 22 Delivery Road Data Centre,Operating,Approved,,,,9,,,,,,,,1/01/2023,,,,,,
+d060c3ac-577e-4b68-a1d1-2087845e9533,AWS 54-80 Ferris Road Data Centre,Construction,Approved,2024-06-29T00:00:00.000Z,2024-10-03T00:00:00.000Z,,,,,,,,,,,,,,,,
+5c649d19-6e8e-49f2-ac39-6dfbbb87bc7b,AWS Syd1,Operating,Approved,,,,,,,,,,,,,,,,,,
+b5eead06-a414-4d6d-8a67-acf01efffb22,AWS Syd2,Operating,Approved,2022-09-08T00:00:00.000Z,2024-04-05T00:00:00.000Z,,,IT load,,,,,,,1/07/2026,,,,,,
+df6afe2b-f8f4-4041-a37b-6b5c4995958a,AWS Syd5,Operating,Approved,,2013-03-06T00:00:00.000Z,,,,,,,,,,1/07/2013,,,,,,
+80449172-9355-4402-a2f3-4a546ef7fb6d,AWS Syd51,Operating,Approved,,,,,,,,,,,,,,,,,,
+fd7a4674-538e-4d6b-a932-8020566d2995,AWS Syd52,Operating,Approved,,,,,,,,,,,,,,,,,,
+7f23770c-36b8-4f52-9534-d469574e91c9,AWS Syd54,Operating,Not Submitted,,,,,Facility load,,,,,,,1/07/2024,,,,,,
+2ef88dde-9ecc-4b4a-8fba-b2e7fe321b2a,AWS Syd56,Operating,Approved,,2018-07-13T00:00:00.000Z,,,,,,,,,,,,,,,,
+c5dab6bb-1f94-4881-8eb6-cca380c20d3a,Beetaloo Digital Data Centre,Development,Not Submitted,,,,,,,,,,,Darwin-Katherine Interconnected System,,,,,Network set by analyst: not NEM-connected.,,
+6e15fc96-41e4-489a-b5d7-24a5d36dc317,Beetaloo Digital Data Centre (Expansion),Development,Not Submitted,,,,,,,,,,,Darwin-Katherine Interconnected System,,,,,Network set by analyst: not NEM-connected.,,
+ad30cfc6-8f99-445f-b8eb-c9b30a9232f8,Big-Y Data Centre,Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+87942a8f-47b4-4920-b6d5-3047b49e335f,Brisbane Airport Data Centre,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+2b42e2f1-f95d-45c4-87ad-195f7d73bf1a,Brisbane Airport Data Centre Stage 2,Operating,Approved,,,,,,,,,,,,,,,,,,
+ab2c2c6e-42bf-47a9-9f96-175b19b87f65,Brookhollow Avenue Data Centre,Operating,Approved,,2025-09-04T00:00:00.000Z,,,IT load,,,,,,,1/10/2026,,,,,,
+5df3778b-00c0-450c-a8a1-df2a91fddf09,Brookhollow Avenue Data Centre - Stage 2,Development,Assessment,2025-03-19T00:00:00.000Z,,,,IT load,,,,,,,,,,,,Medium,"Project-specific review identifies 96MW as the originally exhibited IT load, revised to 94MW in October 2026; 120MVA was the supply figure. Listed MW is an older IT design, not current total demand. | https://talent-partnership.com/projects/greensquare-syd1-stage-2-norwest.html"
+397902d8-4048-41a0-9a78-855d4493a019,Brooklyn Data Centre,Development,Assessment,2026-05-21T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Assumed (manual),Stated in planning submission
+7546d96a-3304-480f-a54b-41ed6111dc8e,Bundey Data Centre Campus,Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Medium,800MW is described as available grid power under the transmission agreement; project-specific overview distinguishes about 550MW IT load. Connection envelope is not a forecast of actual demand. | https://talent-partnership.com/projects/iren-bundey.html
+ec61eada-5ee7-43de-8fa0-001ef8510fa4,Bungal Data Centre,Development,Not Submitted,,,,,IT load,,,,,,,,,,,,Medium,"Omni primary project page specifies 3,000 racks at 8kW/rack, reconciling to 24MW rack/IT power. The page also claims PUE below 1, which is not a credible whole-facility efficiency claim; do not use that PUE in forecasting. Basis inferred from rack arithmetic. | https://omnienergy.com.au/our-project/index.html"
+121a6eeb-1663-4693-88fa-9a141b2bcef8,Campbellfield Data Centre - Stage 1,Development,Assessment,2026-04-25T00:00:00.000Z,,,,,,,,,,,,,,,,,
+5c3a644c-c4ae-441d-a4d7-9b2fb978cd8a,Campbellfield Data Centre - Stages 2-6,Development,Assessment,2026-04-25T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+e95ace65-6ff8-4a97-aaf9-f4b50b500363,CAN01 Data Centre,Development,Not Submitted,,,,,,,,,,,,,,,,,,
+70d73d67-6a2d-4fde-88b3-5dca6fadf4f3,Casey Data Park,Development,Assessment,2026-04-20T00:00:00.000Z,,,624.64,Facility load,,,,,,,,,,,Renewmap capacity 720 MW corrected to 624.64 MW (IT load x PUE); see basis_evidence.,Manual,
+e64ef59d-45c7-48cf-8501-b208b650f350,CBR01 Data Centre,Development,Approved,2023-11-01T00:00:00.000Z,2025-11-06T00:00:00.000Z,,,Facility load,,,,,,,,,,,,Medium,Project-specific planning review explicitly distinguishes 25.4MW total power from about 20MW IT load across five halls. Exact listed total matches. | https://talent-partnership.com/projects/dci-poplars-jerrabomberra.html
+eec9006f-9a7d-4015-9d11-82270439e017,CDC Beard BE1,Construction,Approved,2023-05-19T00:00:00.000Z,2023-10-03T00:00:00.000Z,,,Facility load,,,,,,,,,,,Operating since Q4 2025 (Infratil Dec 2025: inaugural operations at Beard); Renewmap status stale. Built phase in capacity_phases.csv.,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+4e071687-c362-445e-ac6b-8636b528b65b,CDC Beard BE2,Development,Approved,2026-08-20T00:00:00.000Z,2026-09-29T00:00:00.000Z,,,,,,,,,,,,,,,,
+c200cd4a-5e0f-4d2e-aa95-bdc6ebd66252,CDC Brooklyn Campus One,Operating,Approved,2021-10-15T00:00:00.000Z,2022-06-21T00:00:00.000Z,,,Facility load,,,,,,,1/07/2024,,,,,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+b9b05ef4-acd9-4e11-97f0-b00ba96ca488,CDC Brooklyn Campus Two,Operating,Approved,,,,,Facility load,,,,,,,1/03/2026,,,,,Assumed (manual),CDC typically records their facility load rather than IT load
+6d9ed0ff-d6d6-43d9-ab99-f9e512cf40a7,CDC Eastern Creek 1,Operating,Approved,,,,,Facility load,,,,,,,31/12/2022,,,,,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+2e381768-2a43-4567-b12b-a9538729da35,CDC Eastern Creek 2,Operating,Approved,,,,20,Facility load,,,,,,,31/12/2022,,,,Renewmap 13 MW; DCD gives 20 MW. EC1-EC4 = 123 MW matches Infratil Sydney built at Sep 2025.,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+58f9b0f3-3ea1-47d9-b7d4-834398f0e81b,CDC Eastern Creek 3,Operating,Approved,2019-05-09T00:00:00.000Z,2020-07-14T00:00:00.000Z,,42,Facility load,,,,,,,1/12/2020,,,,42 MW from Infratil 2022 Sydney Investor Day; now treated as built (facility-like) MW.,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+e7cf1648-547a-4e1f-a9b2-20d62e021133,CDC Eastern Creek 4,Operating,Approved,2019-05-09T00:00:00.000Z,2020-07-14T00:00:00.000Z,,54,Facility load,,,,,,,1/12/2022,,,,Renewmap 78 MW; DCD gives 54 MW. EC1-EC4 = 123 MW matches Infratil Sydney built at Sep 2025.,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+458dfd6c-07f4-4199-8fa9-82330ad7b60a,CDC Eastern Creek 5,Construction,Approved,2019-05-09T00:00:00.000Z,2020-07-14T00:00:00.000Z,,52,Facility load,,,,,,,,,,,Renewmap 79 MW. Infratil Sydney built rose 133 -> 237 MW by Mar 2026 (EC5+EC6 ~104 MW); split evenly. Built phase in capacity_phases.csv.,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+be8f5b68-cc1d-4b3c-b422-f1f026da3586,CDC Eastern Creek 6,Construction,Approved,2019-05-09T00:00:00.000Z,2020-07-14T00:00:00.000Z,,52,Facility load,,,,,,,,,,,Renewmap 79 MW. Infratil Sydney built rose 133 -> 237 MW by Mar 2026 (EC5+EC6 ~104 MW); split evenly. Built phase in capacity_phases.csv.,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+6dea79b7-a0e8-4572-8295-80904e5112d9,CDC Fyshwick Campus One,Operating,Approved,,,,,Facility load,,,,,,,1/07/2015,,,,,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+785cf4d5-7e74-46ba-9a90-586c950e26b3,CDC Hume Campus One,Operating,Approved,,,,,Facility load,,,,,,,1/07/2008,,,,,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+e74d4f43-440f-4711-9734-197bb2d9e6b4,CDC Hume Campus Three,Operating,Approved,,,,,,,,,,,,,,,,"Proposed site, not operating (not on CDC campus maps Mar/Sep 2026). No MW; excluded.",,
+c963b06a-dc4f-4244-a648-cc3532a550f8,CDC Hume Campus Two,Operating,Approved,,,,,Facility load,,,,,,,1/12/2020,,,,,Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+e203dbdf-2a01-4941-a255-5055bb654738,CDC Hume Campus Two (H6),Operating,Approved,,,,,Facility load,,,,,,,1/05/2026,,,,"HU6 built Apr-Jun 2026: Infratil ACT under construction 20 MW at Mar 2026, 0 at Jun 2026; Sep 2026 investor day lists Hume 6 delivered. Part of Hume Two but not in the 51 MW HU4+HU5 record (no double count). https://announcements.asx.com.au/asxpdf/20260916/pdf/074490wlf78g7n.pdf",Medium,"Infratil 'built operating capacity' includes redundancy and power losses (leasable/ICT MW is ~0.64x built in ACT and NSW, Mar 2026); built MW treated as facility load. | https://announcements.asx.com.au/asxpdf/20260706/pdf/071dd5v8tlnbsq.pdf"
+7a0be207-c233-4239-b0ca-10b62b593f35,CDC Kemps Creek,Development,Assessment,2026-07-14T00:00:00.000Z,,,,Facility load,,,,,,,,,,early,,High,"NSW project SSD-133677993 explicitly describes total power consumption of 1.4GW. This is the whole-campus planning envelope, not operating IT demand. | https://www.planningportal.nsw.gov.au/major-projects/projects/kc1-data-centre-kemps-creek"
+c66f8620-310e-432b-8c4d-44b2a7b7d198,CDC Laverton Campus One,Construction,Approved,2024-10-02T00:00:00.000Z,2025-05-06T00:00:00.000Z,,,IT load,,,,,,,,,,,,Assumed (manual),Assumed based on CDC convention
+4f8d3f9c-c324-4c0f-aec5-6067f7df00d8,CDC Laverton Campus Two,Construction,Approved,2024-10-02T00:00:00.000Z,2025-05-06T00:00:00.000Z,,,IT load,,,,,,,,,,,,Medium,"Project-specific directory explicitly labels 300MW planned IT for Campus Two. CDC primary page only states Laverton will exceed 400MW across the campus; the 300MW stage basis remains secondary, not an operator-confirmed electrical schedule. | https://datacentersearch.org/sites/cdc-laverton"
+209d8c4c-bfcd-4f99-a45c-eaef20b863b9,CDC Marsden Park Data Centre,Construction,Approved,2024-05-15T00:00:00.000Z,2025-12-27T00:00:00.000Z,,1000,Facility load,,,,,,,,,,,Renewmap capacity 504 MW (original IT load) corrected to 1000 MW facility load; see basis_evidence.,Manual,
+6f5ad935-eb6c-4409-a6ab-81c1615cdd7a,CDC Wagga Wagga Campus,Development,Assessment,,,,,Facility load,,,,,,,,,,progressing,,Medium,Scoping-report coverage explicitly states total power demand up to 1.4GW for four buildings at Gregadoo; exact MW matches. Secondary report of primary planning material. | https://w.media/cdc-plans-aud-15bn-1-4gw-data-centre-campus-near-wagga-wagga/
+e95e2328-670c-4952-af18-aaffb13adbe7,Centuria Clayton Data Centre,Development,Not Approved,2026-02-25T00:00:00.000Z,,,,,,,,,,,,,,,,,
+8f882fc4-da0d-4027-a2a9-5b464dbcbf2d,CFS1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,,,,,,Medium,Leading Edge primary Coffs Harbour page states 300kW total site capacity and 150kW IT load per module. Inferred two-module IT total reconciles 0.3MW; not an explicit total IT statement. | https://leadingedgedc.com/dc_location/coffs-harbour/
+061d2721-d8bd-44ee-8564-2218f6332a81,CITEC Edward Data Centre,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+d9e84b93-4ea5-40da-aaa9-93b46235e4df,Colocity DC1,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+bf69fb62-d34c-435b-ae9d-7918552a73da,Colocity DC3,Operating,Approved,,,,1.5,,,,,,,,31/12/2015,,,,,,
+ccb6539d-f853-4ceb-a1df-49860f6cd2b3,Davis Road Data Centre,Construction,Approved,2023-06-28T00:00:00.000Z,2024-12-20T00:00:00.000Z,,132,IT load,,,,,,,,,,,Renewmap capacity 120 MW corrected to 132 MW (corrected to 132 MW); see basis_evidence.,Manual,This needs to be 132 MW | https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=SSD-59416728%2120240225T231451.219+GMT
+63841f51-7ef9-440f-b2f5-32cde604da82,DB01 Data Centre,Operating,Approved,,,,,IT load,,,,,,,12/12/2021,,,,,Medium,Primary Dubbo page states 750kW total site capacity and 375kW IT load per module. Inferred two-module IT total reconciles 0.75MW. Workbook label DB01 appears to refer to operator code DBO1. | https://leadingedgedc.com/dc_location/dubbo/
+6cd6120e-e2b3-444e-93fb-0919fe8c015f,DC1 Edinburgh Parks Data Centre,Operating,Approved,,,,,,,,,,,,1/07/2016,,,,,,
+60182fc9-7f75-4430-9527-fc86406d9f11,DC2 Hawthorn Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+7396a19e-deb4-4eb4-b529-c443bc9845e5,DIG SYD01 Data Centre,Development,Approved,,2020-02-28T00:00:00.000Z,,,IT load,,,,,,,,,,,,High,"Doma primary announcement explicitly states 62MW IT load within a 90MVA power envelope at Minchinbury. MVA is apparent supply power, not interchangeable with facility MW. | https://www.domainfra.com/resource/optimised-data-centre-in-western-sydney"
+ca366e7d-333d-4987-a329-21be35182a7c,DigiCo ADL1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,,,,,,High,DigiCo primary asset page explicitly states 1.2MW Installed IT Capacity for ADL1. | https://www.digi-co.com.au/location/adelaide-adl1/
+98511e1d-5b0d-48b5-af7f-d62b53b7fac8,DigiCo ADL1 Data Centre (expansion),Development,Not Submitted,,,,,IT load,,,,,,,,,,,,Medium,"Project review explicitly states ADL1 expansion increased from 8MW to 15MW IT capacity in DigiCo 1H FY26 results. Expansion is conditional on a cornerstone customer, not current operating load. | https://talent-partnership.com/projects/digico-adl1-expansion.html"
+855c7c87-ff50-445a-b234-4328a7b99f37,DigiCo ADL2 Data Centre,Operating,Approved,,,,,IT load,,,,,,,,,,,,High,DigiCo primary asset page explicitly states 0.6MW Installed IT Capacity for ADL2. | https://www.digi-co.com.au/location/adelaide-adl2/
+d2e0e18c-2b63-434e-8d0f-a6661f39f46f,DigiCo SYD1 Data Centre (expansion),Development,Approved,2024-04-04T00:00:00.000Z,2025-12-23T00:00:00.000Z,,,IT load,,,,,,,,,,,,Medium,"Project-specific expansion reporting explicitly calls 88MW the ultimate IT capacity. SHAPE ASX announcement confirms expansion takes total SYD1 capacity to 88MW. This is post-expansion campus total, not incremental demand; NSW portal separately describes a 47.5MW power-consumption increase. | https://announcements.asx.com.au/asxpdf/20261015/pdf/075bvgvp50315w.pdf https://dcpulse.com/news/digico-syd1-data-center-expansion-approval-sydney"
+a827597a-0139-4528-981f-b91d397ed33a,DXN-SYD01,Operating,Approved,,,,,,,,,,,,13/09/2019,,,,,,
+9844fdac-b248-4fa5-b1e3-b46d49fe8b6d,EC1 Grafton,Operating,Approved,,,,4,,,,,,,,,,,,,,
+17ae090e-9aa7-4f19-a807-a95ad15ecff1,EC10 Nowra,Operating,Approved,,,,0.15,,,,,,,,,,,,,,
+391a8d39-5590-4f73-bf17-2319c8b6f161,EC11 Brisbane Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+c63f4601-05bd-4133-9188-47056899f7be,EC14 Townsville Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+9ecd4958-6d7c-4d60-8e0b-2dfdc7f3eb69,EC15 Cairns Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+659560b0-f618-4380-819c-813a1700841b,EC21 Mackay Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+2c987546-131d-4e88-8eeb-c41adfbc841a,EC3 Bendigo,Operating,Approved,,,,,,,,,,,,,,,,,,
+d0ccc6e4-0063-42a1-bd93-5fcb77f612da,EC5 Albury,Operating,Approved,,,,4,,,,,,,,,,,,,,
+1acd317e-45f5-4763-ac49-eb6c720a4636,EC8 Traralgon,Operating,Approved,,,,,,,,,,,,,,,,,,
+78915749-4d6c-45c1-b7c9-f3e623227c71,Epsilon Data Centre,Operating,Approved,,,,3,,,,,,,,,,,,,,
+eb6b0f9d-4973-4d0d-94f8-d2cfebbbbc46,Equinix AE1,Operating,Approved,,,,,,,,,,,,,,,,,,
+daeb4f3a-f001-4a30-8d21-b954a419d3b9,Equinix BR1,Operating,Approved,,,,,,,,,,,,,,,,,,
+1df33e2c-eb26-471b-8e75-dce94a41c2cc,Equinix CA1,Operating,Approved,,,,,,,,,,,,,,,,,,
+043dc6e9-655d-4efc-8235-0dbf57947bd9,Equinix ME1,Operating,Approved,2016-10-07T00:00:00.000Z,2017-07-12T00:00:00.000Z,,,,,,,,,,,,,,,,
+19621c2d-1e8d-4f5b-8c66-a5525b45fb58,Equinix ME2,Operating,Approved,,,,,,,,,,,,,,,,,,
+128ea5a7-8e2f-4948-812e-3a5894bd5436,Equinix ME4,Operating,Approved,,,,,,,,,,,,,,,,,,
+2b600cff-054e-4c80-a7f9-efbb0987af0d,Equinix ME5,Operating,Approved,,,,,,,,,,,,,,,,,,
+949368e5-45eb-4bbe-8842-347373684dc8,Equinix SY1,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+19c60699-187d-4aad-95bd-cd78de59d9b7,Equinix SY10,Construction,Approved,2022-12-20T00:00:00.000Z,2024-12-16T00:00:00.000Z,,,,,,,,,,,,,,,,
+d9dbce0d-40dd-4a41-9d45-a9e757710673,Equinix SY2,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+49276f19-d099-4322-bde3-8c7f87f28573,Equinix SY3,Operating,Approved,2010-01-28T00:00:00.000Z,2010-05-06T00:00:00.000Z,,,,,,,,,,1/07/2011,,,,,,
+be9852da-2011-454d-965c-e7a150ffad39,Equinix SY4,Operating,Approved,2014-04-03T00:00:00.000Z,2014-06-26T00:00:00.000Z,,,,,,,,,,1/08/2016,,,,,,
+53f544a3-13cf-4d36-9b42-fd9c4d9b9964,Equinix SY5,Operating,Approved,2021-02-03T00:00:00.000Z,2021-11-11T00:00:00.000Z,,,,,,,,,,1/11/2019,,,,,,
+e82f0f23-a47b-4815-8d60-31a6f3c7e275,Equinix SY6,Operating,Approved,,,,,,,,,,,,,,,,,,
+6cea1fbe-cc99-430d-8f34-976cfc91dec0,Equinix SY7,Operating,Approved,,,,,,,,,,,,1/11/2017,,,,,,
+67d5a58b-3a42-4970-a6d6-c92b72637677,Equinix SY8,Operating,Approved,,,,,,,,,,,,,,,,,,
+2e4c340b-b389-482e-8eb5-959a46e2ff35,Equinix SY9,Operating,Approved,2019-12-23T00:00:00.000Z,2020-07-31T00:00:00.000Z,,,IT load,,,,,,,1/06/2022,,,,,,
+7ce87244-2a30-4cf7-ae79-702912216a99,Frederick Street Data Centre,Development,Assessment,2026-08-19T00:00:00.000Z,,,,,,,,,,,,,,,,,
+f6043541-c0c7-4650-960e-906ab0dbe50d,Fujitsu Eight Mile Plains Data Centre,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+313a7e1f-f57d-45ec-96c4-3c33132a3eb3,Fujitsu Noble Park Data Centre,Operating,Approved,,,,,IT load,,,,,,,1/11/2026,,,,,Medium,"Coloprice explicitly labels the exact 28MW as published IT capacity for Fujitsu Noble Park, citing an archived operator page. Primary electrical specification not retrieved; unrelated AI-estimated capacities rejected. | https://coloprice.com/data-centers/australia/melbourne/fujitsu-noble-park-melbourne/November 17, 2026 is the date Next Capital officially launched Dataspace"
+d260b1c1-c480-47de-9441-37f52d46c954,Fujitsu North Ryde Data Centre,Operating,Approved,,,,,IT load,,,,,,,1/01/1900,,,,,Medium,"Site-specific sourced record quotes the Fujitsu operator specification North Ryde 4.8MW IT Load. Exact figure matches; operator quotation retrieved via secondary record, so medium confidence. | https://www.datacenternearme.app/dc/13839-fujitsu-north-ryde"
+082a2506-02ae-409d-bdc9-3aa5a7024cce,Fujitsu Olympic Park Data Centre (AWS SYD7),Operating,Approved,,,,6,,,,,,,,1/01/1900,,,,,,
+6996e5a0-5d5b-4c0c-98bd-3e92187b80b4,Fujitsu South Australia Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+2cf5f7d3-7107-4285-acf9-8502a557d164,Fujitsu Victoria Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+6bbd9212-16ef-4186-aaca-645f93181baa,Genesis Data Centre,Development,Approved,2021-06-29T00:00:00.000Z,2022-01-19T00:00:00.000Z,,,,,,,,,,,,,,,,
+129708ff-332e-43d2-a6f0-f515c6c83e7c,Glendenning Road Data Centre,Development,Approved,2024-07-23T00:00:00.000Z,2026-09-16T00:00:00.000Z,,,Facility load,,,,,,,,,,,,Medium,"Project determination coverage describes approved power consumption approximately 202.4MW. Same account separately reports different IT and supply ratings, so exact electrical schedule should be checked before forecast lock. | https://urbandigest.com.au/ssd-73761707-2-17b-data-centre-project-approved-in-western-sydney/"
+5ecb9bf0-ae77-4f2f-92c0-180ddfe3b97b,GreenSquareDC MEL1,Development,Assessment,2026-07-31T00:00:00.000Z,,,,IT load,,,,,,,,,,,,Medium,Project-specific GreenSquare directory explicitly labels Spotswood MEL1 planned IT capacity 240MW; primary community page retrieved does not itself clearly define the MW basis. | https://www.datacenters.com/providers/greensquare
+6edaec51-23ff-4ae2-9a78-5c82a5956833,HiQ Sunbury Data Centre,Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+da683133-6440-4217-aafc-b2ff7de94750,Hunter Valley AI Training Campus,Development,Not Submitted,,,,,IT load,,,,,,,,,,early,,Medium,"Project-specific comparison explicitly identifies Voltic figures as IT capacity (500MW initial, pathway to 1GW+). Listed 1GW is expansion potential, not initial stage or secured grid draw. | https://certifiedstrategic.com/insights/hunter-horizon-park-data-centre-heatherbrae"
+7542101b-ea94-48dc-871f-a647a087434e,HyperDC MBL1,Development,Assessment,2026-09-22T00:00:00.000Z,,,,IT load,,,,,,,,,,,,Medium,Victorian project directory explicitly labels HyperDC MBL1 400MW as IT load. Secondary compilation; primary power schedule not retrieved. | https://dcinfo.com.au/data-centres-vic.html
+045f3947-f810-4928-9a7d-6ea7c4a311d4,IBM Cloud: MEL01 Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+600fed41-fca8-4b50-8f15-db64df78097a,INSITE DC Melbourne Campus,Development,Assessment,2026-10-29T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+3461eb38-b388-4933-8ea4-804ec927ae95,Interactive 1 Tarver Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+e10e4c2e-3c40-4674-883a-6b0cd8afe19e,Interactive Brisbane Data Centre,Operating,Approved,,,,,,,,,,,,1/01/1900,,,,,,
+8750a98b-d9f2-4278-b038-9d4806268a2a,Interactive Melbourne Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+8a4e702e-71f4-4b80-b7b4-a40d40644c5f,Julius Avenue Data Centre,Development,Assessment,2025-02-12T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,High,"NSW assessment report explicitly says total power consumption reduced from 169MW to 120MW. Thus listed 169MW is the older facility envelope, not current proposal and not IT. | https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=SSD-80018208%2120261014T060800.736+GMT"
+58d3801a-51a3-43e9-a1c4-77b3c6cf16f0,Kemps Creek Data Centre,Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+dd3b38c1-b599-418b-a2c1-8185213f3ef7,Kurri Kurri Data Centre,Development,Assessment,2026-06-19T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,High,EIS explicitly separates 550.5MW total power consumption / maximum demand from peak IT load of 352.4MW. Different operating/diversity conditions mean their ratio is not annual PUE. | https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=SSD-128819490%2120260911T083309.681+GMT
+bafa713a-e632-4050-ab70-49a1596ac44e,Lambruk Mulwala Data Centre,Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,High,"Developer explicitly says three data halls and supporting equipment would draw a maximum 350MW from the grid. This is the grid-import cap, not IT load; a reserved fourth hall is outside that cap. | https://lambrukmulwala.com.au/"
+3fbb3170-0977-4900-a616-dc56cb7b1443,Lanceley Place Data Centre,Construction,Approved,2023-12-21T00:00:00.000Z,2025-04-11T00:00:00.000Z,,,Facility load,,,,,,,,,,,,High,Goodman primary site page explicitly distinguishes 90MW secured utility power from 61MW total IT capacity at Lanceley Place. Listed number is supply envelope. | https://au.goodman.com/data-centres/sydney/SYD01
+4be6bd72-d951-44c2-8770-4cb489f98451,Latan Data Centre Campus,Development,Withdrawn,2026-03-25T00:00:00.000Z,,,,IT load,,,,,,,,,,,,Assumed (manual),https://www.charterstowers.qld.gov.au/files/assets/public/v/1/services/documents/development-applications/2026/mcu20260008/application-documentation-mcu2026-0008.pdf
+90909067-25df-42e2-9f88-666808f98e1e,Laverton EdgeConneX Data Centre,Development,Assessment,2026-05-05T00:00:00.000Z,,,,IT load,,,,,,,,,,,,Medium,"Project-specific planning coverage explicitly describes Cherry Lane, Laverton North campus as up to 250MW IT load. Exact match; secondary interpretation of planning filings. | https://www.mingtiandi.com/real-estate/data-centres/stockland-seeks-approval-for-250mw-melbourne-data-centre-campus/"
+5a89aef5-c7d9-409f-8f47-b650190aa81c,Macquarie Data Centre (Macquarie Park),Development,Assessment,2026-10-29T00:00:00.000Z,,,,IT load,,,,,,,,,,,,High,"Primary scoping report for 2 Alma Road, Macquarie Engineering and Technology Campus, explicitly lists Data centre 200MW IT in the proposal summary. This directly reconciles listed 200MW. Separate maximum connection demand of 350–400MVA is reported; do not treat it as MW. | https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=PDA-145436988%2120261027T021545.606+GMT"
+9711face-7876-43a7-9ec9-f9045a7faeed,Macquarie IC2,Operating,Approved,,,,,,,,,,,,30/09/2012,,,,,,
+74743a81-dc2d-4f64-9062-2fe4db09fc8e,Macquarie IC3 East,Operating,Approved,,,,,IT load,,,,,,,31/03/2022,,,,,High,Macquarie campus technical table explicitly lists IC3 East 12MW under Total Load Capacity / IT Load. | https://www.macquariedatacentres.com/data-centres/sydney/macquarie-park-campus/
+0794dd59-3b76-4c4c-b4fa-bca51391929c,Macquarie IC3 Super West,Commissioning,Approved,2021-11-08T00:00:00.000Z,2024-01-19T00:00:00.000Z,,,IT load,,,,,,,,,,,,High,Macquarie operator specification explicitly states 47MW IT Load for IC3 Super West. | https://www.macquariedatacentres.com/data-centres/sydney/macquarie-park-campus/ic3-super-west/
+4bd27101-117c-4029-95ee-9e4935d4b9fb,Macquarie IC4,Operating,Approved,,,,,,,,,,,,,,,,,,
+74fb43fd-fdbe-4bbd-999a-4ddf5cd91e4d,Macquarie IC5,Operating,Approved,,,,,,,,,,,,,,,,,,
+31f958fb-5bd3-4c2d-8b1f-82578b18023f,Mamre Road Data Centre,Development,Assessment,2025-09-03T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+aa95f608-a4db-4a1b-bbbb-99d1008f34ab,Mars Road Data Centre,Abandoned,Withdrawn,2026-03-12T00:00:00.000Z,,,,,,,,,,,,,,,,,
+15851085-aca1-4dec-8800-390c2ee8d030,Mayfield Energy Precinct Data Centre,Development,Not Submitted,,,,,IT load,,,,,,,,,,early,,Medium,Project-specific comparison explicitly says Mayfield has up to 1GW of IT capacity. Separate grid-connected battery is not additional data centre demand. | https://certifiedstrategic.com/insights/hunter-horizon-park-data-centre-heatherbrae
+6831bc02-4379-4b83-914e-5850bcd1005d,MEL01A,Operating,Approved,,,,,IT load,,,,,,,1/09/2023,,,,,Medium,Listed building MW matches STACK MEL01A/B 36MW each and MEL01C/D 54MW each. Directory labels the 180MW campus as IT load; operator gives building capacities but does not explicitly define their electrical boundary. Medium-confidence IT interpretation. | https://www.stackinfra.com/locations/asia-pacific/melbourne/mel01/
+051b0b58-69ea-4e1b-a648-858a0f95e9b6,MEL01B,Operating,Approved,,,,,IT load,,,,,,,1/11/2025,,,,,Medium,Listed building MW matches STACK MEL01A/B 36MW each and MEL01C/D 54MW each. Directory labels the 180MW campus as IT load; operator gives building capacities but does not explicitly define their electrical boundary. Medium-confidence IT interpretation. | https://www.stackinfra.com/locations/asia-pacific/melbourne/mel01/
+ebb73f8b-1482-4b49-bd74-f3d66e046e95,MEL01C,Construction,Approved,,,,,IT load,,,,,,,,,,,,Medium,Listed building MW matches STACK MEL01A/B 36MW each and MEL01C/D 54MW each. Directory labels the 180MW campus as IT load; operator gives building capacities but does not explicitly define their electrical boundary. Medium-confidence IT interpretation. | https://www.stackinfra.com/locations/asia-pacific/melbourne/mel01/
+f5648c8b-4a29-48c0-8f5a-38cbf2808c13,MEL01D,Construction,Approved,,,,,IT load,,,,,,,,,,,,Medium,Listed building MW matches STACK MEL01A/B 36MW each and MEL01C/D 54MW each. Directory labels the 180MW campus as IT load; operator gives building capacities but does not explicitly define their electrical boundary. Medium-confidence IT interpretation. | https://www.stackinfra.com/locations/asia-pacific/melbourne/mel01/
+5bcf946f-09b5-4dd0-9d8c-955a3310a94c,MEL02,Construction,Approved,,,,,IT load,,,,,,,,,,,,High,"STACK explicitly describes MEL02 as critical capacity, states 252MW data-centre capacity, and separately gives 300+MW gross utility substation capacity. The listed 252MW is critical/IT, not gross supply. | https://www.stackinfra.com/locations/asia-pacific/melbourne/mel02/"
+d89f022a-e7fc-4918-b976-2549c8b4f053,MEL03,Development,Approved,2025-12-12T00:00:00.000Z,2026-06-19T00:00:00.000Z,,,,,,,,,,,,,,,,
+d0cb7ebf-bdf1-4576-9158-32d6b71b3ca7,MEL1 Melbourne Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+67700a9f-7041-4303-927e-caff19c39dec,MEL10 Data Centre,Operating,Approved,,,,,,,,,,,,1/01/2013,,,,,,
+d7d5d193-aa61-44d6-bb92-b32ee88a4521,MEL11 Data Centre,Operating,Approved,,,,,,,,,,,,1/11/2013,,,,,,
+012f9d8c-f2c3-4f19-bc1a-edcdb9918c6f,Melbourne Data Centre (MDC),Operating,Approved,,,,2,,,,,,,,,,,,,,
+dad6983b-5bc7-4d1a-8b85-28d713176a09,Micron21 Melbourne Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+48c13386-1841-492f-9cc0-de3bef0f036b,Microsoft Azure (Australia Southeast-Victoria),Operating,Approved,,,,,,,,,,,,,,,,,,
+76601efd-8745-4e27-9912-087fcde94d21,Microsoft Azure (Kemps Creek),Construction,Approved,2020-10-16T00:00:00.000Z,2023-07-13T00:00:00.000Z,,,Facility load,,,,,,,,,,,,Assumed (manual),Stated in planning submission
+0cf527c3-5b98-4f06-b879-91e1d27c1349,Microsoft Azure (Woods Road),Operating,Approved,,,,,,,,,,,,31/08/2026,,,,,,
+38359317-f1ed-4718-bcba-42892bb8c35a,Microsoft Azure MEL04,Operating,Approved,,,,,,,,,,,,,,,,,,
+45388ad4-9bcd-40c5-87c5-e0f3ffa720a4,Microsoft Azure MEL05,Operating,Approved,2022-08-29T00:00:00.000Z,2023-02-17T00:00:00.000Z,,,,,,,,,,,,,,,,
+979c6efd-f8d1-46d3-a4e7-7b6c20e29179,Microsoft Azure MEL06,Development,Approved,2022-08-29T00:00:00.000Z,2023-02-17T00:00:00.000Z,,,,,,,,,,,,,,,,
+e809d2bd-d91f-40e5-9fb6-65681e8b0717,Microsoft Azure SYD08 (Station Road Data Centre),Operating,Approved,,,,,Facility load,,,,,,,1/01/2025,,,,,Medium,"Project-specific review states site power consumption rises from 1.2MW to 20.4MW with the 19.2MW second-stage building. Listed 19.2MW is incremental facility load, not post-expansion campus total. | https://talent-partnership.com/projects/microsoft-syd08-seven-hills.html"
+56627706-afb5-43a9-9794-644343b2cc74,Microsoft Azure SYD09 (Station Road Data Centre),Operating,Approved,,2022-12-16T00:00:00.000Z,,,Facility load,,,,,,,,,,,,Medium,SYD08 project review states existing Station Road site power consumption of 1.2MW rising to 20.4MW after the 19.2MW second stage. Listed 1.2MW is the existing facility base; mapping to the SYD09 label remains secondary. | https://talent-partnership.com/projects/microsoft-syd08-seven-hills.html
+b6466559-7d86-436d-83d2-25ca8420bbd2,Microsoft Garden Drive MEL07,Operating,Approved,,,,,,,,,,,,31/08/2026,,,,,,
+917de4d0-6f43-4709-ba34-9f9897c9a261,Monarto Data Centre,Development,Not Submitted,,,,,,,,,,,,,,,,,,
+98f3f0f6-dd38-4cb9-b13a-68bfb55602b7,Morwell Data Centre,Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Medium,State project directory explicitly labels Keppel Morwell 720MW as total facility capacity. Secondary compilation; primary electrical schedule not retrieved. | https://dcinfo.com.au/data-centres-vic.html
+7ca13ce0-3cd7-4dbb-bf29-55416f8d354f,Mount Atkinson 2 Data Centre,Development,Assessment,2026-07-01T00:00:00.000Z,,,,,,,,,,,,,,,,,
+fbad67a9-d956-4b92-9967-54943c293a39,Mount Atkinson Data Centre,Development,Approved,2025-12-28T00:00:00.000Z,2026-05-06T00:00:00.000Z,,,,,,,,,,,,,,,,
+2c6d9634-49ea-487d-8617-a563d4d50fe1,MPark Talavera Road Data Centre,Development,Approved,2023-10-10T00:00:00.000Z,2026-03-11T00:00:00.000Z,,,,,,,,,,,,,,,,
+89e2b616-f349-4bb7-b0e3-32fbdd72e378,MPark Talavera Road Data Centre 2,Development,Approved,2025-03-10T00:00:00.000Z,2026-10-01T00:00:00.000Z,,,,,,,,,,,,,,,,
+fd4b6144-cc5c-4550-872c-0af2b62bbb45,NEXTDC A1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,30/09/2024,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+109fed82-63ba-4157-8a5d-0cfae39f3097,NEXTDC B1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,1/01/1900,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+c3450cc6-1a93-451c-9602-8eb16355bdd9,NEXTDC B2 Data Centre,Operating,Approved,2016-07-28T00:00:00.000Z,2016-11-29T00:00:00.000Z,,6,IT load,,,,,,,1/10/2017,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+2faaad6a-954f-4a73-92d2-44748d1f98f3,NEXTDC B2 Data Centre Upgrade,Operating,Approved,,,,6,IT load,,,,,,,1/07/2027,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+eed4b1c4-cd7b-47eb-9e1d-3a99f15d533e,NEXTDC C1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,31/08/2012,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+2100dd41-856a-4431-aa38-a36ac07e558a,NEXTDC GC1 Data Centre,Development,Not Submitted,,,,,IT load,,,,,,,,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+79efbf9d-2095-484d-8fbb-fee7c007245c,NEXTDC GE1 Data Centre,Construction,Approved,2025-08-23T00:00:00.000Z,2025-10-24T00:00:00.000Z,,,,,,,,,,,,,,,,
+12ba5160-f8dc-4b42-b611-cfe161fc20df,NEXTDC M1 Data Centre,Operating,Approved,,,,,,,,,,,,31/07/2012,,,,,,
+8c9b828b-1f80-45cc-ae5c-3feefe5b737c,NEXTDC M2 Data Centre,Operating,Approved,,,,,IT load,,,,,,,30/11/2017,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+b0c7e0a7-9b52-4479-b33e-fc9f01476ff3,NEXTDC M3 Data Centre,Operating,Approved,,2021-04-27T00:00:00.000Z,,60,IT load,,,,,,,1/10/2022,,,,Renewmap capacity 27 MW set to 60 MW IT load by analyst.,Manual,
+4da82bea-abc5-4b80-8ed8-7d7ddb15f8ac,NEXTDC M3 Data Centre (expansion),Construction,Approved,,,,165,IT load,,,,,,,,,,,Renewmap capacity 133 MW set to 165 MW IT load by analyst; see basis_evidence.,Manual,This needs to be corrected to be 225 MW. | https://www.nextdc.com/data-centres/melbourne-data-centres/m3-melbourne
+3e7d8ac7-0314-4e10-9acf-dc849a3d9979,NEXTDC M4 Data Centre,Development,Approved,2025-10-24T00:00:00.000Z,2026-01-16T00:00:00.000Z,,,,,,,,,,,,,,,,
+c6beb70c-f0a4-4844-bb6e-b1706a732e4f,NEXTDC M5 Data Centre,Development,Not Submitted,,,,,IT load,,,,,,,,,,early,,Medium,"FY26 results coverage quotes the recently acquired M5 site at 1,200MW of IT load. A separate directory calls it facility capacity: prefer the attributed results statement, but primary presentation should be obtained before forecast lock. | https://certifiedstrategic.com/insights/nextdc-m5-1200mw"
+4be3f1a0-06c4-40c5-ad59-4c22af2ab9ba,NEXTDC S1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,30/09/2013,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+6ce75227-4db0-46e8-ade7-5439f9dbff70,NEXTDC S2 Data Centre,Operating,Approved,,,,,IT load,,,,,,,30/06/2019,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+209dffbc-2ac3-4d1d-ba51-32303ce2cb25,NEXTDC S3 Data Centre,Operating,Approved,,,,,IT load,,,,,,,30/09/2022,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+9320222e-ff60-48b5-9753-0418917206c8,NEXTDC S4 Data Centre,Construction,Approved,2023-10-23T00:00:00.000Z,2025-12-24T00:00:00.000Z,,294,Facility load,,,,,,,,,,,Renewmap 232 MW (original EIS) set to 294 MW facility: approved SSD-63741210 power consumption (Dec 2025). ~250 MW IT in progress per NEXTDC FY26.,High,"NSW assessment report explicitly states the August 2024 application sought 232MW power consumption. The amended proposal increased this to 294MW. Listed 232MW is the older facility-demand envelope, not the current 365MW IT campus advertised by NEXTDC. | https://www.nextdc.com/hubfs/S4%20-%20Lot%20305%20Conditions%20of%20Consent/1.%20Applications%20and%20Approvals/Signed%20-%20SSD-SSI%20Assessment%20Report.pdf"
+6449b81d-7e11-4e9a-8864-a42476dd4edc,NEXTDC S4 Data Centre - Phase 2,Development,Assessment,2026-03-12T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,High,NSW portal explicitly states maximum power consumption of 134.4MW for two Phase 2 buildings. Do not confuse with NEXTDC ultimate S4 IT campus marketing figure. | https://www.planningportal.nsw.gov.au/major-projects/projects/nextdc-s4-data-centre-phase-2-horsley-park
+299a0968-6b4d-4785-bdb1-7ee1c81a8d3e,NEXTDC S5 Data Centre,Development,Assessment,2023-10-09T00:00:00.000Z,,,,,,,,,,,,,,,,,
+595488cd-6f52-45bd-9e34-7026274460fa,NEXTDC S6 Data Centre,Operating,Approved,,2018-12-21T00:00:00.000Z,,,IT load,,,,,,,1/11/2025,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+c4db82a3-ee60-4024-a395-63e22414729b,NEXTDC S7 Data Centre,Development,Assessment,2026-04-10T00:00:00.000Z,,,,IT load,,,,,,,,,,,,High,"NEXTDC S7 page explicitly labels 550MW+ IT Capacity. This is planned ultimate IT scale, not total facility demand. | https://www.nextdc.com/data-centres/sydney-data-centres/s7-sydney"
+fd682db0-a3f2-4263-9c4a-257e332862ef,NEXTDC SC1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,31/12/2021,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+98f879b8-fc0a-41b9-a084-7eaaac5e34a8,NEXTDC SC2 Data Centre,Construction,Approved,2025-03-18T00:00:00.000Z,2025-06-30T00:00:00.000Z,,,IT load,,,,,,,,,,,,Medium,"Listed MW matches NEXTDC published site capacity. NEXTDC explicitly labels this class of site rating IT Capacity on its site pages (e.g. S7); operator portfolio context supports IT basis, but this individual electrical schedule was not retrieved. For an upgrade row, confirm incremental versus ultimate capacity before aggregation. | https://www.nextdc.com/data-centres"
+26a92a96-bc2c-4e0f-9581-612f1816266b,NTl1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,31/01/2021,,,,,Medium,Leading Edge primary page matches 1.5MW total site capacity and 375kW IT load per module. IT interpretation as four modules is reasonable but inferred; total site capacity wording alone is not treated as facility draw. | https://leadingedgedc.com/dc_location/newcastle/
+7cc0ed1f-af90-4f92-838a-5410cdd7b1f7,PAC1 Leakes Road Data Centre,Construction,Approved,2025-03-28T00:00:00.000Z,2025-09-25T00:00:00.000Z,,,,,,,,,,,,,,,,
+8395c288-2ee5-426c-89af-36294bb7dabd,Polaris Data Centre,Operating,Approved,2007-04-19T00:00:00.000Z,2007-05-30T00:00:00.000Z,,9,,,,,,,,1/07/2009,,,,,,
+96cc3978-0a19-40fe-8405-e71f3f491612,Port Hedland Data Centre (SP Energy),Development,Not Submitted,,,,,,,,,,,NWIS,,,,,Network set by analyst: not NEM-connected.,,
+63034a2b-e0af-4614-9cc6-2c13142a927b,Project Atlas Data Centre,Development,Assessment,2025-12-05T00:00:00.000Z,,,,IT load,,,,,,,,,,,,Assumed (manual),EIS clearly states 142 MW of non-IT load to give 500 MW
+7e97db37-a177-4e01-bf07-faaf09b94a9a,Project Duke Data Centre,Development,Approved,2024-05-16T00:00:00.000Z,2025-12-22T00:00:00.000Z,,,Facility load,,,,,,,,,,,,Medium,"Approved Project Duke description explicitly states total power demand 120MW, matching this row. Secondary account of planning determination. | https://urbandigest.com.au/ssd-71368959-project-duke-data-centre/"
+561d6dfe-7d49-44af-9fcb-bf7805618828,Project Genesis Data Centre,Development,Assessment,2026-10-23T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+aab7c757-e4e3-4934-ae29-2efef675de01,Project Mars Data Centre,Abandoned,Withdrawn,2025-04-04T00:00:00.000Z,,,,,,,,,,,,,,,,,
+81985480-9c88-4265-8bea-617f38ac89f8,Project Pluto Data Centre,Development,Approved,2024-04-02T00:00:00.000Z,2026-07-23T00:00:00.000Z,,100,Facility load,,,,,,,,,,,Renewmap capacity 126 MW corrected to 100 MW (corrected to 100 MW); see basis_evidence.,Manual,This needs to be corrected to 100 MW | https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=SSD-69223466%2120260724T063200.298+GMT
+7578f9d8-ddf6-40d7-9c9c-ed3e462e276b,Project Southgate George Town,Development,Approved,2026-06-18T00:00:00.000Z,2026-08-25T00:00:00.000Z,,,Facility load,,,,,,,,,,,,High,"Firmus Bell Bay primary project FAQ states the site will draw approximately 288MW from the grid and calls it a new baseload user with maximum demand of 288MW. This matches the listed George Town campus, not an IT capacity statement. | https://firmus.co/ourcommitments/tasmaniancommunity/bell-bay-industrial-precinct-ai-factory-project"
+06abf592-0a15-4b27-92f1-3213102396b7,Project Southgate Launceston,Construction,Approved,2025-06-25T00:00:00.000Z,2025-09-03T00:00:00.000Z,,,Facility load,,,,,,,,,,,,Medium,"New electricity-supply reporting states Aurora Energy signed a three-year retail agreement to supply up to 104MW for Firmus Launceston. This reconciles listed 104MW as supplied electrical load, not IT. Different 84/90MW compute figures and future stages should not replace this supply envelope. | https://utilitymagazine.com.au/aurora-energy-signs-5b-deal-for-104mw-ai-project/"
+8f877bec-5dce-4da0-abbe-e05732633466,Project Southgate Stirling North,Development,Not Submitted,,,,,Facility load,,,,,,,,,,early,,High,"Firmus primary SA Community Hub explicitly distinguishes Stirling North 1.3GW critical IT from approximately 1.5GW planned power connection capacity. Exact listed 1,500MW is the proposed connection envelope, not IT load or secured/operating demand. | https://firmus.co/ourcommitments/sa-community"
+89bf0cb3-4ef9-476d-9fcd-1d0fc71c0220,Project Southgate Tailem Bend,Development,Not Submitted,,,,,Facility load,,,,,,,,,,early,,High,"Firmus primary SA Community Hub explicitly distinguishes Tailem Bend 1.0GW critical IT from around 1.2GW planned power connection capacity. Exact listed 1,200MW is a connection envelope, not IT. Both figures are subject to planning approval. | https://firmus.co/ourcommitments/sa-community"
+8c295a21-9806-4be9-bb54-94f50899ffbf,Project Southgate Wesley Vale,Development,Assessment,2026-08-26T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Medium,DCD explicitly separates 52MW total capacity from 46MW critical IT load; TasNetworks supply comprises initial 26MW plus another 26MW following upgrades. Contradicts a directory which labels all 52MW IT. Prefer the detailed project reporting. | https://www.datacenterdynamics.com/en/news/firmus-proposes-third-data-center-project-in-tasmania/
+2175f8ca-99d2-47b3-85aa-3c588d5271bf,Pulse TW-DC1 Data Centre,Operating,Approved,2016-05-11T00:00:00.000Z,2016-05-26T00:00:00.000Z,,,IT load,,,,,,,,,,,,Medium,Project-specific catalogue explicitly states incremental IT capacity up to 7.5MW; Pulse primary site confirms design up to 7.5MW but without the explicit IT label. Separate future 50MW expansion is not included. | https://datacentercatalog.com/australia/pulse-dc
+1fe9f262-7bfc-4427-b60f-fcaba3e50b7d,PVAC Data Centre SM1A,Development,Approved,2024-06-20T00:00:00.000Z,2024-09-12T00:00:00.000Z,,,IT load,,,,,,,,,,,,Assumed (manual),"Assumed for now, based on SM1B"
+0bcd7910-d386-4069-b7a1-9ec3d4bcaa23,PVAC Data Centre SM1B,Development,Assessment,2026-08-14T00:00:00.000Z,,,,IT load,,,,,,,,,,,,Assumed (manual),Stated in planning submission
+ba25af66-c1b5-456e-873c-db78736887db,Redbank Data Centre,Development,Assessment,2026-11-13T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,High,NSW primary project page explicitly states total power consumption up to 900MW. Detailed reporting separately quotes approximately 600MW IT and says transmission allocation is not yet secured. Not actual operating demand. | https://www.planningportal.nsw.gov.au/major-projects/projects/redbank-data-centre
+e5a2ff06-9a48-4832-8a3b-3a3c2b8bad56,South East Adelaide Co-Development,Development,Not Submitted,,,,,Facility load,,,,,,,,,,early,,Medium,"Developer labels 1.2GW proposed data centre load alongside 600MW gas and BESS. Electrical-demand context supports facility/connection interpretation, but IT versus facility is not explicitly defined. | https://skylabgroup.com.au/projects/south-east-adelaide/"
+4ed965ca-dcf7-4218-9e9e-f59cf292b4bf,Southern Highlands Data Campus (SQE3-SQE21),Development,Not Submitted,,,,300,Facility load,,,,,,,,,,,Renewmap capacity 673.2 MW corrected to 300 MW (300 MW facility load); see basis_evidence.,Manual,
+f35636a3-5890-43e8-a5ce-6ae44f9e3af4,Southern Highlands Data Centre DB1,Operating,Approved,2020-12-18T00:00:00.000Z,2021-02-25T00:00:00.000Z,,,,,,,,,,1/09/2024,,,,,,
+b8bbe1b4-a1bf-4d2c-82bc-187ffce4dbe4,Southern Highlands Data Centre DB2,Development,Approved,2025-04-30T00:00:00.000Z,2025-09-22T00:00:00.000Z,,,,,,,,,,,,,,,,
+8222e63c-d32f-431c-bdf7-ee81bdda0bd6,Summit Sydney Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+b04ad319-23ce-4c93-8773-d26a814f6860,Supernode DC,Development,Approved,,,,,Facility load,,,,,,,,,,,,Medium,"800MW is available site power, explicitly not IT capacity. It is shared development optionality for BESS/data centres; do not model all 800MW as incremental DC demand. | https://talent-partnership.com/projects/quinbrook-supernode-brendale.html"
+6d639fd1-149c-4ac1-81f7-b00c5b6bd2fc,Swanbank Data Centre,Development,Assessment,2026-08-04T00:00:00.000Z,,,,,,,,,,,,,,,,,
+0ecc437a-dbec-4058-b347-756bbfa42c55,SYD01 (Huntingwood) Data Centre,Development,Approved,2023-05-22T00:00:00.000Z,2026-10-01T00:00:00.000Z,,,IT load,,,,,,,,,,,,Medium,"Approval coverage explicitly states 96MW IT load versus 140MVA supply / 140MW consent cap at Honeman Close, Huntingwood. Listed 96MW is IT. | https://w.media/microsoft-gets-approval-for-au1-26bn-96mw-sydney-data-centre/"
+b9503c9f-8ef0-4a72-831f-1b5735bbf1f3,SYD01 Data Centre,Development,Assessment,2025-04-08T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Medium,Amended project documentation is described as power consumption up to 450MW; portal calls this operational capacity. Secondary planning-document interpretation supports facility load. | https://kiankyars.github.io/datacenter-atlas/sites/vcc-site-92245ead9744ae6657fb/
+c4ad3085-ffd8-4765-9b9f-90a619ef1d97,SYD01 Data Centre (DCI),Operating,Approved,,,,,,,,,,,,,,,,,,
+38173c7f-b8b5-4487-8474-dc02966154bb,SYD02 Data Centre (DCI),Construction,Approved,2026-01-20T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Medium,"Project review distinguishes Mod 2 overall power consumption 70.2MW from 63MW IT capacity. Exact listed total matches, though the review has inconsistent power wording elsewhere; verify Mod 2 schedule for lock. | https://talent-partnership.com/projects/dci-syd02-eastern-creek.html"
+ec3ce88d-3269-4e99-96fa-51bc15c34c0f,SYD091 Data Centre,Construction,Approved,2025-02-27T00:00:00.000Z,2025-11-21T00:00:00.000Z,,,IT load,,,,,,,,,,,,High,Detailed NSW assessment report explicitly states total power consumption of 61.7MW (53MW IT Load) for SSD-68013714. Prefer this explicit engineering distinction over abbreviated portal description calling 53MW power consumption. Exact listed 53MW is IT. | https://majorprojects.planningportal.nsw.gov.au/prweb/PRRestService/mp/01/getContent?AttachRef=SSD-68013714%2120251121T045241.327+GMT
+8ccf0366-623b-46e1-9c45-7dd134e961eb,SYD10 Data Centre,Operating,Approved,2010-12-24T00:00:00.000Z,2011-04-07T00:00:00.000Z,,,,,,,,,,1/11/2012,,,,,,
+a7164807-724a-4305-af95-51bcbff5cf22,SYD11 Data Centre,Operating,Approved,,,,,IT load,,,,,,,1/11/2018,,,,,,
+2a59380a-39cb-4016-a93e-e8166528c610,SYD14 Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+0440e89c-6efe-4448-84c4-f428ab8078d3,Sydney Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+11974330-b55a-43ce-97a3-d9d6cfee8379,Telstra Clayton Data Centre,Operating,Approved,,,,,Facility load,,,,,,,1/11/2014,,,,,,
+cbe7013d-d64c-47e4-be59-797f417635c4,Telstra St Leonards Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+df282b92-1c69-4d68-897e-eda3307ac235,TMW1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,1/12/2021,,,,,High,"Leading Edge primary Tamworth page explicitly states 375kW IT load capacity per module, matching listed 0.375MW and its total site capacity. | https://leadingedgedc.com/dc_location/tamworth/"
+f5df20c5-6b20-48a7-b1df-c5e46c1cee26,Tungkillo Compute Hub,Development,Not Submitted,,,,,Facility load,,,,,,,,,,stalled,,Assumed (manual),Assumed for now
+c53c6e19-f66a-4729-adb5-5de07e8f191d,Vantage MEL1 Data Centre,Construction,Approved,2021-07-19T00:00:00.000Z,2021-10-29T00:00:00.000Z,,,IT load,,,,,,,,,,,,High,Vantage explicitly specifies 64MW of critical IT load for the MEL1 campus. Exact match to the listed capacity. | https://vantage-dc.com/data-center-locations/apac/melbourne-australia/
+2153362b-5dcc-449f-8e59-94938baf0477,Victorian AI Hub,Development,Not Submitted,,,,,Facility load,,,,,,,,,,early,,Assumed (manual),Assumed for now
+b214b35a-3ea8-4260-89f6-c6dcf443773a,Vocus Adelaide Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+d5afde28-5b47-4c43-8c1e-dcd987d42d21,Vocus MEL04 Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+346479ba-b5f0-4a0a-8307-9ffbfe4c508a,Wallerawang Data Centre,Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+b8655caf-ae0e-4982-9cb9-cad74ecc2122,Western Downs Digital Park 1A,Development,Assessment,2026-08-17T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Assumed (manual),1.44 GW IT load across full facility with 1.5 PUE = 2.16 GW = 540 MW x 4 | https://epbcpublicportal.environment.gov.au/all-referrals/project-referral-summary/?id=c4a90740-0cbb-f111-aaad-7ced8da23712
+e4fc9d28-36b4-430a-934a-cbef5c82afbd,Western Downs Digital Park 1B,Development,Assessment,2026-08-17T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Assumed (manual),1.44 GW IT load across full facility with 1.5 PUE = 2.16 GW = 540 MW x 4 | https://epbcpublicportal.environment.gov.au/all-referrals/project-referral-summary/?id=c4a90740-0cbb-f111-aaad-7ced8da23712
+834c7cf5-b1e8-4e11-91b4-d65603e6236c,Western Downs Digital Park 2A,Development,Assessment,2026-08-17T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Assumed (manual),1.44 GW IT load across full facility with 1.5 PUE = 2.16 GW = 540 MW x 4 | https://epbcpublicportal.environment.gov.au/all-referrals/project-referral-summary/?id=c4a90740-0cbb-f111-aaad-7ced8da23712
+0109b060-e0ca-4701-999c-e43ceab03cf6,Western Downs Digital Park 2B,Development,Assessment,2026-08-17T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Assumed (manual),1.44 GW IT load across full facility with 1.5 PUE = 2.16 GW = 540 MW x 4 | https://epbcpublicportal.environment.gov.au/all-referrals/project-referral-summary/?id=c4a90740-0cbb-f111-aaad-7ced8da23712
+a6992478-5dc3-4026-aff7-c9c2aadd01e2,Wetherill Park Data Centre,Development,Assessment,2026-11-04T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,High,NSW planning record explicitly contrasts total capacity approximately 238MW with IT Load 170MW for the same project. Listed MW matches the total figure. | https://www.planningportal.nsw.gov.au/major-projects/projects/wetherill-park-data-centre
+d820af76-f3b0-42f2-bbc5-e3ad5d1c1669,WGA1 Data Centre,Operating,Approved,,,,,IT load,,,,,,,,,,,,Medium,Leading Edge primary Wagga Wagga page states 300kW total site capacity and 150kW IT load per module. Inferred two-module IT total reconciles 0.3MW; not explicit whole-site electrical demand. | https://leadingedgedc.com/dc_location/wagga-wagga/
+385dc76d-1744-4084-b5e1-ddec3e5f02e9,Woolloongabba Data Centre,Operating,Approved,,,,,,,,,,,,,,,,,,
+41bcf4ae-8a13-4d52-a048-df78bd6bc88c,Wyong Data Centre,Development,Assessment,2026-10-09T00:00:00.000Z,,,,Facility load,,,,,,,,,,,,Medium,"Two project-specific planning-report accounts explicitly distinguish Lucca Road 96MW IT from approximately 150MW total power consumption / gross load. NSW primary portal matches project SSD-148199991 and 96MW load capacity but does not itself state the gross 150MW. Exact listed 150MW is supported as gross demand by secondary accounts, not a directly inspected scoping report. | https://australiandeveloper.com.au/news/dcg-admin-lucca-road-wyong-1-5bn-data-centre/ https://www.planningportal.nsw.gov.au/major-projects/projects/lucca-road-data-centre-wyong"
+4e1f5dfb-4b73-4f62-82d4-a3dcc9c122b0,X2M Miners Rest Data Centre,Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+44eea10b-f3fa-4ad1-a248-da90057674c2,Yallourn Data Centre 1 (YESP),Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now
+34a9654c-8e6c-4b30-aa87-2cf6f206b95d,Yallourn Data Centre 2 (YESP),Development,Not Submitted,,,,,Facility load,,,,,,,,,,,,Assumed (manual),Assumed for now

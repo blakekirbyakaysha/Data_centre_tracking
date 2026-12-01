@@ -5,21 +5,31 @@
     "annual_demand": "MWh/year",
     "peak_or_average_demand": "MW",
     "pue": "ratio; total facility demand / IT electrical demand",
-    "utilization": "fraction of nameplate or average load",
+    "utilization": "mature average load as a fraction of rated capacity (IT capacity x PUE, or facility capacity); applied after ramp_up",
     "probability": "fraction",
-    "status_timing_years": "years after the forecast start year (commissioned 1 July); 'operating' = already running and fully ramped; null = excluded"
+    "status_timing_years": "years after the as-of date (snapshot date by default); 'operating' = already running and fully ramped; null = excluded",
+    "year": "Australian financial year ending 30 June (FY2026 = 1 July 2025 to 30 June 2026)",
+    "maturity_probability": "fraction; probability for Development-status capacity by maturity rating (manual 'maturity' override, else da_status_maturity)",
+    "development_spread": "weights; share of undated Development capacity landing 0, 1, 2... years after the (maturity-delayed) Development timing date",
+    "maturity_delay_years": "years added to Development timing by maturity rating, before the spread"
   },
   "notes": "Renewmap capacity is treated as facility/grid capacity unless an explicit IT-load field is present. Renewmap has no commissioning date for data centres, so timing comes from status_timing_years. These are planning assumptions, not observed Renewmap facts.",
   "scenarios": {
     "low": {
       "it_load_fraction": 0.4,
-      "utilization": 0.7,
+      "utilization": 0.45,
       "pue": 1.5,
       "project_probability": 0.5,
       "ramp_up": [
-        0.25,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
         0.5,
-        0.75,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
         1.0
       ],
       "status_probability": {
@@ -34,16 +44,39 @@
         "Development": 5,
         "Abandoned": null,
         "Decommissioned": null
+      },
+      "maturity_probability": {
+        "advanced": 0.5,
+        "progressing": 0.3,
+        "early": 0.15,
+        "stalled": 0.0
+      },
+      "development_spread": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "maturity_delay_years": {
+        "advanced": 0,
+        "progressing": 0,
+        "early": 1,
+        "stalled": 2
       }
     },
     "medium": {
       "it_load_fraction": 0.6,
-      "utilization": 0.75,
+      "utilization": 0.5,
       "pue": 1.35,
       "project_probability": 0.75,
       "ramp_up": [
+        0.125,
+        0.25,
+        0.375,
         0.5,
+        0.625,
         0.75,
+        0.875,
         1.0
       ],
       "status_probability": {
@@ -58,15 +91,36 @@
         "Development": 3,
         "Abandoned": null,
         "Decommissioned": null
+      },
+      "maturity_probability": {
+        "advanced": 0.75,
+        "progressing": 0.5,
+        "early": 0.25,
+        "stalled": 0.05
+      },
+      "development_spread": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "maturity_delay_years": {
+        "advanced": 0,
+        "progressing": 0,
+        "early": 1,
+        "stalled": 2
       }
     },
     "high": {
       "it_load_fraction": 0.8,
-      "utilization": 0.85,
+      "utilization": 0.6,
       "pue": 1.25,
       "project_probability": 1.0,
       "ramp_up": [
-        0.75,
+        0.2,
+        0.4,
+        0.6,
+        0.8,
         1.0
       ],
       "status_probability": {
@@ -81,7 +135,32 @@
         "Development": 2,
         "Abandoned": null,
         "Decommissioned": null
+      },
+      "maturity_probability": {
+        "advanced": 1.0,
+        "progressing": 0.85,
+        "early": 0.6,
+        "stalled": 0.2
+      },
+      "development_spread": [
+        0.4,
+        0.3,
+        0.2,
+        0.1
+      ],
+      "maturity_delay_years": {
+        "advanced": 0,
+        "progressing": 0,
+        "early": 0,
+        "stalled": 1
       }
     }
+  },
+  "da_status_maturity": {
+    "Approved": "advanced",
+    "Assessment": "progressing",
+    "Not Submitted": "early",
+    "Not Approved": "stalled",
+    "Withdrawn": "stalled"
   }
 }
