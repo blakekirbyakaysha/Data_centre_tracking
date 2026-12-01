@@ -15,3 +15,11 @@ data/renewmap/reports/*
 data/renewmap/scenarios/forecast.json
 data/renewmap/scenarios/project_year_forecast.csv
 data/renewmap/scenarios/annual_totals.csv
+temp_docs/
+
+# Generated forecast output
+data/renewmap/scenarios/installed_capacity.csv
+
+# Local scratch spreadsheets
+projects_check.xlsx
+data/manual_overrides_working.xlsb
