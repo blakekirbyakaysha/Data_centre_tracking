@@ -11,7 +11,11 @@
     "year": "Australian financial year ending 30 June (FY2026 = 1 July 2025 to 30 June 2026)",
     "maturity_probability": "fraction; probability for Development-status capacity by maturity rating (manual 'maturity' override, else da_status_maturity)",
     "development_spread": "weights; share of undated Development capacity landing 0, 1, 2... years after the (maturity-delayed) Development timing date",
-    "maturity_delay_years": "years added to Development timing by maturity rating, before the spread"
+    "maturity_delay_years": "years added to Development timing by maturity rating, before the spread",
+    "segment_by_operator": "operator name -> market segment (hyperscale, colocation or enterprise); whole-word, case-insensitive match on owner, developer, then project name, first match wins; a 'segment' override in manual_overrides.csv takes precedence. Unmatched projects use ramp_up",
+    "ramp_up_by_segment": "optional per scenario; segment -> ramp_up list used instead of ramp_up for projects in that segment. Each entry is one financial year, as for ramp_up",
+    "ramp_up_new": "optional per scenario; ramp_up list for capacity (a phase, or a project with no phases) commissioned on or after ramp_up_new_from; ramp_up applies to older capacity and to undated Operating projects. Must be given with ramp_up_new_from",
+    "ramp_up_new_from": "date (YYYY-MM-DD or D/MM/YYYY) from which ramp_up_new applies; 2022-07-01 follows Oxford's 2025 Rapid AI convention"
   },
   "notes": "Renewmap capacity is treated as facility/grid capacity unless an explicit IT-load field is present. Renewmap has no commissioning date for data centres, so timing comes from status_timing_years. These are planning assumptions, not observed Renewmap facts.",
   "scenarios": {
@@ -21,15 +25,17 @@
       "pue": 1.5,
       "project_probability": 0.5,
       "ramp_up": [
-        0.1,
-        0.2,
-        0.3,
-        0.4,
+        0.0833,
+        0.1667,
+        0.25,
+        0.3333,
+        0.4167,
         0.5,
-        0.6,
-        0.7,
-        0.8,
-        0.9,
+        0.5833,
+        0.6667,
+        0.75,
+        0.8333,
+        0.9167,
         1.0
       ],
       "status_probability": {
@@ -62,21 +68,33 @@
         "progressing": 0,
         "early": 1,
         "stalled": 2
-      }
+      },
+      "ramp_up_new": [
+        0.1429,
+        0.2857,
+        0.4286,
+        0.5714,
+        0.7143,
+        0.8571,
+        1.0
+      ],
+      "ramp_up_new_from": "2022-07-01"
     },
     "medium": {
       "it_load_fraction": 0.6,
       "utilization": 0.5,
       "pue": 1.35,
-      "project_probability": 0.75,
+      "project_probability": 0.5,
       "ramp_up": [
-        0.125,
-        0.25,
-        0.375,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
         0.5,
-        0.625,
-        0.75,
-        0.875,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
         1.0
       ],
       "status_probability": {
@@ -93,8 +111,64 @@
         "Decommissioned": null
       },
       "maturity_probability": {
-        "advanced": 0.75,
-        "progressing": 0.5,
+        "advanced": 0.5,
+        "progressing": 0.3,
+        "early": 0.15,
+        "stalled": 0.03
+      },
+      "development_spread": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "maturity_delay_years": {
+        "advanced": 0,
+        "progressing": 0,
+        "early": 1,
+        "stalled": 2
+      },
+      "ramp_up_new": [
+        0.1667,
+        0.3333,
+        0.5,
+        0.6667,
+        0.8333,
+        1.0
+      ],
+      "ramp_up_new_from": "2022-07-01"
+    },
+    "high": {
+      "it_load_fraction": 0.8,
+      "utilization": 0.6,
+      "pue": 1.25,
+      "project_probability": 0.7,
+      "ramp_up": [
+        0.125,
+        0.25,
+        0.375,
+        0.5,
+        0.625,
+        0.75,
+        0.875,
+        1.0
+      ],
+      "status_probability": {
+        "Operating": 1.0,
+        "Commissioning": 1.0,
+        "Construction": 1.0
+      },
+      "status_timing_years": {
+        "Operating": "operating",
+        "Commissioning": 0,
+        "Construction": 1,
+        "Development": 3,
+        "Abandoned": null,
+        "Decommissioned": null
+      },
+      "maturity_probability": {
+        "advanced": 0.7,
+        "progressing": 0.45,
         "early": 0.25,
         "stalled": 0.05
       },
@@ -109,51 +183,15 @@
         "progressing": 0,
         "early": 1,
         "stalled": 2
-      }
-    },
-    "high": {
-      "it_load_fraction": 0.8,
-      "utilization": 0.6,
-      "pue": 1.25,
-      "project_probability": 1.0,
-      "ramp_up": [
+      },
+      "ramp_up_new": [
         0.2,
         0.4,
         0.6,
         0.8,
         1.0
       ],
-      "status_probability": {
-        "Operating": 1.0,
-        "Commissioning": 1.0,
-        "Construction": 1.0
-      },
-      "status_timing_years": {
-        "Operating": "operating",
-        "Commissioning": 0,
-        "Construction": 1,
-        "Development": 2,
-        "Abandoned": null,
-        "Decommissioned": null
-      },
-      "maturity_probability": {
-        "advanced": 1.0,
-        "progressing": 0.85,
-        "early": 0.6,
-        "stalled": 0.2
-      },
-      "development_spread": [
-        0.4,
-        0.3,
-        0.2,
-        0.1
-      ],
-      "maturity_delay_years": {
-        "advanced": 0,
-        "progressing": 0,
-        "early": 0,
-        "stalled": 1
-      }
+      "ramp_up_new_from": "2022-07-01"
     }
   },
   "da_status_maturity": {
@@ -162,5 +200,42 @@
     "Not Submitted": "early",
     "Not Approved": "stalled",
     "Withdrawn": "stalled"
+  },
+  "segment_by_operator": {
+    "amazon web services": "hyperscale",
+    "aws": "hyperscale",
+    "microsoft": "hyperscale",
+    "google": "hyperscale",
+    "oracle": "hyperscale",
+    "airtrunk": "hyperscale",
+    "cdc": "hyperscale",
+    "stack infrastructure": "hyperscale",
+    "stack": "hyperscale",
+    "firmus": "hyperscale",
+    "goodman": "hyperscale",
+    "vantage": "hyperscale",
+    "nextdc": "colocation",
+    "equinix": "colocation",
+    "dci": "colocation",
+    "digital realty": "colocation",
+    "global switch": "colocation",
+    "macquarie": "colocation",
+    "digico": "colocation",
+    "iseek": "colocation",
+    "interactive": "colocation",
+    "colocity": "colocation",
+    "micron21": "colocation",
+    "edgeconnex": "colocation",
+    "iron mountain": "colocation",
+    "cloud carrier": "colocation",
+    "telstra": "enterprise",
+    "fujitsu": "enterprise",
+    "ibm": "enterprise",
+    "anz": "enterprise",
+    "aapt": "enterprise",
+    "citec": "enterprise",
+    "vocus": "enterprise",
+    "over the wire": "enterprise",
+    "5g networks": "enterprise"
   }
 }
