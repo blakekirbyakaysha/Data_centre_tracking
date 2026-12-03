@@ -24,33 +24,139 @@ Items are in priority order. If time is limited, do items 1, 2 and 4 first.
 
 ## Status and next steps (handover, 1 Dec 2026)
 
-**Done:** items 1, 3, 4 (except 171 Leakes Rd), 5, 6 and 2. Item 2 changed
-mature `utilization` to low 0.45 / medium 0.50 / high 0.60. Current results:
+**Done:** items 1, 3, 4, 5, 6 and 2. Item 2 changed
+mature `utilization` to low 0.45 / medium 0.50 / high 0.60. Results as at
+3 Dec 2026 (snapshot 20261202T223120917703Z; AWS Leakes Rd 120 / Kinloch Court 200 /
+Ferris Road 160 MW; medium maturity, high-scenario timing and Oxford-2026
+vintage ramps applied; metered FY25 3.9 TWh, medium 4.0):
 
 | TWh | FY26 | FY30 | FY36 |
 |---|---|---|---|
-| low | 4.2 | 10.5 | 33.4 |
-| medium | 4.9 | 15.0 | 66.7 |
-| high | 6.6 | 42.2 | 167.8 |
-| Oxford (Step Change) | 5.0 | 15.5 | 33.7 |
+| low | 4.3 | 13.1 | 41.6 |
+| medium | 4.9 | 17.8 | 59.9 |
+| high | 6.3 | 24.0 | 97.1 |
+| Oxford Step Change | 5.0 | 15.5 | 33.7 |
+| Oxford Slower Growth | n/a | 10.5 | 15.1 |
+| Oxford Accelerated Transition | n/a | 20.1 | 52.5 |
 
 **Next, in priority order:**
-1. **FY36 pipeline volume (medium 66.7 vs 33.7 TWh).** The largest remaining
-   gap. Calibrate `maturity_probability` against AEMO's connection-stage
-   attrition: 36% of 2025 ESOO projects cancelled, and over a third of
-   connection requests withdrawn in 12 months. Oxford's median completion
-   probability is 28%. Oxford's 2026 report (URL in item 2) lists the
-   committed/anticipated projects it uses; compare against our FY30 list.
-2. **Ramp by segment (not started; user deferred it on 1 Dec).** An NGER
-   cross-check (item 2) shows FY25 modelled demand still 1.3-1.4x NGER for
-   AirTrunk and CDC at 0.50, with the excess in recently built capacity.
-   Oxford's ramps are 5-15 years (hyperscale 15, colocation 9, enterprise 5 in
-   its AWS paper), while the model ramps linearly over 8 years (medium).
-   Sketch: a `segment` override column (hyperscale / colocation / enterprise,
-   defaulted from operator name) and an optional per-scenario
-   `ramp_up_by_segment`, falling back to `ramp_up`. Ask before implementing.
-3. **Open data items:** 171 Leakes Rd MW and basis (item 4); the EC5/EC6 and
-   HU4/HU5 splits (item 1); CDC Brooklyn mapping (item 7); remaining gaps in
+1. **FY36 pipeline volume: calibrated 3 Dec 2026 (medium 66.6 -> 50.9 TWh vs
+   Oxford Step Change 33.7, Accelerated Transition 52.5).** Medium
+   `maturity_probability` is now 0.50 / 0.30 / 0.15 / 0.03 (was 0.75 / 0.50 /
+   0.25 / 0.05) and `project_probability` 0.5; low is unchanged (same set).
+   Basis: Oxford's weighting (section "Probabilistic project weighting"): median
+   completion probability 28%, over a third of connection requests withdrawn in
+   12 months. Oxford uses AEMO's connection request database, *including
+   Proposed*, not a committed/anticipated list; it is unpublished. Findings:
+   - FY30 is insensitive to pipeline probability (13.8-14.4 TWh for any value).
+   - Our capacity-weighted Development probability fell 0.37 -> 0.22 (Oxford
+     median 28%, not strictly comparable). Applying 28% flat gives 55 TWh.
+   - **Step Change cannot be reached through probability.** With Development at
+     zero, FY36 is still 25.8 TWh (Operating 10.7 + Construction 14.8, about
+     4 GW at 0.95, mostly fully ramped). Oxford also allocates projects to
+     scenarios by pipeline stage, which we cannot read from the PDF text.
+   - Same floor limits low: probabilities of .20/.10/.05/0 only reach 25.4 TWh,
+     so low (32.7, ~Step Change) was left as is. Its spread from medium comes from
+     utilisation 0.45 vs 0.50 and a 10-year vs 8-year ramp.
+   - **High recalibrated (3 Dec 2026):** FY30 41.5 -> 20.3 (Oxford Accelerated
+     20.1), FY36 171.1 -> 89.2 (Oxford 52.5; kept as an upside case). Changes:
+     maturity 0.70 / 0.45 / 0.25 / 0.05 (was 1.0 / 0.85 / 0.6 / 0.2), ramp 6
+     years (Oxford Accelerated mean is about 5.7: Step Change 7.1 x 0.8; was 5),
+     Development timing 3 years (was 2), even 25% spread (was 40/30/20/10) and
+     early / stalled delays of 1 / 2 years (as medium). Probability cuts alone
+     left FY30 at 31 TWh: most of the excess was timing. With Development at
+     zero, high FY30 is still 19.4, so FY30 is now set by built and
+     under-construction capacity.
+   - **Construction weighting: no change.** Probability 0.95 -> 0.75 only removes
+     3.3 TWh at FY36 and 1.1 at FY30, and FY30 is already below Oxford
+     (14.2 vs 15.5). Moving Construction timing from 1 to 2 years cuts FY30 to
+     12.9. Oxford gives no construction-stage probability in text (the
+     distribution is a chart), so there is no evidence to cut it.
+   - **Ramp:** now Oxford's 2026 ramps (item 2): plain 9 / 7 / 6 years.
+2. **Ramp by segment: feature built, defaults revised 3 Dec 2026.** `segment`
+   override column (hyperscale / colocation / enterprise), defaulted from the
+   operator name via `segment_by_operator`, with per-scenario
+   `ramp_up_by_segment` (README, "Market segments and ramp-up"). Projects with no
+   segment keep `ramp_up`. **Defaults after review of Oxford's 2025 and 2026
+   reports:**
+   - Oxford 2025 (Fig. 29, from NSP data) ramp years, mean / median:
+     hyperscaler 14 / 15, co-locator 11 / 15, edge-telco-enterprise 10 / 10,
+     total 12 / 15 (min 5, max 20). Oxford 2026: total min 5, median 6, mean
+     7.1, max 15, no segment split. The 2026 ramps supersede 2025 (about 40%
+     shorter), and the 2025 hyperscaler-slowest ordering has no 2026 support.
+   - AI points the other way: the 2025 report says rapid AI uptake could
+     "compress ramp-up periods", and its Rapid AI sensitivity assumed a
+     5-year ramp for projects completed since 2022 and committed projects,
+     lifting FY30 from 12.0 to 16.2 TWh. Oxford's 2026 central FY30 (15.5)
+     sits near that, i.e. faster ramps are now built into the central case.
+   - My first calibration made hyperscale slowest (10 / 7 / 5 years) from the
+     2025 ordering and an NGER fit. **Withdrawn:** NGER is FY25 (pre-AI) and
+     four operators, and the 2026 evidence does not support the split.
+   - **The "AWS paper" figures (hyperscale 15, colocation 9, enterprise 5) that
+     earlier versions of this plan quoted have no source.** No such paper is in
+     the repo or `temp_docs`; 15 equals the 2025 hyperscaler *median*, the other
+     two match nothing in either report. Do not use them.
+   - **Applied:** plain `ramp_up` of 9 / 7 / 6 years (low / medium / high; 2026
+     mean 7.1 x 1.2 / 1.0 / 0.8), no segment difference in low and medium; high
+     gives hyperscale 5 years (AI). Result (TWh, FY26 / FY30 / FY36): low
+     4.5 / 11.3 / 36.4, medium 5.2 / 16.1 / 56.1, high 6.5 / 23.4 / 92.8.
+     FY30 is above Oxford in every scenario (10.5 / 15.5 / 20.1), as the Dec
+     2026 pipeline is more current than Oxford's.
+   - **Audit of AirTrunk and CDC phases (3 Dec 2026): the NGER overshoot is
+     not mainly a phase-data error.** FY25 modelled vs NGER is NEXTDC 1.29x,
+     AirTrunk 1.57x (143.9 vs 91.5 MW), CDC 1.47x (80.5 vs 54.8), Equinix 0.97x.
+     - *Mechanics fine:* AirTrunk's 143.9 MW reproduces by hand from the
+       phases (SYD1 72.3, MEL1 49.7, SYD2 21.9). Phase totals equal the recorded
+       MW for every AirTrunk and CDC project; no `phases_exceed_capacity`. No
+       double count: "AWS Syd2" is a separate AirTrunk-owned site 28 km from
+       SYD2 and adds 0 MW in FY25.
+     - *Dates match their sources.* The least certain inputs are MW splits
+       (SYD1 buildings 3-4, MEL1 phases 2-3, SYD2 shells A/B) and the Apr 2019
+       dates (AirTrunk timeline, DCD "completed in FY19"). Stress test (FY25
+       AirTrunk MW): dating SYD1 3-4 and MEL1 2-3 two years later than sourced
+       gives 109; shifting 20 MW of splits later gives 127; both 103. Even that
+       leaves it above 91.5. CDC's FY25 MW is mostly Renewmap-sourced mature
+       halls (Eastern Creek 1-4, Hume 1, Fyshwick, Hume 2); its phases (BE1,
+       BK2, EC5/6, MP1) open after FY25 and add nothing.
+     - *Basis, unresolved:* AirTrunk quotes IT MW and its SYD3 figures (400
+       facility / 330 IT) imply PUE about 1.2 against the model's 1.35, worth
+       about -16 MW on AirTrunk. CDC's "built MW" includes redundancy and losses
+       (Infratil), but Infratil switched to leasable ICT MW in Jun 2026, so
+       regional MW (NSW 220, ACT 120, VIC 130 at Sep 2026) are not like-for-like
+       with our built MW; the size of any CDC basis effect cannot be settled
+       from the documents in hand.
+     - *Main finding: ramp, by vintage.* Metered NEM consumption was 3.9 TWh in
+       FY25 and 5.0 in FY26 (Oxford 2026; AEMO metering, +28%). A uniform
+       7-year ramp gives 4.46 / 5.16 TWh (+14% / +3%); a uniform 10-year ramp
+       3.68 / 4.33 (-6% / -13%). No single ramp fits both, but a slower ramp for
+       older capacity and a faster one for newly commissioned capacity does
+       (scratch experiment, not in the model; medium; error vs FY25 3.9 / FY26
+       5.0 TWh, then FY30 / FY36 TWh, then AirTrunk and CDC vs NGER):
+
+       | older ramp / newer ramp, cut-off | FY25 | FY26 | FY30 | FY36 | AirT | CDC |
+       |---|---|---|---|---|---|---|
+       | uniform 7 (current) | +14% | +3% | 16.1 | 56.1 | 1.57 | 1.47 |
+       | 10 / 6, from Jul 2022 | +3% | -1% | 17.8 | 59.9 | 1.27 | 1.35 |
+       | 12 / 5, from Jul 2022 | 0% | -1% | 20.0 | 63.2 | 1.18 | 1.34 |
+       | 9 / 6, from Jul 2025 | 0% | -6% | 17.3 | 59.9 | 1.25 | 1.24 |
+
+       The Jul 2022 cut-off follows Oxford's own 2025 Rapid AI convention
+       (projects completed from 2022 ramp faster). It fits the two metered
+       points, but two parameters fit to two points is not validation, and FY26
+       is partly an estimate. FY30 rises to 17-20 TWh (Oxford 15.5).
+     - **Built 3 Dec 2026: ramp by vintage** (`ramp_up_new`, `ramp_up_new_from`;
+       README "Ramp by vintage"). Applied, ramp years older / newer from
+       1 Jul 2022: low 12 / 7, medium 10 / 6, high 8 / 5 (newer = Oxford 2026
+       mean 7.1 x 1.2 / 1.0 / 0.8; older fitted to FY25 and FY26 metered). No
+       segment ramps are set (the high hyperscale 5-year override was removed:
+       redundant, and it sped up old hyperscale capacity). Results, TWh, FY25 /
+       FY26 / FY30 / FY36: low 3.5 / 4.3 / 13.1 / 41.6, medium 4.0 / 4.9 / 17.8 /
+       59.9, high 5.1 / 6.3 / 24.0 / 97.1. Medium FY25 +3% and FY26 -1% against
+       metered; FY30 above Oxford in all three (10.5 / 15.5 / 20.1). NGER FY25
+       (medium): NEXTDC 1.17x, AirTrunk 1.27x, CDC 1.35x, Equinix 0.84x.
+3. **Open data items:** the EC5/EC6 and
+   HU4/HU5 splits (item 1); AirTrunk and CDC phases are audited (item 2, no
+   major data error found; remaining questions are MW basis and PUE); PAC1 Leakes Road (no MW); CDC Brooklyn mapping (item 7); remaining gaps in
    operating sites (item 8).
 4. **Housekeeping:**
    - `it_load_fraction` in `assumptions.json` is unused (only a test fixture
@@ -214,10 +320,10 @@ low 6.6 / 16.3 / 51.9 -> 4.2 / 10.5 / 33.4; medium 7.4 / 22.4 / 100.1 ->
 `assumptions.json` is not read by the model (only a test fixture).
 
 **Segments.** Oxford varies mature utilisation by type only 45-51%, so a
-segment split adds little. Ramp varies far more (Oxford/AWS paper: hyperscale
-15 yr, colocation 9, enterprise 5; AEMO 5-10 yr), and the NGER cross-check
-shows the excess is in young capacity. A segment-dependent ramp is the better
-next lever.
+segment split adds little. Ramp varies more: Oxford's 2025 report gives
+hyperscaler / co-locator / enterprise mean ramps of 14 / 11 / 10 years, but its
+2026 report shortens ramps overall (mean 7.1) with no segment split. See item 2
+under "Next" for what was applied.
 
 **Outcome:** a sourced mature-utilisation figure for each scenario, entered in
 `data/renewmap/scenarios/assumptions.json`.
@@ -326,8 +432,19 @@ of FY30 medium demand. Each is modelled as its full campus going live in late
   from built MW to leasable capacity from 30 Sep 2026, so later regional MW
   figures are not comparable with the earlier built figures. A planning
   amendment reportedly added a third Laverton building (unverified).
-- [ ] **171 Leakes Rd:** identify the developer and load basis (both blank in
-  Renewmap). *Partly:* Victorian DFP permit PA2403416 (applicant Aurecon,
+- [x] **171 Leakes Rd:** identify the developer and load basis (both blank in
+  Renewmap). *Done 3 Dec 2026:* Renewmap now lists the owner as Amazon Web
+  Services (the two earlier DTP permits by the same applicant, PA2403014 and
+  PA2403016, are AWS's 80 Kinloch Court, set to 200 MW facility load from
+  analyst-supplied secondary sources, and 54-80 Ferris Road, estimated at
+  160 MW, the midpoint of the other two, range 120-200, low confidence). No MW is published anywhere. The unsourced 488 MW is replaced by
+  **120 MW facility load** (2 buildings x 60 MW; confidence "Assumed (manual)"),
+  sized from site area: 11.93 ha developable, about 35% as building footprint
+  (~40,000 m2, mostly single storey) at 2.5-3.3 VA/m2 (the upper figure is
+  Francis St Brooklyn's 250 MVA over 75,000 m2) gives 100-130 MVA. Plausible
+  range 80-160 MW. The footprint is an assumption, not read from drawings
+  (the officer report has no floor area). Effect, medium: FY30 -0.6 and FY36
+  -1.6 TWh. *Earlier notes:* Victorian DFP permit PA2403416 (applicant Aurecon,
   lodged Dec 2024). One tracker attributes it to AWS, unverified. The 488 MW
   source and basis were not found. **PAC1 Leakes Road (7cc0ed1f) is a
   different site** (Pacific Partnerships, 114-146 Leakes Rd); possibly 80 MW
@@ -435,7 +552,7 @@ IT-equivalent fully ramped.
 
 **Sources:** AEMO and network-operator connection and large-load publications
 (Transgrid, AusNet, ElectraNet, AEMO Victoria), AEMO 2026 ESOO data-centre
-inputs, the Oxford report's committed/anticipated project list, state
+inputs, the Oxford report's methodology (the project list is not published), state
 major-project registers, and operator releases.
 
 **Record:** phases file (small dated first stage plus a planned remainder). The
