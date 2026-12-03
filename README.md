@@ -323,6 +323,30 @@ facility-equivalent totals using each scenario's PUE (unclassified capacity is
 counted as facility load). Use it to compare installed capacity with external
 benchmarks separately from consumption.
 
+## Review outputs
+
+Three scripts turn a forecast run into material for review (all write to the
+gitignored `outputs/`):
+
+```powershell
+python build_scenario_charts.py SNAPSHOT outputs/forecast_fy25_fy36 --output-dir outputs
+python build_driver_analysis.py SNAPSHOT
+python export_assumptions_workbook.py
+```
+
+- `build_scenario_charts.py`: demand by NEM region and scenario
+  (`scenario_demand_by_region.html`, `.png`, `.csv`). Each panel compares the model
+  (solid) with AEMO's ESOO 2026 data centre projections for that region (dashed, in
+  the colour of the paired scenario: Slower Growth with low, Step Change with
+  medium, Accelerated Transition with high), read from `--esoo` (default
+  `temp_docs/data.xlsx`). ESOO's NEM series equals Oxford Economics' 2026 forecast.
+- `build_driver_analysis.py`: demand by pipeline block, the largest projects and
+  one-at-a-time sensitivities on medium (`forecast_drivers.xlsx`,
+  `forecast_sensitivity.png`).
+- `export_assumptions_workbook.py`: a read-only workbook of every assumption
+  (`scenario_assumptions.xlsx`): the scenario JSON, rules fixed in code, capacity
+  phases and manual project overrides. Edit the source files, not the workbook.
+
 ## Local data layout
 
 ```text

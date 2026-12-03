@@ -559,7 +559,6 @@ class RenewmapForecastTests(unittest.TestCase):
         "units": {},
         "scenarios": {
             "medium": {
-                "it_load_fraction": 1.0,
                 "utilization": 1.0,
                 "pue": 1.0,
                 "project_probability": 1.0,

@@ -82,8 +82,11 @@ Slower Growth and Accelerated Transition. Low and high were changed in step
 with medium to keep the ordering; they were not part of the steer.
 
 Open from the audit: the NSW portal gives Davis Road 180 MW power consumption
-against the 132 MW IT override; one aggregator reports Firmus/CDC scrapped the
-wider Southgate programme (unverified); Marsden Park stage 2 (MP2 + MP5) is
+against the 132 MW IT override; Southgate Stirling North (SA, 1500 MW): the
+user confirms (3 Dec) the Firmus/CDC partnership is not going ahead but the
+site appears to remain in development, chance unclear; already modelled as
+Development, "early" (0.054), so unchanged. Southgate Launceston is not
+affected. Marsden Park stage 2 (MP2 + MP5) is
 kept under construction (plausible from Infratil's NSW figure, unconfirmed).
 
 **Next, in priority order:**
@@ -205,12 +208,10 @@ kept under construction (plausible from Infratil's NSW figure, unconfirmed).
    HU4/HU5 splits (item 1); AirTrunk and CDC phases are audited (item 2, no
    major data error found; remaining questions are MW basis and PUE); PAC1 Leakes Road (no MW); CDC Brooklyn mapping (item 7); remaining gaps in
    operating sites (item 8).
-4. **Housekeeping:**
-   - `it_load_fraction` in `assumptions.json` is unused (only a test fixture
-     reads it).
-   - The built-in fallback scenarios in `renewmap_forecast.py`
-     (`DEFAULT_ASSUMPTIONS`) are out of date: different ramps, and the old
-     utilisation values. The JSON overrides them.
+4. **Housekeeping: done 3 Dec 2026.** `it_load_fraction` removed from
+   `assumptions.json` (it was never read). `DEFAULT_ASSUMPTIONS` in
+   `renewmap_forecast.py` is now documented as a test fixture only, and a
+   missing assumptions file raises an error instead of being recreated from it.
 
 **Working notes:**
 - Rerun with `python renewmap_forecast.py data/renewmap/snapshots/20261125T051346119885Z.json --start-year 2026 --end-year 2036`,
@@ -407,6 +408,9 @@ Media, and the SSD/DA documents for each building.
 
 ### 4. First-stage size and timing of large construction projects
 
+*Figures in this section's tables are from the 1 Dec 2026 run and are superseded;
+see the FY36 calibration (3 Dec 2026, revised) and the Construction audit above.*
+
 **Why:** the biggest lever for FY30. These ten projects contribute about 1.25 GW
 of FY30 medium demand. Each is modelled as its full campus going live in late
 2027 (status assumption or DA-inferred).
@@ -520,6 +524,9 @@ Permit / Development Facilitation Program), operator and investor releases
 where known).
 
 ### 5. Gigawatt-scale development proposals
+
+*Figures in this section are from the 1 Dec 2026 run (probabilities and timing have
+since changed); see the FY36 calibration (3 Dec 2026, revised).*
 
 **Why:** 79 development projects (33.9 GW) produce 1.5 GW of FY30 medium
 demand at 0.75 probability. The largest have no DA submitted.

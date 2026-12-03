@@ -36,6 +36,10 @@ ASSUMPTIONS_FILE = ROOT / "data" / "renewmap" / "scenarios" / "assumptions.json"
 FORECAST_DIR = ROOT / "data" / "renewmap" / "scenarios"
 HOURS_PER_YEAR = 8760.0
 
+# Minimal built-in scenarios used as a fixture by the tests and by the manual
+# override review check (which only asks whether a status has a timing rule).
+# They are NOT the model's assumptions and are deliberately not kept in step
+# with them: the live values are in data/renewmap/scenarios/assumptions.json.
 DEFAULT_ASSUMPTIONS = {
     "version": 1,
     "units": {
@@ -97,15 +101,17 @@ DEFAULT_ASSUMPTIONS = {
 
 
 def ensure_assumptions_file(path: Path = ASSUMPTIONS_FILE) -> Path:
+    """Return the assumptions path, failing loudly if it is missing.
+
+    A missing file used to be recreated from DEFAULT_ASSUMPTIONS, which would
+    silently run the forecast on out-of-date fixture values.
+    """
     path = Path(path)
     if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(
-            json.dumps(DEFAULT_ASSUMPTIONS, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+        raise FileNotFoundError(
+            f"Assumptions file not found: {path}. Restore it from git "
+            "(data/renewmap/scenarios/assumptions.json) or pass --assumptions."
         )
-        tmp.replace(path)
     return path
 
 

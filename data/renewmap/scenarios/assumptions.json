@@ -20,7 +20,6 @@
   "notes": "Renewmap capacity is treated as facility/grid capacity unless an explicit IT-load field is present. Renewmap has no commissioning date for data centres, so timing comes from status_timing_years. These are planning assumptions, not observed Renewmap facts.",
   "scenarios": {
     "low": {
-      "it_load_fraction": 0.4,
       "utilization": 0.45,
       "pue": 1.5,
       "project_probability": 0.5,
@@ -78,7 +77,6 @@
       "ramp_up_new_from": "2022-07-01"
     },
     "medium": {
-      "it_load_fraction": 0.6,
       "utilization": 0.5,
       "pue": 1.35,
       "project_probability": 0.5,
@@ -133,7 +131,6 @@
       "ramp_up_new_from": "2022-07-01"
     },
     "high": {
-      "it_load_fraction": 0.8,
       "utilization": 0.6,
       "pue": 1.25,
       "project_probability": 0.7,

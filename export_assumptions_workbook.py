@@ -1,7 +1,10 @@
-"""Export the scenario assumptions JSON to an Excel workbook for review.
+"""Export every model assumption to an Excel workbook for review.
 
-The workbook is a read-only view: change the numbers in
-``data/renewmap/scenarios/assumptions.json`` and run this again. Values are
+Covers the scenario assumptions JSON, the rules fixed in code, the capacity
+phases file and the manual project overrides. The workbook is a read-only
+view: change the numbers in ``data/renewmap/scenarios/assumptions.json``,
+``data/capacity_phases.csv`` or ``data/manual_overrides.csv`` and run this
+again. Values are
 copied straight from the JSON; a few cells (years to full ramp, spread totals)
 are formulas so they stay consistent with the numbers beside them.
 
@@ -11,6 +14,7 @@ are formulas so they stay consistent with the numbers beside them.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import subprocess
 from datetime import date, datetime
@@ -21,6 +25,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 ASSUMPTIONS = Path("data/renewmap/scenarios/assumptions.json")
+PHASES = Path("data/capacity_phases.csv")
+OVERRIDES = Path("data/manual_overrides.csv")
 SCENARIOS = ("low", "medium", "high")
 LABELS = {"low": "Low", "medium": "Medium", "high": "High"}
 MATURITY = ("advanced", "progressing", "early", "stalled")
@@ -53,13 +59,12 @@ INT_YEARS = YEARS
 BASIS = {
     "utilization": "Calibrated with the ramps so medium matches metered NEM consumption in FY25 (3.9 TWh) and FY26 (5.0 TWh). RESEARCH_PLAN item 2.",
     "pue": "Planning assumption. AirTrunk's own figures imply about 1.2 against the 1.35 used for medium (HANDOFF item 3).",
-    "it_load_fraction": "Not read by the forecast. Left in the JSON; safe to ignore (HANDOFF housekeeping).",
     "ramp_old_years": "Older capacity (commissioned before the cut-off, and undated Operating projects). Fitted to metered FY25 and FY26 together: two parameters, two points, so not validated.",
-    "ramp_new_years": "Oxford Economics 2026 mean ramp of 7.1 years x 1.2 / 1.0 / 0.8 (slower / central / faster).",
+    "ramp_new_years": "Oxford Economics 2026 median ramp of 6 years x 1.2 / 1.0 / 0.8 (slower / central / faster). Oxford's mean is 7.1; 7 years for medium would lower FY30 by about 1.7 TWh.",
     "ramp_new_from": "Follows Oxford's 2025 Rapid AI convention: capacity from 1 Jul 2022 ramps faster.",
     "status_probability": "Planning assumption: the share of capacity at this status that is built.",
     "project_probability": "Used only for a project whose status is not listed above and that has no maturity rating.",
-    "status_timing": "Years after the snapshot date that capacity at this status is assumed to start. Development is then moved by the maturity delay and spread over several years (see Development sheet).",
+    "status_timing": "Years after the snapshot date that capacity at this status is assumed to start. Development is then moved by the maturity delay (see Development sheet). DA-approved Development first draws load 3 years out in medium.",
     "da_defaults": "Not set in the JSON; the forecast uses these defaults. Used only where a project has a DA date, to work out the earliest feasible commissioning.",
 }
 
@@ -150,6 +155,8 @@ def build_overview(wb, assumptions, source: Path):
         ("Ramp-up", "The year-by-year share of mature load reached after a project starts, for older and newer capacity."),
         ("Development", "How undated Development projects are weighted and timed: maturity probability, delay and the spread across years."),
         ("Operator segments", "Operator name to market segment. No scenario uses segment ramps yet, so this has no effect on the numbers."),
+        ("Capacity phases", "Every build phase in data/capacity_phases.csv, including the 3 Dec 2026 Construction audit, with how each is weighted and timed."),
+        ("Project overrides", "Every project with a manual override (capacity, basis, dates, maturity, segment, network), with notes and evidence."),
         ("Glossary", "Each JSON parameter in plain words."),
     ]
     for offset, (name, text) in enumerate(guide, start=row + 1):
@@ -220,8 +227,10 @@ def build_development(wb, assumptions):
     ws["A1"].value = "Development-stage projects: probability, delay and spread"
     ws["A1"].font = TITLE
     ws["A2"].value = ("A Development project is built with the probability for its maturity rating. Its start is the "
-                      "Development timing (Scenarios sheet) plus the delay for its rating, then its capacity is spread "
-                      "across the years below. Maturity comes from the manual override, else from the DA status.")
+                      "Development timing (Scenarios sheet) plus the delay for its rating. The spread is off ([1.0]: all "
+                      "capacity starts in one year, as in Oxford's method); the ramp is the only build-out mechanism. "
+                      "Maturity comes from the manual override, else from the DA status. Planned phases of "
+                      "Construction campuses (Capacity phases sheet) use the same probabilities and, if undated, timing.")
     ws["A2"].font = MUTED
     widths(ws, [26, 14, 14, 14, 14, 14, 14, 14])
 
@@ -249,7 +258,7 @@ def build_development(wb, assumptions):
     row += 1
 
     row += 1
-    section(ws, row, "Extra delay before the spread (years)", 4)
+    section(ws, row, "Extra delay after the Development timing (years)", 4)
     header(ws, row + 1, ["Maturity", *(LABELS[n] for n in SCENARIOS)])
     row += 2
     for rating in MATURITY:
@@ -260,7 +269,7 @@ def build_development(wb, assumptions):
 
     row += 1
     longest = max(len(s["development_spread"]) for s in scenarios.values())
-    section(ws, row, "Spread: share of the project's capacity landing in each year after its start", 3 + longest)
+    section(ws, row, "Spread (off; kept for reference): share of capacity landing in each year after its start", 3 + longest)
     header(ws, row + 1, ["Scenario", "Total (check)", *[f"Year {i}" for i in range(longest)]])
     row += 2
     for name in SCENARIOS:
@@ -305,8 +314,6 @@ def build_scenarios(wb, assumptions, ramp_refs):
     line("Utilisation", "utilization", [scenarios[n]["utilization"] for n in SCENARIOS], PCT,
          units.get("utilization", ""), BASIS["utilization"])
     line("PUE", "pue", [scenarios[n]["pue"] for n in SCENARIOS], RATIO, units.get("pue", ""), BASIS["pue"])
-    line("IT load fraction (not used)", "it_load_fraction", [scenarios[n].get("it_load_fraction") for n in SCENARIOS],
-         PCT, "Not read by the forecast.", BASIS["it_load_fraction"], fonts=[MUTED] * 3, fill=FLAG_FILL)
 
     section(ws, row, "Ramp-up (how fast new load builds to mature load)", last_col)
     row += 1
@@ -320,6 +327,10 @@ def build_scenarios(wb, assumptions, ramp_refs):
     line("Newer capacity starts from", "ramp_up_new_from",
          [as_date(scenarios[n].get("ramp_up_new_from", "")) for n in SCENARIOS], "d mmm yyyy",
          units.get("ramp_up_new_from", ""), BASIS["ramp_new_from"])
+    line("Ramp by segment", "ramp_up_by_segment",
+         [", ".join(sorted(scenarios[n].get("ramp_up_by_segment") or {})) or "not set" for n in SCENARIOS], None,
+         units.get("ramp_up_by_segment", ""), "Built but dormant: no scenario sets it, so segments do not change demand.",
+         fonts=[MUTED] * 3, fill=FLAG_FILL)
 
     section(ws, row, "Probability the capacity is built, by status", last_col)
     row += 1
@@ -330,7 +341,7 @@ def build_scenarios(wb, assumptions, ramp_refs):
     line("Any other status", "project_probability", [scenarios[n]["project_probability"] for n in SCENARIOS], PCT,
          "Fallback probability.", BASIS["project_probability"])
     line("Development", "maturity_probability", ["Development sheet"] * 3, None,
-         "Weighted by maturity rating instead of a single number.", "Calibrated 3 Dec 2026 so medium FY36 sits just above Oxford Step Change (33.7 TWh).",
+         "Weighted by maturity rating instead of a single number. Planned phases of Construction campuses use these too.", "Recalibrated 3 Dec 2026 (x0.6, after the Construction audit) so medium FY36 sits just above Oxford Step Change (33.7 TWh). Justified by MW-weighted pipeline realisation, not Oxford's 28% count median.",
          fonts=[MUTED] * 3)
 
     section(ws, row, "Timing (years after the snapshot date)", last_col)
@@ -340,11 +351,13 @@ def build_scenarios(wb, assumptions, ramp_refs):
         out = []
         for n in SCENARIOS:
             value = scenarios[n]["status_timing_years"][status]
-            out.append("already running" if value == "operating" else value)
+            out.append("already running" if value == "operating" else "excluded" if value is None else value)
         return out
 
     for status, basis in (("Operating", ""), ("Commissioning", ""), ("Construction", ""),
-                          ("Development", BASIS["status_timing"])):
+                          ("Development", BASIS["status_timing"]),
+                          ("Abandoned", "Excluded from the forecast."),
+                          ("Decommissioned", "Excluded from the forecast.")):
         values = timing(status)
         cell_fmt = INT_YEARS
         line(status, f"status_timing_years.{status}", values, cell_fmt, "", basis)
@@ -353,6 +366,26 @@ def build_scenarios(wb, assumptions, ramp_refs):
          fonts=[MUTED] * 3, fill=FLAG_FILL)
     line("Build time (default)", "build_years", [2] * 3, YEARS,
          "Years from DA approval to commissioning.", "", fonts=[MUTED] * 3, fill=FLAG_FILL)
+
+    section(ws, row, "Rules fixed in code (not in the JSON)", last_col)
+    row += 1
+    fixed = [
+        ("Hours per year", "HOURS_PER_YEAR", 8760, "0", "Average MW x 8,760 = MWh per financial year.", ""),
+        ("IT-load capacity", "capacity basis", "x PUE", None,
+         "Capacity recorded as IT load is multiplied by PUE to give facility load; facility-load capacity is used as is.",
+         "Basis per project comes from capacity_basis in the overrides (see Project overrides), else Renewmap fields."),
+        ("Unknown capacity basis", "capacity basis", "facility", None,
+         "Capacity with no recorded basis is treated as facility load and flagged for review.", ""),
+        ("Average demand", "formula", "MW x util x ramp x prob", None,
+         "Facility MW x utilisation x ramp share x probability = average MW in a year.", ""),
+        ("Phases", "capacity_phases.csv", "per phase", None,
+         "Each phase ramps from its own date. Built = Operating; under construction = Construction probability and timing; planned = Development maturity probability and, if undated, Development timing. MW not covered by phases becomes a planned remainder.",
+         "See the Capacity phases sheet."),
+        ("Project status", "manual_overrides.csv", "not overridable", None,
+         "project_status in the overrides file is context only. To treat a Construction project as Development, add an undated planned phase for its capacity.", ""),
+    ]
+    for label, key, value, fmt, meaning, basis in fixed:
+        line(label, key, [value] * 3, fmt, meaning, basis, fonts=[MUTED] * 3, fill=FLAG_FILL)
 
     widths(ws, [32, 30, 18, 18, 18, 52, 60])
     ws.freeze_panes = "C5"
@@ -382,6 +415,79 @@ def build_segments(wb, assumptions):
     ws.auto_filter.ref = f"A5:C{5 + len(assumptions['segment_by_operator'])}"
 
 
+def read_csv(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def table_sheet(wb, name, title, note, columns, rows, col_widths, wrap_cols=()):
+    """A plain filterable table: columns is [(header, key, font, number format)]."""
+    ws = wb.create_sheet(name)
+    ws["A1"].value = title
+    ws["A1"].font = TITLE
+    ws["A2"].value = note
+    ws["A2"].font = MUTED
+    ws["A2"].alignment = WRAP
+    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=min(len(columns), 8))
+    ws.row_dimensions[2].height = 45
+    header(ws, 4, [c[0] for c in columns])
+    for r, record in enumerate(rows, start=5):
+        for c, (_, key, font, fmt) in enumerate(columns, start=1):
+            value = record.get(key, "")
+            if fmt and value not in ("", None):
+                try:
+                    value = float(value)
+                except ValueError:
+                    pass
+            put(ws, f"{get_column_letter(c)}{r}", value, font, fmt, align=WRAP if key in wrap_cols else None)
+    widths(ws, col_widths)
+    ws.freeze_panes = "B5"
+    ws.auto_filter.ref = f"A4:{get_column_letter(len(columns))}{4 + len(rows)}"
+    return ws
+
+
+PHASE_WEIGHTING = {"built": "Operating (1.0)", "under construction": "Construction probability",
+                   "planned": "Development maturity probability"}
+
+
+def build_phases(wb, path: Path):
+    rows = read_csv(path)
+    for row in rows:
+        status = (row.get("status") or "").casefold()
+        row["weighted_as"] = PHASE_WEIGHTING.get(status, "")
+        row["timing"] = row.get("first_operation_date") or (
+            "Development timing" if status == "planned" else "Construction timing")
+    columns = [
+        ("Project", "project_name", BODY, None), ("Phase", "phase", INPUT, None),
+        ("MW", "capacity_mw", INPUT, "0.0"), ("First operation", "first_operation_date", INPUT, None),
+        ("Status", "status", INPUT, None), ("Weighted as", "weighted_as", FORMULA, None),
+        ("Timed from", "timing", FORMULA, None), ("Confidence", "confidence", INPUT, None),
+        ("Source", "source", BODY, None), ("Notes", "notes", BODY, None), ("Project ID", "project_id", MUTED, None),
+    ]
+    table_sheet(wb, "Capacity phases", f"Capacity phases ({path}; last commit {git_info(path)})",
+                "One row per build phase; phase MW are in the project's load basis (IT or facility). Rows from the "
+                "3 Dec 2026 Construction audit say so in Notes. 'Weighted as' and 'Timed from' restate the rule in "
+                "code; they are not inputs.",
+                columns, rows, [34, 30, 9, 14, 18, 30, 20, 11, 40, 90, 38], wrap_cols=("notes", "source"))
+
+
+def build_overrides(wb, path: Path):
+    from manual_overrides import OVERRIDE_FIELDS
+
+    rows = [r for r in read_csv(path) if any((r.get(k) or "").strip() for k in OVERRIDE_FIELDS)]
+    keys = [k for k in OVERRIDE_FIELDS if any((r.get(k) or "").strip() for r in rows)]
+    columns = [("Project", "project_name", BODY, None), ("Renewmap status", "project_status", MUTED, None),
+               ("DA status", "da_status", MUTED, None)]
+    columns += [(k, k, INPUT, "0.0" if k == "capacity_mw" else None) for k in keys]
+    columns += [("Notes", "notes", BODY, None), ("Basis confidence", "basis_confidence", BODY, None),
+                ("Basis evidence", "basis_evidence", BODY, None), ("Project ID", "project_id", MUTED, None)]
+    table_sheet(wb, "Project overrides", f"Manual project overrides ({path}; last commit {git_info(path)})",
+                f"{len(rows)} projects with at least one applied override value (blue columns). Renewmap status and "
+                "DA status are context only and are not applied. Basis confidence and evidence are recorded, never applied.",
+                columns, rows, [34, 14, 13] + [14] * len(keys) + [70, 14, 70, 38],
+                wrap_cols=("notes", "basis_evidence"))
+
+
 def build_glossary(wb, assumptions):
     ws = wb.create_sheet("Glossary")
     ws["A1"].value = "Glossary of JSON parameters"
@@ -406,6 +512,8 @@ def main() -> None:
     build_development(wb, assumptions)
     build_scenarios(wb, assumptions, refs)
     build_segments(wb, assumptions)
+    build_phases(wb, PHASES)
+    build_overrides(wb, OVERRIDES)
     build_glossary(wb, assumptions)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     wb.save(args.output)
