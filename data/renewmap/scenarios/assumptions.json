@@ -10,7 +10,7 @@
     "status_timing_years": "years after the as-of date (snapshot date by default); 'operating' = already running and fully ramped; null = excluded",
     "year": "Australian financial year ending 30 June (FY2026 = 1 July 2025 to 30 June 2026)",
     "maturity_probability": "fraction; probability for Development-status capacity by maturity rating (manual 'maturity' override, else da_status_maturity)",
-    "development_spread": "weights; share of undated Development capacity landing 0, 1, 2... years after the (maturity-delayed) Development timing date",
+    "development_spread": "weights; share of undated Development capacity landing 0, 1, 2... years after the (maturity-delayed) Development timing date. [1.0] puts it all in the first year (no spread), which matches Oxford Economics, whose projects have a single start date and a ramp",
     "maturity_delay_years": "years added to Development timing by maturity rating, before the spread",
     "segment_by_operator": "operator name -> market segment (hyperscale, colocation or enterprise); whole-word, case-insensitive match on owner, developer, then project name, first match wins; a 'segment' override in manual_overrides.csv takes precedence. Unmatched projects use ramp_up",
     "ramp_up_by_segment": "optional per scenario; segment -> ramp_up list used instead of ramp_up for projects in that segment. Each entry is one financial year, as for ramp_up",
@@ -47,23 +47,18 @@
         "Operating": "operating",
         "Commissioning": 0,
         "Construction": 2,
-        "Development": 5,
+        "Development": 4,
         "Abandoned": null,
         "Decommissioned": null
       },
       "maturity_probability": {
-        "advanced": 0.25,
-        "progressing": 0.12,
-        "early": 0.05,
-        "stalled": 0
+        "advanced": 0.15,
+        "progressing": 0.072,
+        "early": 0.03,
+        "stalled": 0.0
       },
       "development_spread": [
-        0.1667,
-        0.1667,
-        0.1667,
-        0.1667,
-        0.1667,
-        0.1665
+        1.0
       ],
       "maturity_delay_years": {
         "advanced": 0,
@@ -108,23 +103,18 @@
         "Operating": "operating",
         "Commissioning": 0,
         "Construction": 1,
-        "Development": 4,
+        "Development": 3,
         "Abandoned": null,
         "Decommissioned": null
       },
       "maturity_probability": {
-        "advanced": 0.3,
-        "progressing": 0.18,
-        "early": 0.09,
-        "stalled": 0.02
+        "advanced": 0.18,
+        "progressing": 0.108,
+        "early": 0.054,
+        "stalled": 0.012
       },
       "development_spread": [
-        0.1667,
-        0.1667,
-        0.1667,
-        0.1667,
-        0.1667,
-        0.1665
+        1.0
       ],
       "maturity_delay_years": {
         "advanced": 0,
@@ -166,23 +156,18 @@
         "Operating": "operating",
         "Commissioning": 0,
         "Construction": 1,
-        "Development": 4,
+        "Development": 3,
         "Abandoned": null,
         "Decommissioned": null
       },
       "maturity_probability": {
-        "advanced": 0.5,
-        "progressing": 0.3,
-        "early": 0.15,
-        "stalled": 0.03
+        "advanced": 0.3,
+        "progressing": 0.18,
+        "early": 0.09,
+        "stalled": 0.018
       },
       "development_spread": [
-        0.1667,
-        0.1667,
-        0.1667,
-        0.1667,
-        0.1667,
-        0.1665
+        1.0
       ],
       "maturity_delay_years": {
         "advanced": 0,

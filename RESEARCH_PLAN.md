@@ -14,49 +14,77 @@ update* (AEMO 2026 FAU), Step Change, NEM.
 | FY26 rated (facility) capacity | 2.2 GW | 2.17 GW facility-equivalent |
 | FY26 average demand | ~0.58 GW | 0.56 GW (0.84 before item 2) |
 | FY26 consumption | 5.0 TWh | 4.9 TWh (7.4 before item 2) |
-| FY30 consumption | 15.5 TWh | 15.0 TWh (22.4 before item 2; 37.9 before items 4-6, maturity weighting and timing spread) |
-| FY36 consumption | 33.7 TWh | 36.9 TWh (59.9 before the 3 Dec FY36 calibration; 100.1 before item 2; 202.8 before items 4-6) |
+| FY30 consumption | 15.5 TWh | 15.1 TWh (17.3 before the 3 Dec Construction audit; 22.4 before item 2; 37.9 before items 4-6, maturity weighting and timing spread) |
+| FY36 consumption | 33.7 TWh | 35.9 TWh (46.4 before the 3 Dec Construction audit and pipeline recalibration; 59.9 before the first FY36 calibration; 100.1 before item 2; 202.8 before items 4-6) |
 
 Installed capacity matches, and since item 2 (mature utilisation 0.75 -> 0.50,
 medium) so do FY26 and FY30. The FY36 gap comes from the pipeline (items 4 to 6).
 
 Items are in priority order. If time is limited, do items 1, 2 and 4 first.
 
-## Status and next steps (handover, 1 Dec 2026)
+## Status and next steps (handover, 3 Dec 2026)
 
 **Done:** items 1, 3, 4, 5, 6 and 2. Item 2 changed
 mature `utilization` to low 0.45 / medium 0.50 / high 0.60. Results as at
-3 Dec 2026 (snapshot 20261202T223120917703Z; AWS Leakes Rd 120 / Kinloch Court 200 /
-Ferris Road 160 MW; medium maturity, high-scenario timing and Oxford-2026
-vintage ramps applied; metered FY25 3.9 TWh, medium 4.0):
+3 Dec 2026, after the Construction audit and pipeline recalibration (snapshot
+20261202T223120917703Z; metered FY25 3.9 TWh, medium 4.0):
 
 | TWh | FY26 | FY30 | FY36 |
 |---|---|---|---|
-| low | 4.3 | 13.1 | 28.9 |
-| medium | 4.9 | 17.3 | 36.9 |
-| high | 6.3 | 22.9 | 54.4 |
+| low | 4.3 | 12.0 | 27.0 |
+| medium | 4.9 | 15.1 | 35.9 |
+| high | 6.3 | 20.1 | 55.2 |
 | Oxford Step Change | 5.0 | 15.5 | 33.7 |
 | Oxford Slower Growth | n/a | 10.5 | 15.1 |
 | Oxford Accelerated Transition | n/a | 20.1 | 52.5 |
 
-**FY36 calibration (3 Dec 2026).** Steer: medium FY36 should sit near, but above,
-Oxford's Step Change (33.7). With every Development probability at zero, medium
-FY36 is 27.5 TWh (built and under-construction capacity only), so the pipeline
-had to contribute about 9 TWh, not 32. Changing probabilities alone needed
-advanced 0.15, half Oxford's 28% median completion. Instead the probabilities
-were lowered moderately and Development was made slower and more spread out
-(medium: advanced / progressing / early / stalled 0.30 / 0.18 / 0.09 / 0.02, was
-0.50 / 0.30 / 0.15 / 0.03; Development timing 4 years, was 3; spread equal over
-6 years, was 4; maturity delay 0 / 1 / 2 / 3 years, was 0 / 0 / 1 / 2). The same
-timing was applied to low (Development timing 5) and high (4) so the ordering
-holds, with probabilities low 0.25 / 0.12 / 0.05 / 0 and high 0.50 / 0.30 /
-0.15 / 0.03 (was 0.70 / 0.45 / 0.25 / 0.05). Result, TWh FY25 / FY26 / FY30 /
-FY36: low 3.5 / 4.3 / 13.1 / 28.9, medium 4.0 / 4.9 / 17.3 / 36.9 (9.5% above Step
-Change), high 5.1 / 6.3 / 22.9 / 54.4 (3.6% above Accelerated Transition). FY25
-and FY26 are unchanged; FY30 stays above Oxford in all three (10.5 / 15.5 / 20.1).
-Low and high were not part of the steer: low cannot go below its no-pipeline
-floor of 25.4 TWh, so it sits well above Slower Growth (15.1). The low and high
-settings are judgement calls to revisit.
+**FY36 calibration (3 Dec 2026, revised).** Steer: medium FY36 near, but above,
+Oxford's Step Change (33.7). The first attempt (36.9 TWh) used a 6-year
+`development_spread`, which is not in Oxford's method and was removed. A second
+idea, delaying Development first load to 5-6 years after DA approval, was
+rejected as not credible. What was done instead:
+
+- **Construction audit.** Eight large Construction campuses had no stage data,
+  so their whole capacity counted as under construction at 0.95. Desktop
+  research (3 Dec) found none fully under construction. New rows in
+  `data/capacity_phases.csv`: AirTrunk MEL2 118 under construction + 236
+  planned; STACK MEL02 126 + 126; AWS Ferris Road 80 + 80; Lanceley Place 90
+  under construction (first hall Q2 2028); Southgate Launceston 42 + 42 + 20
+  planned; AWS Kinloch Court (200), AWS 171 Leakes Rd (120) and Davis Road (55
+  in 2029 + 77 in 2031) all planned (no evidence of works). NEXTDC S4 stages 2-4
+  and M3 Stages 6-7 moved from under construction to planned. Stage MW splits
+  for MEL2, MEL02 and Ferris Road are by building count (estimates). Planned
+  stages take the project's Development maturity probability, as Laverton Two,
+  SYD3 stage 3 and Marsden Park stage 3 already did.
+- **Development timing** brought one year earlier in every scenario (medium:
+  DA-approved first load 3 years after the snapshot, then 0 / 1 / 2 / 3 years'
+  maturity delay; low 4, high 3). Three years matches what the audit found: the
+  campuses under way take about 2-3 years from construction start to first hall.
+- **Development probabilities x0.6** in every scenario (medium 0.18 / 0.108 /
+  0.054 / 0.012; low 0.15 / 0.072 / 0.03 / 0; high 0.30 / 0.18 / 0.09 / 0.018).
+  Justification: Oxford's 28% is a median by project count. Its Step Change
+  totals imply only about 5.8 GW of new rated capacity at full load by FY36
+  (rough arithmetic: 33.7 TWh = 3.85 GW average, less about 1.05 GW from the
+  existing fleet, at about 48% mature load), against 4.4 GW Renewmap had as
+  under construction before the audit. Weighted by MW, Oxford's pipeline
+  realisation by FY36 is low; our capacity-weighted Development probability is
+  now about 8%.
+- **Ramp unchanged** (older / newer 10 / 6 in medium), relabelled as Oxford's
+  **median** (6 years), not the mean (7.1). The mean would lower medium FY30 to
+  about 13.8.
+
+Result, TWh, FY25 / FY26 / FY30 / FY36: low 3.5 / 4.3 / 12.0 / 27.0, medium
+4.0 / 4.9 / 15.1 / 35.9 (6.6% above Step Change), high 5.1 / 6.3 / 20.1 / 55.2
+(5% above Accelerated Transition). **Medium FY30 is now 2% below Oxford
+(15.13 vs 15.5)**, a deliberate choice: the audit shows the construction
+pipeline is slower than previously modelled. Low and high FY30 stay above
+Slower Growth and Accelerated Transition. Low and high were changed in step
+with medium to keep the ordering; they were not part of the steer.
+
+Open from the audit: the NSW portal gives Davis Road 180 MW power consumption
+against the 132 MW IT override; one aggregator reports Firmus/CDC scrapped the
+wider Southgate programme (unverified); Marsden Park stage 2 (MP2 + MP5) is
+kept under construction (plausible from Infratil's NSW figure, unconfirmed).
 
 **Next, in priority order:**
 1. **FY36 pipeline volume: calibrated 3 Dec 2026 (medium 66.6 -> 50.9 TWh vs
@@ -166,7 +194,7 @@ settings are judgement calls to revisit.
      - **Built 3 Dec 2026: ramp by vintage** (`ramp_up_new`, `ramp_up_new_from`;
        README "Ramp by vintage"). Applied, ramp years older / newer from
        1 Jul 2022: low 12 / 7, medium 10 / 6, high 8 / 5 (newer = Oxford 2026
-       mean 7.1 x 1.2 / 1.0 / 0.8; older fitted to FY25 and FY26 metered). No
+       median 6 x 1.2 / 1.0 / 0.8, not the mean 7.1; older fitted to FY25 and FY26 metered). No
        segment ramps are set (the high hyperscale 5-year override was removed:
        redundant, and it sped up old hyperscale capacity). Results, TWh, FY25 /
        FY26 / FY30 / FY36: low 3.5 / 4.3 / 13.1 / 41.6, medium 4.0 / 4.9 / 17.8 /

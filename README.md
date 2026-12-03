@@ -277,8 +277,9 @@ or `D/MM/YYYY`; both must be given together):
 
 Current settings, ramp years (older / newer), cut-off 1 Jul 2022: low 12 / 7,
 medium 10 / 6, high 8 / 5. The newer figures are Oxford Economics' 2026 Step
-Change ramps (mean 7.1, median 6 years; Slower Growth 20% slower, Accelerated
-Transition 20% faster). The older figures were fitted so that medium matches
+Change **median** ramp of 6 years x 1.2 / 1.0 / 0.8 (Slower Growth 20% slower,
+Accelerated Transition 20% faster). Oxford's mean is 7.1 years; using it (7 years
+for medium) lowers medium FY30 by about 1.7 TWh. The older figures were fitted so that medium matches
 metered NEM consumption in FY25 (3.9 TWh) and FY26 (5.0 TWh) together. The
 cut-off follows Oxford's 2025 Rapid AI sensitivity, which ramped projects
 completed from 2022 faster. No segment ramps are set. Oxford's 2026 report has no
