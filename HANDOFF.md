@@ -7,9 +7,9 @@ procedure for testing and applying a change, and section 7 lists the constraints
 change has to be checked against. `RESEARCH_PLAN.md` holds the evidence behind each
 number; `README.md` explains the tools.
 
-## 0. Later session, 3 Dec 2026: monthly engine and scenario restructure (UNCOMMITTED)
+## 0. Later session, 3 Dec 2026: monthly engine and scenario restructure (commit 84d5391, branch monthly-engine-and-scenario-restructure)
 
-Not committed (user has not asked). Changed: `renewmap_forecast.py`,
+Committed on branch `monthly-engine-and-scenario-restructure` (not merged to main). Changed: `renewmap_forecast.py`,
 `manual_overrides.py`, `test_sources.py` (80 tests pass), `build_driver_analysis.py`,
 `export_assumptions_workbook.py`, `assumptions.json`, `capacity_phases.csv` (new
 `maturity` column), `manual_overrides.csv` (Marsden Park), README, RESEARCH_PLAN, this
