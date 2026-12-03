@@ -775,6 +775,141 @@ class MaturityProbabilityTests(unittest.TestCase):
             load_overrides(path)
 
 
+class SegmentRampTests(unittest.TestCase):
+    SCENARIO = {
+        "utilization": 1.0, "pue": 1.0, "project_probability": 1.0,
+        "ramp_up": [1.0],
+        "ramp_up_by_segment": {"hyperscale": [0.5, 1.0],
+                               "colocation": [0.25, 0.5, 0.75, 1.0]},
+        "segment_by_operator": {"aws": "hyperscale", "nextdc": "colocation",
+                                "telstra": "enterprise"},
+    }
+
+    def forecast(self, name, scenario=None, **extra):
+        project = {"id": "P1", "project_name": name, "capacity_mw": 100,
+                   "capacity_basis": "Facility load",
+                   "commissioning_date": "2025-07-01", **extra}
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", scenario or self.SCENARIO, 2026, 2029)
+        return result, [row["average_demand_mw"] for row in result["annual"]]
+
+    def test_operator_name_selects_the_segment_ramp(self):
+        result, demand = self.forecast("AWS Syd52")
+        self.assertEqual(("hyperscale", "operator"),
+                         (result["segment"], result["segment_source"]))
+        self.assertEqual([50.0, 100.0, 100.0, 100.0], demand)
+        result, demand = self.forecast("NEXTDC M1")
+        self.assertEqual("colocation", result["segment"])
+        self.assertEqual([25.0, 50.0, 75.0, 100.0], demand)
+
+    def test_unmatched_and_unconfigured_segments_use_the_plain_ramp(self):
+        result, demand = self.forecast("Unknown Data Centre")
+        self.assertEqual((None, None), (result["segment"], result["segment_source"]))
+        self.assertEqual([100.0] * 4, demand)
+        # Matched segment ("enterprise") with no ramp of its own: plain ramp_up.
+        result, demand = self.forecast("Telstra Exchange")
+        self.assertEqual("enterprise", result["segment"])
+        self.assertEqual([100.0] * 4, demand)
+
+    def test_scenario_without_segment_settings_is_unchanged(self):
+        scenario = {k: v for k, v in self.SCENARIO.items()
+                    if k not in ("ramp_up_by_segment", "segment_by_operator")}
+        result, demand = self.forecast("AWS Syd52", scenario)
+        self.assertIsNone(result["segment"])
+        self.assertEqual([100.0] * 4, demand)
+
+    def test_owner_is_matched_before_the_project_name(self):
+        result, _ = self.forecast("AWS Syd52", owner="NEXTDC")
+        self.assertEqual("colocation", result["segment"])
+
+    def test_matching_is_by_whole_word_and_ignores_case(self):
+        self.assertIsNone(self.forecast("Laws Data Centre")[0]["segment"])
+        self.assertEqual("hyperscale", self.forecast("aws (syd7)")[0]["segment"])
+
+    def test_manual_segment_beats_the_operator_match(self):
+        result, demand = self.forecast("AWS Syd52", segment="colocation")
+        self.assertEqual(("colocation", "manual"),
+                         (result["segment"], result["segment_source"]))
+        self.assertEqual([25.0, 50.0, 75.0, 100.0], demand)
+
+    def test_every_phase_uses_the_segment_ramp(self):
+        from datetime import date
+        project = real_shape("A", "Data Centre", "Operating", "60")
+        project["project_name"] = "AWS A"
+        project["capacity_basis"] = "Facility load"
+        project["capacity_phases"] = [
+            {"phase": "1", "capacity_mw": 40.0, "status": "built",
+             "first_operation_date": date(2025, 7, 1)},
+            {"phase": "2", "capacity_mw": 20.0, "status": "built",
+             "first_operation_date": date(2026, 7, 1)}]
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", self.SCENARIO, 2026, 2028)
+        demand = [row["average_demand_mw"] for row in result["annual"]]
+        # Hyperscale ramp 0.5 then 1.0: 40*0.5; 40 + 20*0.5; 60.
+        self.assertEqual([20.0, 50.0, 60.0], demand)
+
+    def test_scenario_validation_rejects_bad_segment_settings(self):
+        def invalid(**changes):
+            return renewmap_forecast.validate_scenario(
+                "s", {**self.SCENARIO, **changes})
+        with self.assertRaisesRegex(ValueError, "unknown segment"):
+            invalid(ramp_up_by_segment={"retail": [1.0]})
+        with self.assertRaisesRegex(ValueError, "non-empty list"):
+            invalid(ramp_up_by_segment={"hyperscale": []})
+        with self.assertRaisesRegex(ValueError, "fraction"):
+            invalid(ramp_up_by_segment={"hyperscale": [0.5, 1.5]})
+        with self.assertRaisesRegex(ValueError, "must be an object"):
+            invalid(ramp_up_by_segment=[1.0])
+        with self.assertRaisesRegex(ValueError, "segment_by_operator"):
+            invalid(segment_by_operator={"aws": "cloud"})
+        validated = invalid()
+        self.assertEqual([0.5, 1.0], validated["ramp_up_by_segment"]["hyperscale"])
+
+    def test_build_forecast_rejects_bad_shared_operator_map(self):
+        with self.assertRaisesRegex(ValueError, "segment_by_operator"):
+            renewmap_forecast.build_forecast(
+                {"projects": []},
+                {"scenarios": {"manual": self.SCENARIO},
+                 "segment_by_operator": {"aws": "cloud"}},
+                2026, 2027)
+
+    def test_override_loader_validates_segment(self):
+        from manual_overrides import load_overrides
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / "overrides.csv"
+        path.write_text("project_id,segment\nP1,Hyperscale\n", encoding="utf-8")
+        self.assertEqual({"P1": {"segment": "hyperscale"}}, load_overrides(path))
+        path.write_text("project_id,segment\nP1,retail\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "segment must be one of"):
+            load_overrides(path)
+
+    def test_build_forecast_applies_override_segment_and_writes_csv_column(self):
+        from datetime import date
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        overrides = Path(temp.name) / "overrides.csv"
+        overrides.write_text("project_id,segment\nA,Colocation\n", encoding="utf-8")
+        phases = Path(temp.name) / "phases.csv"
+        phases.write_text("project_id,capacity_mw\n", encoding="utf-8")
+        project = real_shape("A", "Data Centre", "Operating", "100")
+        project.update(capacity_basis="Facility load", network="NEM",
+                       commissioning_date="2025-07-01")
+        shared = {k: v for k, v in self.SCENARIO.items() if k != "segment_by_operator"}
+        forecast = renewmap_forecast.build_forecast(
+            {"projects": [project]},
+            {"scenarios": {"manual": shared},
+             "segment_by_operator": self.SCENARIO["segment_by_operator"]},
+            2026, 2027, overrides, date(2026, 11, 1), phases)
+        self.assertEqual("colocation", forecast["projects"][0]["segment"])
+        self.assertAlmostEqual(25.0, forecast["annual_totals"]["manual"]["2026"]["average_demand_mw"])
+        out = Path(temp.name) / "out"
+        renewmap_forecast.save_forecast(forecast, out)
+        with (out / "project_year_forecast.csv").open(encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual({"colocation"}, {row["segment"] for row in rows})
+
+
 class FinancialYearTests(unittest.TestCase):
     def test_financial_year_boundaries(self):
         from datetime import date

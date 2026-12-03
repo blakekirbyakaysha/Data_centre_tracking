@@ -110,7 +110,7 @@ changing the preserved Renewmap snapshots. Match each row by the project's
 stable Renewmap `id` in `project_id`; use one row per project. Supported
 override columns are `capacity_mw`, `capacity_basis`, `rez`, `aemo_rez`,
 `aemo_sub_region`, `state`, `council_area`, `network`, `commissioning_date`,
-`da_submission_date`, `da_approval_date` and `maturity`. Set `capacity_basis` to `IT load` or `Facility load`
+`da_submission_date`, `da_approval_date`, `maturity` and `segment`. Set `capacity_basis` to `IT load` or `Facility load`
 only when verified; leave it blank when unknown. Unclassified capacity remains
 flagged in reports and forecasts. `notes` is for analyst context. Leave other
 cells empty to retain the snapshot value. Capacity must be a finite,
@@ -237,6 +237,28 @@ floor) and undated `planned` phases, including remainders:
   +1, +2 and +3 years, and each share ramps from its own date.
 - Dated phases, manual commissioning dates and non-Development projects are
   not spread.
+
+### Market segments and ramp-up
+
+Data centres reach mature load at different speeds, so each scenario can give
+hyperscale, colocation and enterprise facilities their own ramp. A project's
+`segment` comes from, in order:
+
+1. the `segment` column in `manual_overrides.csv` (`hyperscale`, `colocation` or
+   `enterprise`); then
+2. a match of the operator name against `segment_by_operator` in
+   `assumptions.json`. The owner, then developer, then project name is searched
+   for each phrase as a whole word, ignoring case; the first phrase in the file
+   that matches wins, so list more specific names first. Oxford Economics calls
+   the segments Hyperscaler, Co-locator and Edge/Telco/Enterprise/Other.
+
+Each scenario's optional `ramp_up_by_segment` maps a segment to a `ramp_up` list
+(one entry per financial year) used instead of `ramp_up` for those projects. A
+project with no segment, or whose segment has no ramp listed, uses the plain
+`ramp_up`, and a scenario with neither setting behaves as before. Every capacity
+phase of a project uses the project's segment ramp. `forecast.json` records
+`segment` and `segment_source` (`manual` or `operator`) per project, and
+`project_year_forecast.csv` has a `segment` column.
 
 ### Capacity phases
 

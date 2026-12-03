@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import math
+import re
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Iterable
@@ -21,6 +22,7 @@ from renewmap_compare import (
 from manual_overrides import (
     OVERRIDES_FILE,
     PHASES_FILE,
+    SEGMENT_VALUES,
     apply_overrides,
     load_capacity_phases,
     load_overrides,
@@ -286,6 +288,7 @@ def validate_scenario(name: str, scenario: dict) -> dict:
             scenario.get("project_probability"), f"{name}.project_probability"
         ),
         "ramp_up": [],
+        "ramp_up_by_segment": {},
     }
     for key, default in (("da_approval_years", 1.5), ("build_years", 2)):
         value = scenario.get(key, default)
@@ -317,7 +320,66 @@ def validate_scenario(name: str, scenario: dict) -> dict:
         fraction(value, f"{name}.ramp_up[{index}]")
         for index, value in enumerate(ramp_up)
     ]
+    by_segment = scenario.get("ramp_up_by_segment")
+    if by_segment is not None:
+        if not isinstance(by_segment, dict):
+            raise ValueError(f"{name}.ramp_up_by_segment must be an object")
+        for segment, ramp in by_segment.items():
+            if segment not in SEGMENT_VALUES:
+                raise ValueError(
+                    f"{name}.ramp_up_by_segment has unknown segment {segment!r}; "
+                    "use " + ", ".join(SEGMENT_VALUES)
+                )
+            if not isinstance(ramp, list) or not ramp:
+                raise ValueError(
+                    f"{name}.ramp_up_by_segment.{segment} must be a non-empty list"
+                )
+            validated["ramp_up_by_segment"][segment] = [
+                fraction(value, f"{name}.ramp_up_by_segment.{segment}[{index}]")
+                for index, value in enumerate(ramp)
+            ]
+    validate_segment_map(scenario.get("segment_by_operator"))
     return validated
+
+
+def validate_segment_map(mapping) -> None:
+    """``segment_by_operator`` maps an operator name to one of SEGMENT_VALUES."""
+    if mapping is None:
+        return
+    if not isinstance(mapping, dict):
+        raise ValueError("segment_by_operator must be an object")
+    for phrase, segment in mapping.items():
+        if not str(phrase).strip() or segment not in SEGMENT_VALUES:
+            raise ValueError(
+                f"segment_by_operator {phrase!r} must map to one of: "
+                + ", ".join(SEGMENT_VALUES)
+            )
+
+
+# Operator names can sit in the owner, the developer or only the project name.
+SEGMENT_FIELDS = ("owner", "developer", *NAME_FIELDS)
+
+
+def project_segment(project: dict, scenario: dict) -> tuple[str | None, str | None]:
+    """Market segment: the analyst's choice, else matched from the operator name.
+
+    Matching is by whole words, case-insensitive. Fields are tried in order
+    (owner, developer, project name) and, within a field, phrases in the order
+    given in ``segment_by_operator``; the first match wins. Projects that match
+    nothing have no segment and use the scenario's plain ``ramp_up``.
+    """
+    manual = str(project.get("segment") or "").strip().casefold()
+    if manual:
+        return manual, "manual"
+    mapping = scenario.get("segment_by_operator") or {}
+    for field in SEGMENT_FIELDS:
+        text = str(project.get(field) or "")
+        if not text:
+            continue
+        for phrase, segment in mapping.items():
+            if re.search(r"(?<!\w)" + re.escape(str(phrase)) + r"(?!\w)", text, re.IGNORECASE):
+                return str(segment), "operator"
+    return None, None
 
 
 def project_maturity(project: dict, scenario: dict) -> tuple[str | None, str | None]:
@@ -594,6 +656,8 @@ def calculate_project_forecast(
         elif fallback_state != "missing":
             date_state = fallback_state
     probability, probability_state = project_probability(project, scenario)
+    segment, segment_source = project_segment(project, scenario)
+    segment_ramp = validated["ramp_up_by_segment"].get(segment)
 
     annual = []
     issues = []
@@ -656,11 +720,8 @@ def calculate_project_forecast(
                 if year < first_year:
                     continue
                 ramp_index = year - first_year
-                ramp = (
-                    validated["ramp_up"][ramp_index]
-                    if ramp_index < len(validated["ramp_up"])
-                    else validated["ramp_up"][-1]
-                )
+                ramp_up = segment_ramp or validated["ramp_up"]
+                ramp = ramp_up[ramp_index] if ramp_index < len(ramp_up) else ramp_up[-1]
                 availability = commissioning_availability_fraction(
                     tranche["commissioning"], year
                 )
@@ -718,6 +779,8 @@ def calculate_project_forecast(
         "project_probability": probability,
         "project_probability_source": probability_state,
         "maturity": project_maturity(project, scenario)[0],
+        "segment": segment,
+        "segment_source": segment_source,
         "issues": issues,
         "phases": [
             {
@@ -772,6 +835,7 @@ def build_forecast(
         raise ValueError("assumptions do not contain a scenarios object")
     for scenario_name, scenario in assumptions["scenarios"].items():
         validate_scenario(scenario_name, scenario)
+    validate_segment_map(assumptions.get("segment_by_operator"))
 
     payload = apply_overrides(payload, load_overrides(overrides_path))
     capacity_phases = load_capacity_phases(phases_path)
@@ -820,7 +884,8 @@ def build_forecast(
             continue
         for scenario_name, raw_scenario in assumptions["scenarios"].items():
             scenario = dict(raw_scenario)
-            for shared in ("status_probability", "da_status_maturity"):
+            for shared in ("status_probability", "da_status_maturity",
+                           "segment_by_operator"):
                 if shared in assumptions and shared not in scenario:
                     scenario[shared] = assumptions[shared]
             result = calculate_project_forecast(
@@ -936,6 +1001,7 @@ def save_forecast(forecast: dict, output_dir: Path) -> dict[str, Path]:
                 "commissioning_date_source": project["commissioning_date_source"] or "",
                 "project_probability": project["project_probability"],
                 "maturity": project.get("maturity") or "",
+                "segment": project.get("segment") or "",
                 "average_demand_mw": annual["average_demand_mw"],
                 "annual_demand_mwh": annual["annual_demand_mwh"],
                 "ramp_up_fraction": annual["ramp_up_fraction"],
@@ -948,7 +1014,7 @@ def save_forecast(forecast: dict, output_dir: Path) -> dict[str, Path]:
             "da_status", "da_submission_date", "da_approval_date",
             "capacity_basis", "capacity_type", "commissioning_date",
             "commissioning_date_source", "project_probability", "maturity",
-            "average_demand_mw", "annual_demand_mwh", "ramp_up_fraction",
+            "segment", "average_demand_mw", "annual_demand_mwh", "ramp_up_fraction",
             "issues",
         ],
         project_rows,
