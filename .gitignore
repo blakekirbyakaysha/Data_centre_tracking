@@ -23,3 +23,6 @@ data/renewmap/scenarios/installed_capacity.csv
 # Local scratch spreadsheets
 projects_check.xlsx
 data/manual_overrides_working.xlsb
+
+# Generated charts and review workbook
+outputs/

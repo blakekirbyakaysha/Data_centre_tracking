@@ -1,0 +1,416 @@
+"""Export the scenario assumptions JSON to an Excel workbook for review.
+
+The workbook is a read-only view: change the numbers in
+``data/renewmap/scenarios/assumptions.json`` and run this again. Values are
+copied straight from the JSON; a few cells (years to full ramp, spread totals)
+are formulas so they stay consistent with the numbers beside them.
+
+    python export_assumptions_workbook.py --output outputs/scenario_assumptions.xlsx
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+from datetime import date, datetime
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+
+ASSUMPTIONS = Path("data/renewmap/scenarios/assumptions.json")
+SCENARIOS = ("low", "medium", "high")
+LABELS = {"low": "Low", "medium": "Medium", "high": "High"}
+MATURITY = ("advanced", "progressing", "early", "stalled")
+
+FONT = "Arial"
+INPUT = Font(name=FONT, size=10, color="0000FF")          # values copied from the JSON
+FORMULA = Font(name=FONT, size=10, color="000000")
+CROSS = Font(name=FONT, size=10, color="008000")          # links to another sheet
+BODY = Font(name=FONT, size=10)
+MUTED = Font(name=FONT, size=10, italic=True, color="7F7F7F")
+BOLD = Font(name=FONT, size=10, bold=True)
+TITLE = Font(name=FONT, size=14, bold=True)
+HEAD = Font(name=FONT, size=10, bold=True, color="FFFFFF")
+HEAD_FILL = PatternFill("solid", start_color="1F3864")
+SECTION_FILL = PatternFill("solid", start_color="D9E2F3")
+FLAG_FILL = PatternFill("solid", start_color="FFF2CC")
+THIN = Side(style="thin", color="D9D9D9")
+BOX = Border(top=THIN, bottom=THIN, left=THIN, right=THIN)
+WRAP = Alignment(wrap_text=True, vertical="top")
+CENTER = Alignment(horizontal="center", vertical="top")
+
+PCT = "0%"
+PCT1 = "0.0%"
+RATIO = "0.00"
+YEARS = '[=1]0" yr";General" yrs"'
+INT_YEARS = YEARS
+
+# What each parameter means and where its number came from. Basis text restates
+# what RESEARCH_PLAN.md and HANDOFF.md record; it is not new evidence.
+BASIS = {
+    "utilization": "Calibrated with the ramps so medium matches metered NEM consumption in FY25 (3.9 TWh) and FY26 (5.0 TWh). RESEARCH_PLAN item 2.",
+    "pue": "Planning assumption. AirTrunk's own figures imply about 1.2 against the 1.35 used for medium (HANDOFF item 3).",
+    "it_load_fraction": "Not read by the forecast. Left in the JSON; safe to ignore (HANDOFF housekeeping).",
+    "ramp_old_years": "Older capacity (commissioned before the cut-off, and undated Operating projects). Fitted to metered FY25 and FY26 together: two parameters, two points, so not validated.",
+    "ramp_new_years": "Oxford Economics 2026 mean ramp of 7.1 years x 1.2 / 1.0 / 0.8 (slower / central / faster).",
+    "ramp_new_from": "Follows Oxford's 2025 Rapid AI convention: capacity from 1 Jul 2022 ramps faster.",
+    "status_probability": "Planning assumption: the share of capacity at this status that is built.",
+    "project_probability": "Used only for a project whose status is not listed above and that has no maturity rating.",
+    "status_timing": "Years after the snapshot date that capacity at this status is assumed to start. Development is then moved by the maturity delay and spread over several years (see Development sheet).",
+    "da_defaults": "Not set in the JSON; the forecast uses these defaults. Used only where a project has a DA date, to work out the earliest feasible commissioning.",
+}
+
+
+def git_info(path: Path) -> str:
+    try:
+        commit = subprocess.run(
+            ["git", "log", "-1", "--format=%h %cs", "--", str(path)],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--", str(path)],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        return commit + (" (file has uncommitted changes)" if dirty else "")
+    except (OSError, subprocess.CalledProcessError):
+        return "git information not available"
+
+
+def put(ws, ref, value, font=BODY, fmt=None, fill=None, align=None, border=True):
+    cell = ws[ref]
+    cell.value = value
+    cell.font = font
+    if fmt:
+        cell.number_format = fmt
+    if fill:
+        cell.fill = fill
+    if align:
+        cell.alignment = align
+    if border:
+        cell.border = BOX
+    return cell
+
+
+def header(ws, row, labels, start_col=1):
+    for offset, label in enumerate(labels):
+        cell = ws.cell(row=row, column=start_col + offset, value=label)
+        cell.font = HEAD
+        cell.fill = HEAD_FILL
+        cell.alignment = Alignment(wrap_text=True, vertical="center", horizontal="center" if offset else "left")
+        cell.border = BOX
+
+
+def section(ws, row, label, last_col):
+    for col in range(1, last_col + 1):
+        cell = ws.cell(row=row, column=col)
+        cell.fill = SECTION_FILL
+        cell.border = BOX
+    ws.cell(row=row, column=1, value=label).font = BOLD
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=last_col)
+
+
+def widths(ws, values):
+    for index, width in enumerate(values, start=1):
+        ws.column_dimensions[get_column_letter(index)].width = width
+
+
+def as_date(value) -> date | str:
+    try:
+        return datetime.strptime(str(value), "%Y-%m-%d").date()
+    except ValueError:
+        return str(value)
+
+
+def build_overview(wb, assumptions, source: Path):
+    ws = wb.active
+    ws.title = "Overview"
+    ws.sheet_view.showGridLines = False
+    widths(ws, [30, 90])
+    ws["A1"].value = "Data centre demand model: scenario assumptions"
+    ws["A1"].font = TITLE
+    rows = [
+        ("Source file", str(source)),
+        ("Last committed", git_info(source)),
+        ("Exported", date.today().isoformat()),
+        ("Version", str(assumptions.get("version", ""))),
+        ("Purpose", "Read-only view of the assumptions JSON. To change a number, edit the JSON and export again; edits made here do not feed the model."),
+        ("Model note", assumptions.get("notes", "")),
+    ]
+    for offset, (label, value) in enumerate(rows, start=3):
+        put(ws, f"A{offset}", label, BOLD, align=WRAP)
+        put(ws, f"B{offset}", value, BODY, align=WRAP)
+    row = 3 + len(rows) + 1
+    ws[f"A{row}"].value = "Sheets"
+    ws[f"A{row}"].font = BOLD
+    guide = [
+        ("Scenarios", "Side by side: utilisation, PUE, probabilities by status, timing and ramp length for low, medium and high."),
+        ("Ramp-up", "The year-by-year share of mature load reached after a project starts, for older and newer capacity."),
+        ("Development", "How undated Development projects are weighted and timed: maturity probability, delay and the spread across years."),
+        ("Operator segments", "Operator name to market segment. No scenario uses segment ramps yet, so this has no effect on the numbers."),
+        ("Glossary", "Each JSON parameter in plain words."),
+    ]
+    for offset, (name, text) in enumerate(guide, start=row + 1):
+        put(ws, f"A{offset}", name, BODY)
+        put(ws, f"B{offset}", text, BODY, align=WRAP)
+    row = row + len(guide) + 2
+    ws[f"A{row}"].value = "Colour key"
+    ws[f"A{row}"].font = BOLD
+    put(ws, f"A{row + 1}", "Blue text", INPUT)
+    put(ws, f"B{row + 1}", "A value copied from the JSON.", BODY)
+    put(ws, f"A{row + 2}", "Black text", FORMULA)
+    put(ws, f"B{row + 2}", "A formula in this workbook (for example years to full ramp).", BODY)
+    put(ws, f"A{row + 3}", "Green text", CROSS)
+    put(ws, f"B{row + 3}", "A link to a number on another sheet.", BODY)
+    put(ws, f"A{row + 4}", "Yellow fill", BODY, fill=FLAG_FILL)
+    put(ws, f"B{row + 4}", "A default the forecast applies that is not in the JSON, or a value the forecast does not read.", BODY)
+    for r in range(3, row + 5):
+        ws.row_dimensions[r].height = None
+
+
+def build_ramp(wb, assumptions):
+    ws = wb.create_sheet("Ramp-up")
+    scenarios = assumptions["scenarios"]
+    longest = max(
+        max(len(s["ramp_up"]), len(s.get("ramp_up_new") or [])) for s in scenarios.values()
+    )
+    ws["A1"].value = "Ramp-up: share of mature load reached in each financial year after a project starts"
+    ws["A1"].font = TITLE
+    ws["A2"].value = ("Year 1 is the financial year the capacity starts (scaled again by the share of that year it is "
+                      "running). After the last year the final value holds. Mature load is utilisation x rated capacity.")
+    ws["A2"].font = MUTED
+    header(ws, 4, ["Scenario", "Capacity", "Years to full"] + [f"Year {i}" for i in range(1, longest + 1)])
+    refs: dict[tuple[str, str], str] = {}
+    row = 5
+    for name in SCENARIOS:
+        scenario = scenarios[name]
+        for kind, key in (("Older capacity", "ramp_up"), ("Newer capacity", "ramp_up_new")):
+            ramp = scenario.get(key)
+            if not ramp:
+                continue
+            put(ws, f"A{row}", LABELS[name], BOLD)
+            put(ws, f"B{row}", kind, BODY)
+            last = get_column_letter(3 + len(ramp))
+            put(ws, f"C{row}", f"=COUNT(D{row}:{last}{row})", FORMULA, INT_YEARS, align=CENTER)
+            for offset, value in enumerate(ramp):
+                put(ws, f"{get_column_letter(4 + offset)}{row}", value, INPUT, PCT, align=CENTER)
+            refs[(name, key)] = f"'Ramp-up'!$C${row}"
+            row += 1
+    row += 1
+    ws[f"A{row}"].value = "Newer capacity means commissioned on or after:"
+    ws[f"A{row}"].font = BOLD
+    for offset, name in enumerate(SCENARIOS, start=1):
+        scenario = scenarios[name]
+        if scenario.get("ramp_up_new_from"):
+            put(ws, f"A{row + offset}", LABELS[name], BODY)
+            put(ws, f"B{row + offset}", as_date(scenario["ramp_up_new_from"]), INPUT, "d mmm yyyy", align=CENTER)
+    ws[f"A{row + 5}"].value = ("Older capacity also covers Operating projects with no commissioning date. "
+                               "Status-timed projects (Construction, Development) are dated in the future, so they use the newer ramp.")
+    ws[f"A{row + 5}"].font = MUTED
+    widths(ws, [14, 16, 14] + [9] * longest)
+    ws.freeze_panes = "D5"
+    return refs
+
+
+def build_development(wb, assumptions):
+    ws = wb.create_sheet("Development")
+    scenarios = assumptions["scenarios"]
+    ws["A1"].value = "Development-stage projects: probability, delay and spread"
+    ws["A1"].font = TITLE
+    ws["A2"].value = ("A Development project is built with the probability for its maturity rating. Its start is the "
+                      "Development timing (Scenarios sheet) plus the delay for its rating, then its capacity is spread "
+                      "across the years below. Maturity comes from the manual override, else from the DA status.")
+    ws["A2"].font = MUTED
+    widths(ws, [26, 14, 14, 14, 14, 14, 14, 14])
+
+    row = 4
+    section(ws, row, "DA status maps to maturity rating", 4)
+    header(ws, row + 1, ["DA status", "Maturity"])
+    row += 2
+    for status, rating in assumptions["da_status_maturity"].items():
+        put(ws, f"A{row}", status, BODY)
+        put(ws, f"B{row}", rating, INPUT)
+        row += 1
+
+    row += 1
+    section(ws, row, "Probability the project is built", 4)
+    header(ws, row + 1, ["Maturity", *(LABELS[n] for n in SCENARIOS)])
+    row += 2
+    for rating in MATURITY:
+        put(ws, f"A{row}", rating.capitalize(), BODY)
+        for col, name in zip("BCD", SCENARIOS):
+            put(ws, f"{col}{row}", scenarios[name]["maturity_probability"][rating], INPUT, PCT, align=CENTER)
+        row += 1
+    ws[f"A{row}"].value = ("Oxford Economics' median completion for connection requests is 28%; "
+                           "'advanced' sits close to it in medium.")
+    ws[f"A{row}"].font = MUTED
+    row += 1
+
+    row += 1
+    section(ws, row, "Extra delay before the spread (years)", 4)
+    header(ws, row + 1, ["Maturity", *(LABELS[n] for n in SCENARIOS)])
+    row += 2
+    for rating in MATURITY:
+        put(ws, f"A{row}", rating.capitalize(), BODY)
+        for col, name in zip("BCD", SCENARIOS):
+            put(ws, f"{col}{row}", scenarios[name]["maturity_delay_years"][rating], INPUT, INT_YEARS, align=CENTER)
+        row += 1
+
+    row += 1
+    longest = max(len(s["development_spread"]) for s in scenarios.values())
+    section(ws, row, "Spread: share of the project's capacity landing in each year after its start", 3 + longest)
+    header(ws, row + 1, ["Scenario", "Total (check)", *[f"Year {i}" for i in range(longest)]])
+    row += 2
+    for name in SCENARIOS:
+        weights = scenarios[name]["development_spread"]
+        put(ws, f"A{row}", LABELS[name], BOLD)
+        last = get_column_letter(2 + len(weights))
+        put(ws, f"B{row}", f"=SUM(C{row}:{last}{row})", FORMULA, PCT1, align=CENTER)
+        for offset, weight in enumerate(weights):
+            put(ws, f"{get_column_letter(3 + offset)}{row}", weight, INPUT, PCT1, align=CENTER)
+        row += 1
+    ws[f"A{row}"].value = ("Weights are per project, not for the whole pipeline. 'Year 0' is the start year after delay. "
+                           "Totals are normalised by the model, so they need not be exactly 100%.")
+    ws[f"A{row}"].font = MUTED
+    ws.freeze_panes = "A4"
+
+
+def build_scenarios(wb, assumptions, ramp_refs):
+    ws = wb.create_sheet("Scenarios", 1)
+    scenarios = assumptions["scenarios"]
+    ws["A1"].value = "Scenario assumptions"
+    ws["A1"].font = TITLE
+    ws["A2"].value = "Blue values are copied from the JSON. Meaning and basis are on the right."
+    ws["A2"].font = MUTED
+    header(ws, 4, ["Parameter", "JSON key", "Low", "Medium", "High", "Meaning", "Basis"])
+    last_col = 7
+    row = 5
+
+    def line(label, key, values, fmt, meaning="", basis="", fonts=None, fill=None):
+        nonlocal row
+        put(ws, f"A{row}", label, BODY, fill=fill, align=WRAP)
+        put(ws, f"B{row}", key, MUTED, fill=fill, align=WRAP)
+        for index, (col, value) in enumerate(zip("CDE", values)):
+            font = fonts[index] if fonts else INPUT
+            put(ws, f"{col}{row}", value, font, fmt, fill=fill, align=CENTER)
+        put(ws, f"F{row}", meaning, BODY, fill=fill, align=WRAP)
+        put(ws, f"G{row}", basis, BODY, fill=fill, align=WRAP)
+        row += 1
+
+    units = assumptions.get("units", {})
+    section(ws, row, "Demand per MW of capacity", last_col)
+    row += 1
+    line("Utilisation", "utilization", [scenarios[n]["utilization"] for n in SCENARIOS], PCT,
+         units.get("utilization", ""), BASIS["utilization"])
+    line("PUE", "pue", [scenarios[n]["pue"] for n in SCENARIOS], RATIO, units.get("pue", ""), BASIS["pue"])
+    line("IT load fraction (not used)", "it_load_fraction", [scenarios[n].get("it_load_fraction") for n in SCENARIOS],
+         PCT, "Not read by the forecast.", BASIS["it_load_fraction"], fonts=[MUTED] * 3, fill=FLAG_FILL)
+
+    section(ws, row, "Ramp-up (how fast new load builds to mature load)", last_col)
+    row += 1
+    line("Older capacity: years to full", "ramp_up (length)",
+         [f"={ramp_refs[(n, 'ramp_up')]}" for n in SCENARIOS], INT_YEARS,
+         "Number of financial years in the ramp. The year-by-year shares are on the Ramp-up sheet.",
+         BASIS["ramp_old_years"], fonts=[CROSS] * 3)
+    line("Newer capacity: years to full", "ramp_up_new (length)",
+         [f"={ramp_refs[(n, 'ramp_up_new')]}" for n in SCENARIOS], INT_YEARS,
+         "Used for capacity commissioned on or after the date below.", BASIS["ramp_new_years"], fonts=[CROSS] * 3)
+    line("Newer capacity starts from", "ramp_up_new_from",
+         [as_date(scenarios[n].get("ramp_up_new_from", "")) for n in SCENARIOS], "d mmm yyyy",
+         units.get("ramp_up_new_from", ""), BASIS["ramp_new_from"])
+
+    section(ws, row, "Probability the capacity is built, by status", last_col)
+    row += 1
+    for status in ("Operating", "Commissioning", "Construction"):
+        line(status, f"status_probability.{status}",
+             [scenarios[n]["status_probability"][status] for n in SCENARIOS], PCT,
+             "", BASIS["status_probability"] if status == "Construction" else "")
+    line("Any other status", "project_probability", [scenarios[n]["project_probability"] for n in SCENARIOS], PCT,
+         "Fallback probability.", BASIS["project_probability"])
+    line("Development", "maturity_probability", ["Development sheet"] * 3, None,
+         "Weighted by maturity rating instead of a single number.", "Calibrated 3 Dec 2026 so medium FY36 sits just above Oxford Step Change (33.7 TWh).",
+         fonts=[MUTED] * 3)
+
+    section(ws, row, "Timing (years after the snapshot date)", last_col)
+    row += 1
+
+    def timing(status):
+        out = []
+        for n in SCENARIOS:
+            value = scenarios[n]["status_timing_years"][status]
+            out.append("already running" if value == "operating" else value)
+        return out
+
+    for status, basis in (("Operating", ""), ("Commissioning", ""), ("Construction", ""),
+                          ("Development", BASIS["status_timing"])):
+        values = timing(status)
+        cell_fmt = INT_YEARS
+        line(status, f"status_timing_years.{status}", values, cell_fmt, "", basis)
+    line("DA approval time (default)", "da_approval_years", [1.5] * 3, YEARS,
+         "Years from DA submission to approval, when only a submission date is known.", BASIS["da_defaults"],
+         fonts=[MUTED] * 3, fill=FLAG_FILL)
+    line("Build time (default)", "build_years", [2] * 3, YEARS,
+         "Years from DA approval to commissioning.", "", fonts=[MUTED] * 3, fill=FLAG_FILL)
+
+    widths(ws, [32, 30, 18, 18, 18, 52, 60])
+    ws.freeze_panes = "C5"
+    for r in range(5, row):
+        ws.row_dimensions[r].height = None
+
+
+def build_segments(wb, assumptions):
+    ws = wb.create_sheet("Operator segments")
+    ws["A1"].value = "Operator to market segment"
+    ws["A1"].font = TITLE
+    ws["A2"].value = assumptions.get("units", {}).get("segment_by_operator", "")
+    ws["A2"].font = MUTED
+    ws["A2"].alignment = WRAP
+    ws.merge_cells("A2:C2")
+    ws.row_dimensions[2].height = 55
+    ws["A3"].value = ("No scenario sets ramp_up_by_segment, so a segment does not change demand today. "
+                      "It is reported per project in forecast.json.")
+    ws["A3"].font = MUTED
+    header(ws, 5, ["Order", "Operator phrase", "Segment"])
+    for index, (phrase, segment) in enumerate(assumptions["segment_by_operator"].items(), start=1):
+        put(ws, f"A{5 + index}", index, BODY, align=CENTER)
+        put(ws, f"B{5 + index}", phrase, INPUT)
+        put(ws, f"C{5 + index}", segment, INPUT)
+    widths(ws, [10, 30, 16])
+    ws.freeze_panes = "A6"
+    ws.auto_filter.ref = f"A5:C{5 + len(assumptions['segment_by_operator'])}"
+
+
+def build_glossary(wb, assumptions):
+    ws = wb.create_sheet("Glossary")
+    ws["A1"].value = "Glossary of JSON parameters"
+    ws["A1"].font = TITLE
+    header(ws, 3, ["JSON key", "Meaning"])
+    for index, (key, text) in enumerate(assumptions.get("units", {}).items(), start=4):
+        put(ws, f"A{index}", key, BOLD, align=WRAP)
+        put(ws, f"B{index}", text, BODY, align=WRAP)
+    widths(ws, [28, 110])
+    ws.freeze_panes = "A4"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--assumptions", type=Path, default=ASSUMPTIONS)
+    parser.add_argument("--output", type=Path, default=Path("outputs/scenario_assumptions.xlsx"))
+    args = parser.parse_args()
+    assumptions = json.loads(args.assumptions.read_text(encoding="utf-8"))
+    wb = Workbook()
+    build_overview(wb, assumptions, args.assumptions)
+    refs = build_ramp(wb, assumptions)
+    build_development(wb, assumptions)
+    build_scenarios(wb, assumptions, refs)
+    build_segments(wb, assumptions)
+    build_glossary(wb, assumptions)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(args.output)
+    print(f"Wrote {args.output}")
+
+
+if __name__ == "__main__":
+    main()
