@@ -910,6 +910,109 @@ class SegmentRampTests(unittest.TestCase):
         self.assertEqual({"colocation"}, {row["segment"] for row in rows})
 
 
+class VintageRampTests(unittest.TestCase):
+    """Capacity commissioned from ``ramp_up_new_from`` ramps on ``ramp_up_new``."""
+    SCENARIO = {
+        "utilization": 1.0, "pue": 1.0, "project_probability": 1.0,
+        "ramp_up": [0.25, 0.5, 0.75, 1.0],
+        "ramp_up_new": [0.5, 1.0],
+        "ramp_up_new_from": "2022-07-01",
+        "status_probability": {"Operating": 1.0, "Construction": 1.0},
+        "status_timing_years": {"Operating": "operating", "Construction": 1},
+    }
+
+    def phased(self, *phases, scenario=None, years=(2023, 2025)):
+        from datetime import date
+        project = real_shape("A", "Data Centre", "Operating", "60")
+        project["capacity_basis"] = "Facility load"
+        project["capacity_phases"] = [
+            {"phase": str(i), "capacity_mw": mw, "status": "built",
+             "first_operation_date": date.fromisoformat(day)}
+            for i, (mw, day) in enumerate(phases, start=1)]
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", scenario or self.SCENARIO, *years)
+        return [row["average_demand_mw"] for row in result["annual"]]
+
+    def test_each_phase_uses_the_ramp_for_its_vintage(self):
+        demand = self.phased((40.0, "2020-07-01"), (20.0, "2023-07-01"))
+        # FY2023: older phase 3rd ramp step only (40 x 0.75).
+        # FY2024: older full (40) + newer first step (20 x 0.5).
+        # FY2025: older full (40) + newer second step (20 x 1.0).
+        self.assertEqual([30.0, 50.0, 60.0], demand)
+
+    def test_cut_off_date_itself_counts_as_new(self):
+        on_date = self.phased((40.0, "2022-07-01"), years=(2024, 2024))
+        day_before = self.phased((40.0, "2022-06-30"), years=(2024, 2024))
+        # 1 Jul 2022 opens in FY2023: FY2024 is its second new step (1.0).
+        self.assertEqual([40 * 1.0], on_date)
+        # 30 Jun 2022 opens in FY2022: FY2024 is its third older step (0.75).
+        self.assertEqual([40 * 0.75], day_before)
+
+    def test_undated_operating_project_keeps_the_plain_ramp(self):
+        scenario = {**self.SCENARIO, "ramp_up_new": [0.1, 0.2]}
+        project = real_shape("A", "Data Centre", "Operating", "100")
+        project["capacity_basis"] = "Facility load"
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", scenario, 2026, 2027)
+        # Already operating and fully ramped; the new ramp must not apply.
+        self.assertEqual([100.0, 100.0],
+                         [row["average_demand_mw"] for row in result["annual"]])
+
+    def test_status_timed_projects_after_the_cut_off_use_the_new_ramp(self):
+        from datetime import date
+        project = real_shape("B", "Data Centre", "Construction", "100")
+        project["capacity_basis"] = "Facility load"
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", self.SCENARIO, 2027, 2029, as_of=date(2026, 7, 1))
+        # Construction timing 1 year: Jul 2027, FY2028. New ramp 0.5 then 1.0.
+        self.assertEqual([0.0, 50.0, 100.0],
+                         [row["average_demand_mw"] for row in result["annual"]])
+
+    def test_segment_ramp_overrides_the_vintage_ramp(self):
+        from datetime import date
+        scenario = {**self.SCENARIO,
+                    "ramp_up_by_segment": {"hyperscale": [0.2, 0.4, 1.0]},
+                    "segment_by_operator": {"aws": "hyperscale"}}
+        project = real_shape("A", "Data Centre", "Operating", "60")
+        project.update(project_name="AWS A", capacity_basis="Facility load",
+                       capacity_phases=[{"phase": "1", "capacity_mw": 50.0,
+                                         "status": "built",
+                                         "first_operation_date": date(2023, 7, 1)}])
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", scenario, 2024, 2026)
+        self.assertEqual([10.0, 20.0, 50.0],
+                         [row["average_demand_mw"] for row in result["annual"]])
+
+    def test_scenario_without_the_setting_is_unchanged(self):
+        scenario = {k: v for k, v in self.SCENARIO.items()
+                    if k not in ("ramp_up_new", "ramp_up_new_from")}
+        # Plain ramp for a 2023 phase: FY2024 first step 0.25, FY2025 0.5.
+        self.assertEqual([10.0, 20.0],
+                         self.phased((40.0, "2023-07-01"), scenario=scenario,
+                                     years=(2024, 2025)))
+
+    def test_date_may_be_day_first(self):
+        validated = renewmap_forecast.validate_scenario(
+            "s", {**self.SCENARIO, "ramp_up_new_from": "1/07/2022"})
+        from datetime import date
+        self.assertEqual(date(2022, 7, 1), validated["ramp_up_new_from"])
+
+    def test_validation_rejects_bad_settings(self):
+        def invalid(**changes):
+            return renewmap_forecast.validate_scenario("s", {**self.SCENARIO, **changes})
+        with self.assertRaisesRegex(ValueError, "given together"):
+            invalid(ramp_up_new_from=None)
+        scenario = {k: v for k, v in self.SCENARIO.items() if k != "ramp_up_new"}
+        with self.assertRaisesRegex(ValueError, "given together"):
+            renewmap_forecast.validate_scenario("s", scenario)
+        with self.assertRaisesRegex(ValueError, "non-empty list"):
+            invalid(ramp_up_new=[])
+        with self.assertRaisesRegex(ValueError, "fraction"):
+            invalid(ramp_up_new=[0.5, 1.5])
+        with self.assertRaisesRegex(ValueError, "must be a YYYY-MM-DD"):
+            invalid(ramp_up_new_from="July 2022")
+
+
 class FinancialYearTests(unittest.TestCase):
     def test_financial_year_boundaries(self):
         from datetime import date

@@ -260,6 +260,32 @@ phase of a project uses the project's segment ramp. `forecast.json` records
 `segment` and `segment_source` (`manual` or `operator`) per project, and
 `project_year_forecast.csv` has a `segment` column.
 
+### Ramp by vintage
+
+Capacity commissioned recently fills faster than older capacity (AI-era demand),
+so a scenario can set `ramp_up_new` and `ramp_up_new_from` (a date, `YYYY-MM-DD`
+or `D/MM/YYYY`; both must be given together):
+
+- A phase (or a project with no phases) commissioned **on or after**
+  `ramp_up_new_from` ramps on `ramp_up_new`.
+- Older capacity, and Operating projects with no date, ramp on `ramp_up`.
+- Status-timed projects (Construction and Development with no date) are dated in
+  the future, so they use `ramp_up_new`.
+- A segment ramp (`ramp_up_by_segment`), where one is listed, applies to all of
+  that segment's capacity and takes precedence over vintage.
+- A scenario without these settings behaves as before.
+
+Current settings, ramp years (older / newer), cut-off 1 Jul 2022: low 12 / 7,
+medium 10 / 6, high 8 / 5. The newer figures are Oxford Economics' 2026 Step
+Change ramps (mean 7.1, median 6 years; Slower Growth 20% slower, Accelerated
+Transition 20% faster). The older figures were fitted so that medium matches
+metered NEM consumption in FY25 (3.9 TWh) and FY26 (5.0 TWh) together. The
+cut-off follows Oxford's 2025 Rapid AI sensitivity, which ramped projects
+completed from 2022 faster. No segment ramps are set. Oxford's 2026 report has no
+segment split, and its 2025 ramps (mean 14 years hyperscaler, 11 co-locator, 10
+enterprise) are superseded. These are planning assumptions to adjust in
+`assumptions.json`; see `RESEARCH_PLAN.md` for the evidence.
+
 ### Capacity phases
 
 Renewmap usually records a campus's planned full build-out, so a single

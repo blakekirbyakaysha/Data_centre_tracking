@@ -23,6 +23,7 @@ from manual_overrides import (
     OVERRIDES_FILE,
     PHASES_FILE,
     SEGMENT_VALUES,
+    parse_override_date,
     apply_overrides,
     load_capacity_phases,
     load_overrides,
@@ -289,6 +290,8 @@ def validate_scenario(name: str, scenario: dict) -> dict:
         ),
         "ramp_up": [],
         "ramp_up_by_segment": {},
+        "ramp_up_new": None,
+        "ramp_up_new_from": None,
     }
     for key, default in (("da_approval_years", 1.5), ("build_years", 2)):
         value = scenario.get(key, default)
@@ -338,6 +341,25 @@ def validate_scenario(name: str, scenario: dict) -> dict:
                 fraction(value, f"{name}.ramp_up_by_segment.{segment}[{index}]")
                 for index, value in enumerate(ramp)
             ]
+    ramp_up_new = scenario.get("ramp_up_new")
+    new_from = scenario.get("ramp_up_new_from")
+    if (ramp_up_new is None) != (new_from is None):
+        raise ValueError(
+            f"{name}.ramp_up_new and {name}.ramp_up_new_from must be given together"
+        )
+    if ramp_up_new is not None:
+        if not isinstance(ramp_up_new, list) or not ramp_up_new:
+            raise ValueError(f"{name}.ramp_up_new must be a non-empty list")
+        validated["ramp_up_new"] = [
+            fraction(value, f"{name}.ramp_up_new[{index}]")
+            for index, value in enumerate(ramp_up_new)
+        ]
+        try:
+            validated["ramp_up_new_from"] = parse_override_date(str(new_from))
+        except ValueError as exc:
+            raise ValueError(
+                f"{name}.ramp_up_new_from must be a YYYY-MM-DD or D/MM/YYYY date"
+            ) from exc
     validate_segment_map(scenario.get("segment_by_operator"))
     return validated
 
@@ -659,6 +681,16 @@ def calculate_project_forecast(
     segment, segment_source = project_segment(project, scenario)
     segment_ramp = validated["ramp_up_by_segment"].get(segment)
 
+    def tranche_ramp(commissioning: date) -> list[float]:
+        """Segment ramp if listed, else new-capacity ramp from its start date,
+        else the plain ramp (older capacity, and undated Operating projects)."""
+        if segment_ramp is not None:
+            return segment_ramp
+        new_from = validated["ramp_up_new_from"]
+        if new_from is not None and commissioning >= new_from:
+            return validated["ramp_up_new"]
+        return validated["ramp_up"]
+
     annual = []
     issues = []
     if capacity is None:
@@ -720,7 +752,7 @@ def calculate_project_forecast(
                 if year < first_year:
                     continue
                 ramp_index = year - first_year
-                ramp_up = segment_ramp or validated["ramp_up"]
+                ramp_up = tranche_ramp(tranche["commissioning"])
                 ramp = ramp_up[ramp_index] if ramp_index < len(ramp_up) else ramp_up[-1]
                 availability = commissioning_availability_fraction(
                     tranche["commissioning"], year
