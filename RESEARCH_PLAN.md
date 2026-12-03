@@ -15,7 +15,7 @@ update* (AEMO 2026 FAU), Step Change, NEM.
 | FY26 average demand | ~0.58 GW | 0.56 GW (0.84 before item 2) |
 | FY26 consumption | 5.0 TWh | 4.9 TWh (7.4 before item 2) |
 | FY30 consumption | 15.5 TWh | 15.0 TWh (22.4 before item 2; 37.9 before items 4-6, maturity weighting and timing spread) |
-| FY36 consumption | 33.7 TWh | 66.7 TWh (100.1 before item 2; 202.8 before items 4-6) |
+| FY36 consumption | 33.7 TWh | 36.9 TWh (59.9 before the 3 Dec FY36 calibration; 100.1 before item 2; 202.8 before items 4-6) |
 
 Installed capacity matches, and since item 2 (mature utilisation 0.75 -> 0.50,
 medium) so do FY26 and FY30. The FY36 gap comes from the pipeline (items 4 to 6).
@@ -32,12 +32,31 @@ vintage ramps applied; metered FY25 3.9 TWh, medium 4.0):
 
 | TWh | FY26 | FY30 | FY36 |
 |---|---|---|---|
-| low | 4.3 | 13.1 | 41.6 |
-| medium | 4.9 | 17.8 | 59.9 |
-| high | 6.3 | 24.0 | 97.1 |
+| low | 4.3 | 13.1 | 28.9 |
+| medium | 4.9 | 17.3 | 36.9 |
+| high | 6.3 | 22.9 | 54.4 |
 | Oxford Step Change | 5.0 | 15.5 | 33.7 |
 | Oxford Slower Growth | n/a | 10.5 | 15.1 |
 | Oxford Accelerated Transition | n/a | 20.1 | 52.5 |
+
+**FY36 calibration (3 Dec 2026).** Steer: medium FY36 should sit near, but above,
+Oxford's Step Change (33.7). With every Development probability at zero, medium
+FY36 is 27.5 TWh (built and under-construction capacity only), so the pipeline
+had to contribute about 9 TWh, not 32. Changing probabilities alone needed
+advanced 0.15, half Oxford's 28% median completion. Instead the probabilities
+were lowered moderately and Development was made slower and more spread out
+(medium: advanced / progressing / early / stalled 0.30 / 0.18 / 0.09 / 0.02, was
+0.50 / 0.30 / 0.15 / 0.03; Development timing 4 years, was 3; spread equal over
+6 years, was 4; maturity delay 0 / 1 / 2 / 3 years, was 0 / 0 / 1 / 2). The same
+timing was applied to low (Development timing 5) and high (4) so the ordering
+holds, with probabilities low 0.25 / 0.12 / 0.05 / 0 and high 0.50 / 0.30 /
+0.15 / 0.03 (was 0.70 / 0.45 / 0.25 / 0.05). Result, TWh FY25 / FY26 / FY30 /
+FY36: low 3.5 / 4.3 / 13.1 / 28.9, medium 4.0 / 4.9 / 17.3 / 36.9 (9.5% above Step
+Change), high 5.1 / 6.3 / 22.9 / 54.4 (3.6% above Accelerated Transition). FY25
+and FY26 are unchanged; FY30 stays above Oxford in all three (10.5 / 15.5 / 20.1).
+Low and high were not part of the steer: low cannot go below its no-pipeline
+floor of 25.4 TWh, so it sits well above Slower Growth (15.1). The low and high
+settings are judgement calls to revisit.
 
 **Next, in priority order:**
 1. **FY36 pipeline volume: calibrated 3 Dec 2026 (medium 66.6 -> 50.9 TWh vs

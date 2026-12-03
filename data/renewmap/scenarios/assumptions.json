@@ -52,22 +52,24 @@
         "Decommissioned": null
       },
       "maturity_probability": {
-        "advanced": 0.5,
-        "progressing": 0.3,
-        "early": 0.15,
-        "stalled": 0.0
+        "advanced": 0.25,
+        "progressing": 0.12,
+        "early": 0.05,
+        "stalled": 0
       },
       "development_spread": [
-        0.25,
-        0.25,
-        0.25,
-        0.25
+        0.1667,
+        0.1667,
+        0.1667,
+        0.1667,
+        0.1667,
+        0.1665
       ],
       "maturity_delay_years": {
         "advanced": 0,
-        "progressing": 0,
-        "early": 1,
-        "stalled": 2
+        "progressing": 1,
+        "early": 2,
+        "stalled": 3
       },
       "ramp_up_new": [
         0.1429,
@@ -106,27 +108,29 @@
         "Operating": "operating",
         "Commissioning": 0,
         "Construction": 1,
-        "Development": 3,
+        "Development": 4,
         "Abandoned": null,
         "Decommissioned": null
       },
       "maturity_probability": {
-        "advanced": 0.5,
-        "progressing": 0.3,
-        "early": 0.15,
-        "stalled": 0.03
+        "advanced": 0.3,
+        "progressing": 0.18,
+        "early": 0.09,
+        "stalled": 0.02
       },
       "development_spread": [
-        0.25,
-        0.25,
-        0.25,
-        0.25
+        0.1667,
+        0.1667,
+        0.1667,
+        0.1667,
+        0.1667,
+        0.1665
       ],
       "maturity_delay_years": {
         "advanced": 0,
-        "progressing": 0,
-        "early": 1,
-        "stalled": 2
+        "progressing": 1,
+        "early": 2,
+        "stalled": 3
       },
       "ramp_up_new": [
         0.1667,
@@ -162,27 +166,29 @@
         "Operating": "operating",
         "Commissioning": 0,
         "Construction": 1,
-        "Development": 3,
+        "Development": 4,
         "Abandoned": null,
         "Decommissioned": null
       },
       "maturity_probability": {
-        "advanced": 0.7,
-        "progressing": 0.45,
-        "early": 0.25,
-        "stalled": 0.05
+        "advanced": 0.5,
+        "progressing": 0.3,
+        "early": 0.15,
+        "stalled": 0.03
       },
       "development_spread": [
-        0.25,
-        0.25,
-        0.25,
-        0.25
+        0.1667,
+        0.1667,
+        0.1667,
+        0.1667,
+        0.1667,
+        0.1665
       ],
       "maturity_delay_years": {
         "advanced": 0,
-        "progressing": 0,
-        "early": 1,
-        "stalled": 2
+        "progressing": 1,
+        "early": 2,
+        "stalled": 3
       },
       "ramp_up_new": [
         0.2,

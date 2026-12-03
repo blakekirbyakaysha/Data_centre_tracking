@@ -1,8 +1,8 @@
 # Handoff: data centre demand model (3 Dec 2026)
 
 Read this first, then `RESEARCH_PLAN.md` for the evidence behind each number and
-`README.md` for how the tools work. Everything below is **uncommitted** (8 modified
-files, 73 tests passing).
+`README.md` for how the tools work. The FY36 calibration (below) is **uncommitted**
+(`assumptions.json`, `RESEARCH_PLAN.md`, this file); 73 tests passing.
 
 ## State in one table
 
@@ -10,16 +10,19 @@ Snapshot `20261202T223120917703Z`. NEM, TWh per financial year.
 
 | | FY25 | FY26 | FY30 | FY36 |
 |---|---|---|---|---|
-| Low | 3.5 | 4.3 | 13.1 | 41.6 |
-| Medium | 4.0 | 4.9 | 17.8 | 59.9 |
-| High | 5.1 | 6.3 | 24.0 | 97.1 |
+| Low | 3.5 | 4.3 | 13.1 | 28.9 |
+| Medium | 4.0 | 4.9 | 17.3 | 36.9 |
+| High | 5.1 | 6.3 | 22.9 | 54.4 |
 | Metered / Oxford 2026 Step Change | 3.9 | 5.0 | 15.5 | 33.7 |
 | Oxford Slower Growth / Accelerated Transition | | | 10.5 / 20.1 | 15.1 / 52.5 |
 
 - Medium matches metered FY25 (+3%) and FY26 (-1%), and FY30 is above Oxford in all
   three scenarios, which is what the user asked for.
-- **FY36 is above Oxford in every scenario.** Medium 59.9 is above even Accelerated
-  Transition (52.5); high is 1.8x it. This is the main thing still uncalibrated.
+- **FY36 (calibrated 3 Dec, per the user's steer):** medium 36.9 sits just above
+  Step Change (33.7), and high 54.4 just above Accelerated Transition (52.5). Low
+  (28.9) cannot go lower: its no-pipeline floor is 25.4, against Slower Growth 15.1.
+  Low and high were adjusted only to keep the ordering and were not specified by the
+  user, so they are judgement calls.
 
 ## What changed this session
 
@@ -36,8 +39,11 @@ Snapshot `20261202T223120917703Z`. NEM, TWh per financial year.
 Current assumptions (details and sources in the plan):
 
 - **Maturity probability** (advanced / progressing / early / stalled; the chance a
-  Development-stage project is built): low 0.5 / 0.3 / 0.15 / 0, medium
-  0.5 / 0.3 / 0.15 / 0.03, high 0.7 / 0.45 / 0.25 / 0.05.
+  Development-stage project is built): low 0.25 / 0.12 / 0.05 / 0, medium
+  0.30 / 0.18 / 0.09 / 0.02, high 0.50 / 0.30 / 0.15 / 0.03. Advanced 0.30 is close to
+  Oxford's 28% median completion.
+- **Development timing** (all scenarios): spread equal over 6 years, maturity delay
+  0 / 1 / 2 / 3 years; years to Development timing low 5, medium 4, high 4.
 - **Ramp years** (older / newer capacity, newer = commissioned from 1 Jul 2022):
   low 12 / 7, medium 10 / 6, high 8 / 5. Newer = Oxford 2026 mean 7.1 x 1.2 / 1.0 /
   0.8. Older was fitted to metered FY25 and FY26 together (two parameters, two
@@ -64,19 +70,15 @@ no analyst values were dropped (it has been clean each time).
 
 ## Open items, in suggested order
 
-1. **Commit.** Nothing from this session is committed. The changes split naturally
-   into: README cleanup; data refresh and overrides; segment feature; vintage ramp;
-   scenario assumptions. The user decides how to group them.
-2. **FY36 pipeline volume.** With every Development probability set to zero (only
-   Operating, Commissioning and Construction), the current settings give FY30 / FY36
-   of 13.1 / 25.4 (low), 17.3 / 27.5 (medium) and 22.9 / 32.7 (high). So FY30 is
-   almost entirely built and under-construction capacity (medium FY30 is above
-   Oxford's 15.5 even with no pipeline), and Step Change's 33.7 at FY36 would need
-   Development probabilities near zero, which contradicts Oxford's 28% median.
-   The decision for the user: should FY36 sit at Accelerated Transition (52.5) or
-   Step Change? Medium is currently 59.9. Levers: maturity probabilities,
-   Development spread and delay, Construction weighting (little leverage), and
-   possibly a scenario allocation like Oxford's (stage cut-offs, unreadable from the PDF text).
+1. **Commit** the FY36 calibration (`assumptions.json`, `RESEARCH_PLAN.md`,
+   `HANDOFF.md`). Everything earlier is committed.
+2. **FY36 pipeline volume: done** (see the table above). With every Development
+   probability at zero the medium FY36 is 27.5 TWh, so the 36.9 result needs about 9
+   TWh from the pipeline. Still open: whether low and high should follow the same
+   logic (low is at its floor; high could instead be set well above Accelerated
+   Transition), and whether the slower Development timing (4 years, spread over 6)
+   is realistic for data centres; the evidence for it is only that it hits the target
+   at moderate probabilities.
 3. **NGER overshoot** (FY25, medium): NEXTDC 1.17x, AirTrunk 1.27x, CDC 1.35x, Equinix
    0.84x. Audit found no major phase-data error. Open: AirTrunk quotes IT MW and its own
    figures imply PUE about 1.2 against the model's 1.35; CDC's "built MW" includes
