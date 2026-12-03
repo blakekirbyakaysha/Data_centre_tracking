@@ -109,8 +109,8 @@ Edit `data/manual_overrides.csv` to correct or fill project data without
 changing the preserved Renewmap snapshots. Match each row by the project's
 stable Renewmap `id` in `project_id`; use one row per project. Supported
 override columns are `capacity_mw`, `capacity_basis`, `rez`, `aemo_rez`,
-`aemo_sub_region`, `state`, `council_area`, `network`, and
-`commissioning_date`. Set `capacity_basis` to `IT load` or `Facility load`
+`aemo_sub_region`, `state`, `council_area`, `network`, `commissioning_date`,
+`da_submission_date`, `da_approval_date` and `maturity`. Set `capacity_basis` to `IT load` or `Facility load`
 only when verified; leave it blank when unknown. Unclassified capacity remains
 flagged in reports and forecasts. `notes` is for analyst context. Leave other
 cells empty to retain the snapshot value. Capacity must be a finite,
@@ -149,10 +149,6 @@ corrections are not mistaken for changes made by Renewmap.
 Reports include `capacity_by_load_basis.csv` and a matching section in
 `monthly_update.md`. These classify the raw Renewmap MW values as IT load,
 facility load, or unclassified; they do not convert the capacity totals.
-Forecasts cover NEM-connected projects only. Projects whose network (after
-overrides) is anything other than `NEM` are left out and listed in
-`excluded_non_nem_projects` in `forecast.json`; projects with no network recorded
-are kept so the gap stays visible.
 
 Facility load is defined as IT load x PUE (IT plus cooling and supporting
 systems). Forecasts therefore apply PUE to registered IT load only; facility
@@ -169,140 +165,6 @@ reported as `commissioning_date_source` (`renewmap`, `da_inferred` or
 
 `basis_confidence` and `basis_evidence` in the override CSV record the research
 behind a `capacity_basis`; they are kept for audit and never applied.
-
-Each report run also writes `run_manifest.json`. It records the run ID,
-snapshots used, and archived output filenames. A timestamped copy of every
-report run is stored in `data/renewmap/reports/archive/<run-id>/`; the top-level
-report files remain the latest-run convenience copies. If a report set existed
-before the manifest was introduced, it is retained under a `pre-manifest-*`
-archive entry.
-
-## Maintain manual overrides
-
-Edit `data/manual_overrides.csv` to correct or fill project data without
-changing the preserved Renewmap snapshots. Match each row by the project's
-stable Renewmap `id` in `project_id`; use one row per project. Supported
-override columns are `capacity_mw`, `capacity_basis`, `rez`, `aemo_rez`,
-`aemo_sub_region`, `state`, `council_area`, `network`, and
-`commissioning_date`. Set `capacity_basis` to `IT load` or `Facility load`
-only when verified; leave it blank when unknown. Unclassified capacity remains
-flagged in reports and forecasts. `notes` is for analyst context. Leave other
-cells empty to retain the snapshot value. Capacity must be a finite,
-non-negative MW value.
-
-After refreshing the snapshot, rebuild the review list from the latest saved
-Renewmap payload with:
-
-```powershell
-python manual_overrides.py data/renewmap_projects.json --output data/manual_overrides.csv
-```
-
-This command does not contact Renewmap. It reads `data/renewmap_projects.json`,
-selects data-centre projects that need review, and rewrites
-`data/manual_overrides.csv` with their IDs and current source context. It does
-not guess or fill override values. Any values and notes you have entered are
-preserved. Empty rows that no longer meet the review criteria are removed.
-
-The review list includes projects missing capacity or with an unclassified
-capacity load basis, forecast timing that cannot be supplied by an existing
-status assumption, operating projects without an explicit commissioning/
-operation date, an approval datetime for an approved DA, or core report fields
-(status, DA status, network, state, region, or council area). Operating
-projects are listed without a date because the forecast otherwise treats them
-as already fully ramped. The
-`existing_commissioning_date` column shows a date already present in Renewmap;
-enter a researched date in `commissioning_date` to model the ramp from that
-date. Sparse optional groupings such as REZ and postcode do not by themselves
-add every project to the list.
-
-Report summaries and demand forecasts apply these overrides automatically.
-For another CSV, pass `--overrides path\to\file.csv` to either command. Snapshot
-comparisons continue to compare the original Renewmap data, so analyst
-corrections are not mistaken for changes made by Renewmap.
-
-Reports include `capacity_by_load_basis.csv` and a matching section in
-`monthly_update.md`. These classify the raw Renewmap MW values as IT load,
-facility load, or unclassified; they do not convert the capacity totals.
-Facility load is defined as IT load x PUE (IT plus cooling and supporting
-systems). Forecasts therefore apply PUE to registered IT load only; facility
-load is used as-is and is never uplifted again. Capacity with no recorded basis
-is modelled as facility load and flagged `unclassified_capacity_basis`.
-
-Ramp start is taken from, in order: `commissioning_date` (override or Renewmap),
-else the later of the status assumption and the DA-derived earliest date (DA
-approval date, or DA submission date + `da_approval_years`, plus `build_years`;
-both set per scenario in `assumptions.json`). DA dates only delay a project and
-never bring it forward; operating projects are not affected. The result is
-reported as `commissioning_date_source` (`renewmap`, `da_inferred` or
-`status_assumption`).
-
-`basis_confidence` and `basis_evidence` in the override CSV record the research
-behind a `capacity_basis`; they are kept for audit and never applied.
-`import_research.py` folds a research workbook into the CSV:
-
-```powershell
-python import_research.py projects_check.xlsx --working-xlsb data\manual_overrides_working.xlsb
-```
-
-It sets only blank cells (use `--replace` to overwrite), leaves unresolved bases
-blank, and writes a capacity only when it differs from the Renewmap snapshot.
-
-Each report run also writes `run_manifest.json`. It records the run ID,
-snapshots used, and archived output filenames. A timestamped copy of every
-report run is stored in `data/renewmap/reports/archive/<run-id>/`; the top-level
-report files remain the latest-run convenience copies. If a report set existed
-before the manifest was introduced, it is retained under a `pre-manifest-*`
-archive entry.
-
-## Maintain manual overrides
-
-Edit `data/manual_overrides.csv` to correct or fill project data without
-changing the preserved Renewmap snapshots. Match each row by the project's
-stable Renewmap `id` in `project_id`; use one row per project. Supported
-override columns are `capacity_mw`, `capacity_basis`, `rez`, `aemo_rez`,
-`aemo_sub_region`, `state`, `council_area`, `network`, and
-`commissioning_date`. Set `capacity_basis` to `IT load` or `Facility load`
-only when verified; leave it blank when unknown. Unclassified capacity remains
-flagged in reports and forecasts. `notes` is for analyst context. Leave other
-cells empty to retain the snapshot value. Capacity must be a finite,
-non-negative MW value.
-
-After refreshing the snapshot, rebuild the review list from the latest saved
-Renewmap payload with:
-
-```powershell
-python manual_overrides.py data/renewmap_projects.json --output data/manual_overrides.csv
-```
-
-This command does not contact Renewmap. It reads `data/renewmap_projects.json`,
-selects data-centre projects that need review, and rewrites
-`data/manual_overrides.csv` with their IDs and current source context. It does
-not guess or fill override values. Any values and notes you have entered are
-preserved. Empty rows that no longer meet the review criteria are removed.
-
-The review list includes projects missing capacity or with an unclassified
-capacity load basis, forecast timing that cannot be supplied by an existing
-status assumption, operating projects without an explicit commissioning/
-operation date, an approval datetime for an approved DA, or core report fields
-(status, DA status, network, state, region, or council area). Operating
-projects are listed without a date because the forecast otherwise treats them
-as already fully ramped. The
-`existing_commissioning_date` column shows a date already present in Renewmap;
-enter a researched date in `commissioning_date` to model the ramp from that
-date. Sparse optional groupings such as REZ and postcode do not by themselves
-add every project to the list.
-
-Report summaries and demand forecasts apply these overrides automatically.
-For another CSV, pass `--overrides path\to\file.csv` to either command. Snapshot
-comparisons continue to compare the original Renewmap data, so analyst
-corrections are not mistaken for changes made by Renewmap.
-
-Reports include `capacity_by_load_basis.csv` and a matching section in
-`monthly_update.md`. These classify the raw Renewmap MW values as IT load,
-facility load, or unclassified; they do not convert the capacity totals.
-Forecasts apply PUE to registered IT load and the scenario's IT-load fraction
-to registered facility load. Unclassified capacity retains the historical
-facility-capacity assumption and is flagged for review.
 
 Each report run also writes
 `data/renewmap/reports/manual_override_source_updates.csv`. It lists manual
@@ -326,6 +188,11 @@ model is separate from Renewmap snapshots. Capacity is MW; annual demand is
 MWh/year; PUE is a facility-to-IT demand ratio; utilisation and probability
 are fractions. Missing capacity or commissioning dates are identified rather
 than invented.
+
+Forecasts cover NEM-connected projects only. Projects whose network (after
+overrides) is anything other than `NEM` are left out and listed in
+`excluded_non_nem_projects` in `forecast.json`; projects with no network recorded
+are kept so the gap stays visible.
 
 Forecast years are Australian financial years ending 30 June: `--start-year
 2026` is FY2025-26 (1 July 2025 to 30 June 2026). A project contributes from
@@ -414,6 +281,7 @@ data/
   renewmap_api_key.txt
   renewmap_projects.json
   manual_overrides.csv
+  capacity_phases.csv
   renewmap/
     snapshots/
     comparisons/
