@@ -13,9 +13,9 @@ update* (AEMO 2026 FAU), Step Change, NEM.
 | FY26 installed IT capacity | 1.4 GW | 1.61 GW IT-equivalent |
 | FY26 rated (facility) capacity | 2.2 GW | 2.17 GW facility-equivalent |
 | FY26 average demand | ~0.58 GW | 0.56 GW (0.84 before item 2) |
-| FY26 consumption | 5.0 TWh | 4.9 TWh (7.4 before item 2) |
-| FY30 consumption | 15.5 TWh | 15.1 TWh (17.3 before the 3 Dec Construction audit; 22.4 before item 2; 37.9 before items 4-6, maturity weighting and timing spread) |
-| FY36 consumption | 33.7 TWh | 35.9 TWh (46.4 before the 3 Dec Construction audit and pipeline recalibration; 59.9 before the first FY36 calibration; 100.1 before item 2; 202.8 before items 4-6) |
+| FY26 consumption | 5.0 TWh | 5.0 TWh (4.9 before the monthly engine; 7.4 before item 2) |
+| FY30 consumption | 15.5 TWh | 15.5 TWh (14.1 after the monthly engine, before the medium re-grade; 15.1 before the monthly engine; 17.3 before the 3 Dec Construction audit; 22.4 before item 2; 37.9 before items 4-6, maturity weighting and timing spread) |
+| FY36 consumption | 33.7 TWh | 36.8 TWh (35.1 before the medium re-grade; 35.9 before the monthly engine; 46.4 before the 3 Dec Construction audit and pipeline recalibration; 59.9 before the first FY36 calibration; 100.1 before item 2; 202.8 before items 4-6) |
 
 Installed capacity matches, and since item 2 (mature utilisation 0.75 -> 0.50,
 medium) so do FY26 and FY30. The FY36 gap comes from the pipeline (items 4 to 6).
@@ -31,12 +31,83 @@ mature `utilization` to low 0.45 / medium 0.50 / high 0.60. Results as at
 
 | TWh | FY26 | FY30 | FY36 |
 |---|---|---|---|
-| low | 4.3 | 12.0 | 27.0 |
-| medium | 4.9 | 15.1 | 35.9 |
-| high | 6.3 | 20.1 | 55.2 |
+| low | 4.8 | 11.5 | 25.6 |
+| medium | 5.0 | 15.5 | 36.8 |
+| high | 5.2 | 20.7 | 54.9 |
 | Oxford Step Change | 5.0 | 15.5 | 33.7 |
-| Oxford Slower Growth | n/a | 10.5 | 15.1 |
-| Oxford Accelerated Transition | n/a | 20.1 | 52.5 |
+| Oxford Slower Growth | 5.0 | 10.5 | 15.1 |
+| Oxford Accelerated Transition | 5.0 | 20.1 | 52.5 |
+
+(Updated after the monthly engine and scenario restructure below. Before it:
+low 4.3 / 12.0 / 27.0, medium 4.9 / 15.1 / 35.9, high 6.3 / 20.1 / 55.2.)
+
+**Monthly engine and scenario restructure (3 Dec 2026, later session).**
+- *Monthly time step* (the forecast feeds a 3-year medium-term model). Demand is
+  calculated by calendar month from each start date. A `ramp_up` entry is the
+  average share over an operating year, as in Oxford's annual model, so a linear
+  N-year ramp is `(t + 0.5) / N` monthly. An "end of operating year" reading was
+  tried first: it made every ramp about half a year slower than the annual model
+  and medium FY26 fell to 4.2 TWh, so it was dropped. The old annual engine also
+  counted ramp years from 1 July rather than the start month, which ran
+  mid-year openings about half a year fast. Removing that is the main reason
+  medium FY30 fell from 15.1 to 14.1.
+- *Existing-fleet inputs held flat* (FY26 is metered: ESOO has 5.03 in all three
+  scenarios, ours was 4.3 / 4.9 / 6.3). PUE 1.35, existing utilisation 0.50 and
+  the older ramp are now the same in every scenario. The older ramp was refitted
+  with utilisation fixed at 0.50: 8 years gives FY25 4.12 (metered 3.9) and FY26
+  4.97 (5.0); 9 years gives 3.93 / 4.79. FY26 was weighted as the latest actual.
+- *PUE evidence* (rated facility MW / IT MW, planning documents): Marsden Park
+  720/504 = 1.43; IREN Bundey 800/550 = 1.45 (halls don't reconcile; caution);
+  Wetherill Park 238/170 = 1.40 (portal description, ambiguous); CDC Kemps
+  Creek 1,400/1,008 = 1.39 (news, indicative); Davis Road 180/132 = 1.36;
+  AirTrunk SYD3 400/330 = 1.21; Glendenning Rd 235/193.6 = 1.21 (news summary of
+  the EIS). Median 1.39, range 1.21-1.45. Annual design PUE commitments (NABERS
+  5-star) 1.26-1.35 are a lower bound. The NEXTDC S4 EIS Appendix II (Aurecon
+  maximum demand table) probably has another pair but was too large to fetch.
+- *Utilisation varies only for new capacity* (`utilization_new`, from 1 Jul 2026,
+  i.e. not yet metered): low 0.45 / medium 0.50 / high 0.60. This is our own
+  deviation; Oxford holds mature load constant. Reasoning: mature draw ÷ rated
+  depends on vacancy, how hard tenants run leased capacity, and rated headroom.
+  AI training runs near-flat and is pre-leased in a tight market (EPRI US
+  hyperscale 75%, colocation 57%; NEXTDC facility draw ÷ billed 0.61-0.66), which
+  supports 0.60 for high. Oversupply, contracted-but-idle capacity and
+  inference/enterprise loads support 0.45 for low (Oxford's lowest type, Ireland
+  national about 0.44).
+- *DA double count fixed.* For Development projects with DA dates, the DA floor
+  (approval or submission + 1.5, plus 2 build) now applies after the maturity
+  delay as a floor, not before it as a new base. 17 "progressing" projects
+  (e.g. Redbank, lodged Nov 2026) move from about May 2031 to Dec 2030.
+- *Policy risk on DAs not yet lodged.* Government intervention is most likely to
+  hit proposals not yet lodged (user, 3 Dec). The `early` rating (DA Not
+  Submitted, plus manual equivalents such as CDC Kemps Creek) carries it through
+  `maturity_delay_years.early`: low 3 (tighter approval regime), medium 2, high 1
+  (fast-tracking). `early` probability stays 0.03 / 0.054 / 0.09. DAs under
+  assessment are left alone.
+- *High recalibrated to FY30 Accelerated Transition:* Development first load 2
+  years after the snapshot (was 3) plus the early delay above: FY30 20.69 (target
+  at least 20.07).
+- *Marsden Park:* the uplift to 743.5 MW IT is CDC's separate "Stage 2" SSD,
+  pre-lodgement and in community engagement (user, 3 Dec). It is now a planned
+  phase with its own `early` rating (new optional `maturity` column in
+  `capacity_phases.csv`). 239.5 MW IT at the site's approved ratio 1.43 = 342 MW
+  facility; project total 1,072 MW facility. Its probability falls from 0.18
+  (it had taken the project's approved rating) to 0.054.
+- *Medium re-grade (applied, user approved).* After the monthly engine medium FY30
+  was 14.14. Oxford: existing sites and likely expansions are 57% of raw Project
+  Approach growth to FY30, so prospective projects about 43%; ours gave Development
+  4%, because we delay dates (timing + maturity delay) and also cut probability,
+  whereas Oxford uses NSP start dates and puts doubt in probability. Applied to
+  medium: Development first load 2 years (DA-approved project + 2-year build, as in
+  the build default and the Construction audit's 2-3 years); delays unchanged
+  (assessment +1 = remaining approval; not lodged +2 = lodge and approve);
+  probabilities advanced 0.28 (Oxford's median progression probability), progressing
+  0.10, early 0.04 (Oxford: very early projects most likely withdrawn). Result FY30
+  15.47, FY36 36.80. Rejected: no delay for DAs in assessment (undated ones would
+  first draw load in Dec 2028, before approval and a build could finish); newer ramp
+  5 years (FY26 5.24, breaks the metered fit); undated Construction at 0 years;
+  Construction probability 1.0. Context for internal use: ESOO is a 50/50 blend of
+  the Project Approach and an Economic Approach, adopted because the pipeline may
+  overstate demand; this model is project-only.
 
 **FY36 calibration (3 Dec 2026, revised).** Steer: medium FY36 near, but above,
 Oxford's Step Change (33.7). The first attempt (36.9 TWh) used a 6-year

@@ -57,15 +57,16 @@ INT_YEARS = YEARS
 # What each parameter means and where its number came from. Basis text restates
 # what RESEARCH_PLAN.md and HANDOFF.md record; it is not new evidence.
 BASIS = {
-    "utilization": "Calibrated with the ramps so medium matches metered NEM consumption in FY25 (3.9 TWh) and FY26 (5.0 TWh). RESEARCH_PLAN item 2.",
-    "pue": "Planning assumption. AirTrunk's own figures imply about 1.2 against the 1.35 used for medium (HANDOFF item 3).",
-    "ramp_old_years": "Older capacity (commissioned before the cut-off, and undated Operating projects). Fitted to metered FY25 and FY26 together: two parameters, two points, so not validated.",
+    "utilization": "AEMO ESOO 2026 'around 50%'; Oxford 2026 mature load 51/47/45% by type; Equinix's mature fleet lands on NGER at 0.5. Same in every scenario because it applies to capacity already in metered data (FY25 3.9, FY26 5.0 TWh). RESEARCH_PLAN item 2.",
+    "utilization_new": "Our own deviation from Oxford, which holds mature load constant. Only capacity not yet metered. Low 45%: Oxford's lowest type, Ireland national ~44%, oversupply and contracted-but-idle capacity. High 60%: AI training runs near-flat (EPRI US hyperscale 75%, colocation 57%; NEXTDC facility draw / billed 0.61-0.66), pre-leased capacity in a tight market.",
+    "pue": "Rated facility MW / IT MW from Australian planning documents: Marsden Park 1.43, IREN Bundey 1.45, Wetherill Park 1.40, Kemps Creek 1.39, Davis Road 1.36, AirTrunk SYD3 1.21, Glendenning Rd 1.21 (median 1.39). Same in every scenario: it converts capacity, it is not a scenario driver.",
+    "ramp_old_years": "Older capacity (commissioned before the cut-off, and undated Operating projects). Same in every scenario. Fitted to metered data with utilisation fixed at 50%: 8 years gives FY25 4.12 (metered 3.9) and FY26 4.97 (5.0); FY26 weighted as the latest actual.",
     "ramp_new_years": "Oxford Economics 2026 median ramp of 6 years x 1.2 / 1.0 / 0.8 (slower / central / faster). Oxford's mean is 7.1; 7 years for medium would lower FY30 by about 1.7 TWh.",
     "ramp_new_from": "Follows Oxford's 2025 Rapid AI convention: capacity from 1 Jul 2022 ramps faster.",
     "status_probability": "Planning assumption: the share of capacity at this status that is built.",
     "project_probability": "Used only for a project whose status is not listed above and that has no maturity rating.",
-    "status_timing": "Years after the snapshot date that capacity at this status is assumed to start. Development is then moved by the maturity delay (see Development sheet). DA-approved Development first draws load 3 years out in medium.",
-    "da_defaults": "Not set in the JSON; the forecast uses these defaults. Used only where a project has a DA date, to work out the earliest feasible commissioning.",
+    "status_timing": "Years after the snapshot date that capacity at this status is assumed to start. Development is then moved by the maturity delay (see Development sheet). DA-approved Development first draws load 2 years out in medium and high (a 2-year build, as in the DA build default and the Construction audit's 2-3 years), 4 in low.",
+    "da_defaults": "Not set in the JSON; the forecast uses these defaults. Used only where a Development project has a DA date: the earliest feasible date is a floor on the maturity-delayed date, not added to it (fixed 3 Dec 2026; it used to count the approval wait twice).",
 }
 
 
@@ -311,15 +312,21 @@ def build_scenarios(wb, assumptions, ramp_refs):
     units = assumptions.get("units", {})
     section(ws, row, "Demand per MW of capacity", last_col)
     row += 1
-    line("Utilisation", "utilization", [scenarios[n]["utilization"] for n in SCENARIOS], PCT,
+    line("Utilisation, existing capacity", "utilization", [scenarios[n]["utilization"] for n in SCENARIOS], PCT,
          units.get("utilization", ""), BASIS["utilization"])
+    line("Utilisation, new capacity", "utilization_new",
+         [scenarios[n].get("utilization_new", scenarios[n]["utilization"]) for n in SCENARIOS], PCT,
+         units.get("utilization_new", ""), BASIS["utilization_new"])
+    line("New-capacity utilisation from", "utilization_new_from",
+         [as_date(scenarios[n].get("utilization_new_from", "")) for n in SCENARIOS], "d mmm yyyy",
+         units.get("utilization_new_from", ""), "First month after the last metered financial year (FY26).")
     line("PUE", "pue", [scenarios[n]["pue"] for n in SCENARIOS], RATIO, units.get("pue", ""), BASIS["pue"])
 
     section(ws, row, "Ramp-up (how fast new load builds to mature load)", last_col)
     row += 1
     line("Older capacity: years to full", "ramp_up (length)",
          [f"={ramp_refs[(n, 'ramp_up')]}" for n in SCENARIOS], INT_YEARS,
-         "Number of financial years in the ramp. The year-by-year shares are on the Ramp-up sheet.",
+         "Number of years in the ramp. Each share is the average over an operating year from the start date; monthly, a linear N-year ramp reaches full load N - 0.5 years in. The shares are on the Ramp-up sheet.",
          BASIS["ramp_old_years"], fonts=[CROSS] * 3)
     line("Newer capacity: years to full", "ramp_up_new (length)",
          [f"={ramp_refs[(n, 'ramp_up_new')]}" for n in SCENARIOS], INT_YEARS,
@@ -341,7 +348,7 @@ def build_scenarios(wb, assumptions, ramp_refs):
     line("Any other status", "project_probability", [scenarios[n]["project_probability"] for n in SCENARIOS], PCT,
          "Fallback probability.", BASIS["project_probability"])
     line("Development", "maturity_probability", ["Development sheet"] * 3, None,
-         "Weighted by maturity rating instead of a single number. Planned phases of Construction campuses use these too.", "Recalibrated 3 Dec 2026 (x0.6, after the Construction audit) so medium FY36 sits just above Oxford Step Change (33.7 TWh). Justified by MW-weighted pipeline realisation, not Oxford's 28% count median.",
+         "Weighted by maturity rating instead of a single number. Planned phases of Construction campuses use these too.", "Low and high: x0.6 of the earlier set (3 Dec 2026, after the Construction audit). Medium re-graded 3 Dec 2026 (later): advanced 0.28 = Oxford 2026 median progression probability; in assessment 0.10; not lodged 0.04 (Oxford: very early projects most likely withdrawn; also carries policy risk). Medium FY30 15.47 (ESOO Step Change 15.45), FY36 36.8.",
          fonts=[MUTED] * 3)
 
     section(ws, row, "Timing (years after the snapshot date)", last_col)
@@ -370,16 +377,18 @@ def build_scenarios(wb, assumptions, ramp_refs):
     section(ws, row, "Rules fixed in code (not in the JSON)", last_col)
     row += 1
     fixed = [
-        ("Hours per year", "HOURS_PER_YEAR", 8760, "0", "Average MW x 8,760 = MWh per financial year.", ""),
+        ("Time step", "monthly", "calendar month", None,
+         "Demand is calculated for each month from each start date; MWh = average MW x hours in the month (leap years included). A financial year is the sum of its months.",
+         "monthly_totals.csv gives NEM and each region by month and scenario, for the 3-year medium-term model."),
         ("IT-load capacity", "capacity basis", "x PUE", None,
          "Capacity recorded as IT load is multiplied by PUE to give facility load; facility-load capacity is used as is.",
          "Basis per project comes from capacity_basis in the overrides (see Project overrides), else Renewmap fields."),
         ("Unknown capacity basis", "capacity basis", "facility", None,
          "Capacity with no recorded basis is treated as facility load and flagged for review.", ""),
         ("Average demand", "formula", "MW x util x ramp x prob", None,
-         "Facility MW x utilisation x ramp share x probability = average MW in a year.", ""),
+         "Facility MW x utilisation x ramp share x probability = average MW in a month.", ""),
         ("Phases", "capacity_phases.csv", "per phase", None,
-         "Each phase ramps from its own date. Built = Operating; under construction = Construction probability and timing; planned = Development maturity probability and, if undated, Development timing. MW not covered by phases becomes a planned remainder.",
+         "Each phase ramps from its own date. Built = Operating; under construction = Construction probability and timing; planned = Development maturity probability and, if undated, Development timing. A planned phase's own maturity (e.g. an expansion not yet lodged) replaces the project's. MW not covered by phases becomes a planned remainder.",
          "See the Capacity phases sheet."),
         ("Project status", "manual_overrides.csv", "not overridable", None,
          "project_status in the overrides file is context only. To treat a Construction project as Development, add an undated planned phase for its capacity.", ""),
@@ -455,12 +464,15 @@ def build_phases(wb, path: Path):
     for row in rows:
         status = (row.get("status") or "").casefold()
         row["weighted_as"] = PHASE_WEIGHTING.get(status, "")
+        if row.get("maturity"):
+            row["weighted_as"] += f" (own rating: {row['maturity']})"
         row["timing"] = row.get("first_operation_date") or (
             "Development timing" if status == "planned" else "Construction timing")
     columns = [
         ("Project", "project_name", BODY, None), ("Phase", "phase", INPUT, None),
         ("MW", "capacity_mw", INPUT, "0.0"), ("First operation", "first_operation_date", INPUT, None),
-        ("Status", "status", INPUT, None), ("Weighted as", "weighted_as", FORMULA, None),
+        ("Status", "status", INPUT, None), ("Maturity", "maturity", INPUT, None),
+        ("Weighted as", "weighted_as", FORMULA, None),
         ("Timed from", "timing", FORMULA, None), ("Confidence", "confidence", INPUT, None),
         ("Source", "source", BODY, None), ("Notes", "notes", BODY, None), ("Project ID", "project_id", MUTED, None),
     ]
@@ -468,7 +480,7 @@ def build_phases(wb, path: Path):
                 "One row per build phase; phase MW are in the project's load basis (IT or facility). Rows from the "
                 "3 Dec 2026 Construction audit say so in Notes. 'Weighted as' and 'Timed from' restate the rule in "
                 "code; they are not inputs.",
-                columns, rows, [34, 30, 9, 14, 18, 30, 20, 11, 40, 90, 38], wrap_cols=("notes", "source"))
+                columns, rows, [34, 30, 9, 14, 18, 11, 30, 20, 11, 40, 90, 38], wrap_cols=("notes", "source"))
 
 
 def build_overrides(wb, path: Path):

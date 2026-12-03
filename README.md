@@ -180,7 +180,7 @@ Edit the planning assumptions in
 `data/renewmap/scenarios/assumptions.json`, then run:
 
 ```powershell
-python renewmap_forecast.py data/renewmap/snapshots/SNAPSHOT.json --start-year 2026 --end-year 2035
+python renewmap_forecast.py data/renewmap/snapshots/SNAPSHOT.json --start-year 2026 --end-year 2035 [--project-months]
 ```
 
 Forecast JSON and CSV files are written to `data/renewmap/scenarios/`. The
@@ -195,9 +195,21 @@ overrides) is anything other than `NEM` are left out and listed in
 are kept so the gap stays visible.
 
 Forecast years are Australian financial years ending 30 June: `--start-year
-2026` is FY2025-26 (1 July 2025 to 30 June 2026). A project contributes from
-its commissioning month to the end of that financial year, and each `ramp_up`
-step is one financial year.
+2026` is FY2025-26 (1 July 2025 to 30 June 2026). Demand is calculated **by
+calendar month**: each capacity tranche contributes from its commissioning month,
+and a financial year is the sum of its months (MWh use actual hours per month).
+Each `ramp_up` entry is the average share of mature load over one operating year
+counted from the start date, as in an annual model; monthly, the share runs
+linearly through the middle of each operating year, so a linear N-year ramp is
+`(t + 0.5) / N` and reaches mature load N - 0.5 years after the start.
+
+Monthly outputs (for the 3-year medium-term model):
+
+- `monthly_totals.csv`: scenario, region (`NEM`, `NSW` incl. ACT, `VIC`, `QLD`,
+  `SA`, `TAS`, `Other` = no state or outside the five regions), month
+  (`YYYY-MM`), financial year, average MW and MWh. Always written.
+- `project_month_forecast.csv`: the same by project. Large, so written only with
+  `--project-months`. Per-project months are never put in `forecast.json`.
 
 Status-based timing in `status_timing_years` (for projects with no
 commissioning date) is counted from the as-of date, which defaults to the
@@ -231,7 +243,10 @@ Development projects timed by `status_timing_years` (or by the DA-derived
 floor) and undated `planned` phases, including remainders:
 
 - `maturity_delay_years` delays the Development timing date by rating (e.g.
-  early +1 year, stalled +2).
+  early +1 year, stalled +2). Where the project has DA dates, the DA-derived
+  earliest date (approval, or submission + `da_approval_years`, plus
+  `build_years`) is then applied as a floor: the later of the two is used.
+  The two are not added, since both stand for the wait for approval.
 - `development_spread` then splits the capacity across consecutive years from
   that date. For example, `[0.25, 0.25, 0.25, 0.25]` lands a quarter at +0,
   +1, +2 and +3 years, and each share ramps from its own date.
@@ -275,12 +290,18 @@ or `D/MM/YYYY`; both must be given together):
   that segment's capacity and takes precedence over vintage.
 - A scenario without these settings behaves as before.
 
-Current settings, ramp years (older / newer), cut-off 1 Jul 2022: low 12 / 7,
-medium 10 / 6, high 8 / 5. The newer figures are Oxford Economics' 2026 Step
+`pue_new` and `pue_new_from` work the same way for PUE (IT-load capacity only; grid-rated
+capacity is capped, so PUE does not change its load). No scenario sets them; the driver
+analysis uses them for a cooling sensitivity (liquid cooling 1.25 / dry cooling under water
+limits 1.45).
+
+Current settings, ramp years (older / newer), cut-off 1 Jul 2022: low 8 / 7,
+medium 8 / 6, high 8 / 5. The newer figures are Oxford Economics' 2026 Step
 Change **median** ramp of 6 years x 1.2 / 1.0 / 0.8 (Slower Growth 20% slower,
-Accelerated Transition 20% faster). Oxford's mean is 7.1 years; using it (7 years
-for medium) lowers medium FY30 by about 1.7 TWh. The older figures were fitted so that medium matches
-metered NEM consumption in FY25 (3.9 TWh) and FY26 (5.0 TWh) together. The
+Accelerated Transition 20% faster). Oxford's mean is 7.1 years. The older ramp
+is the same in every scenario (it applies to capacity already in metered data)
+and was fitted with utilisation fixed at 0.50: 8 years gives medium FY25 4.12
+(metered 3.9) and FY26 4.97 (5.0). The
 cut-off follows Oxford's 2025 Rapid AI sensitivity, which ramped projects
 completed from 2022 faster. No segment ramps are set. Oxford's 2026 report has no
 segment split, and its 2025 ramps (mean 14 years hyperscaler, 11 co-locator, 10
@@ -302,6 +323,7 @@ capacity into build phases that each ramp from their own date:
 | `capacity_mw` | MW in the project's load basis (IT or facility) |
 | `first_operation_date` | `YYYY-MM-DD` or `D/MM/YYYY`; required for built phases |
 | `status` | `built`, `under construction` or `planned` (blank: built if dated, else planned) |
+| `maturity` | optional, planned phases only: the phase's own maturity rating, replacing the project's (e.g. an expansion whose DA is not lodged on a campus whose main DA is approved) |
 | `confidence`, `source`, `notes` | evidence for the row |
 
 - Built phases ramp from their date with the project's own probability.

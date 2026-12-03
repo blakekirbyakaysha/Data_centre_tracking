@@ -41,10 +41,24 @@ BLOCKS = (
 )
 
 
+def case_names(case_name: str) -> tuple[str, str]:
+    """Lower and upper case labels; listed names first, else split 'Prefix a / b unit'."""
+    if case_name in CASE_NAMES:
+        return CASE_NAMES[case_name]
+    import re
+    match = re.fullmatch(r"(.*?)(\S+) / (\S+)(.*)", case_name)
+    if not match:
+        return case_name, case_name
+    prefix, low, high, unit = match.groups()
+    return f"{prefix}{low}{unit}", f"{prefix}{high}{unit}"
+
+
 CASE_NAMES = {
-    "Utilisation 45% / 55%": ("Utilisation 45%", "Utilisation 55%"),
+    "Existing utilisation 45% / 55%": ("Existing utilisation 45%", "Existing utilisation 55%"),
+    "New-capacity utilisation 45% / 60%": ("New-capacity utilisation 45%", "New-capacity utilisation 60%"),
+    "New-capacity PUE 1.25 / 1.45 (liquid cooling / water-constrained dry cooling)": (
+        "New capacity 1.25 (liquid cooling)", "New capacity 1.45 (dry cooling, water limits)"),
     "PUE 1.25 / 1.45 (IT-load capacity only)": ("PUE 1.25", "PUE 1.45"),
-    "Older ramp 8 / 12 years": ("Older ramp 8 years", "Older ramp 12 years"),
     "Newer ramp 5 / 7 years (Oxford mean 7.1)": ("Newer ramp 5 years", "Newer ramp 7 years (Oxford mean 7.1)"),
     "Newer cut-off 1 Jul 2020 / 1 Jul 2025": ("Cut-off 1 Jul 2020", "Cut-off 1 Jul 2025"),
     "Undated Construction starts 0 / 2 years out": ("Starts now (0 years)", "Starts in 2 years"),
@@ -134,19 +148,35 @@ def sensitivities(base):
             s["ramp_up_new"] = linear_ramp(years)
         return apply
 
+    def new_pue(value):
+        def apply(s):
+            s["pue_new"] = value
+            s["pue_new_from"] = s.get("utilization_new_from") or "2026-07-01"
+        return apply
+
     def spread(weights):
         def apply(s):
             s["development_spread"] = weights
         return apply
 
     util, pue = medium["utilization"], medium["pue"]
+    util_new = medium.get("utilization_new", util)
+    older = len(medium["ramp_up"])
     return [
-        ("Demand per MW", f"Utilisation {util:.0%} (base)", "Utilisation 45% / 55%",
+        ("Demand per MW", f"Existing-capacity utilisation {util:.0%} (base)",
+         "Existing utilisation 45% / 55%",
          setter("utilization", 0.45), setter("utilization", 0.55)),
+        ("Demand per MW", f"New-capacity utilisation {util_new:.0%} (base)",
+         "New-capacity utilisation 45% / 60%",
+         setter("utilization_new", 0.45), setter("utilization_new", 0.60)),
         ("Demand per MW", f"PUE {pue} (base)", "PUE 1.25 / 1.45 (IT-load capacity only)",
          setter("pue", 1.25), setter("pue", 1.45)),
-        ("Ramp-up", f"Older capacity {len(medium['ramp_up'])} years (base)", "Older ramp 8 / 12 years",
-         ramp_old(8), ramp_old(12)),
+        ("Demand per MW", f"New-capacity PUE {pue} (base)",
+         "New-capacity PUE 1.25 / 1.45 (liquid cooling / water-constrained dry cooling)",
+         new_pue(1.25), new_pue(1.45)),
+        ("Ramp-up", f"Older capacity {older} years (base)",
+         f"Older ramp {older - 1} / {older + 1} years",
+         ramp_old(older - 1), ramp_old(older + 1)),
         ("Ramp-up", f"Newer capacity {len(medium['ramp_up_new'])} years (base)", "Newer ramp 5 / 7 years (Oxford mean 7.1)",
          ramp_new(5), ramp_new(7)),
         ("Ramp-up", f"Newer-capacity cut-off {medium['ramp_up_new_from']} (base)", "Newer cut-off 1 Jul 2020 / 1 Jul 2025",
@@ -329,6 +359,7 @@ def build_workbook(path, blocks, top, sens, base_nem, snapshot_name, assumptions
         ("What is run", "The real forecast (renewmap_forecast.build_forecast), unchanged, once for the base and once per sensitivity. Only the medium scenario is varied."),
         ("Oxford's method", "Probability x rated MW x ramp x mature load. One rated capacity per project, a single ramp from the start date, no phases and no spread. Our Construction timing, Development timing and maturity delay stand in for start dates Renewmap does not hold."),
         ("Ramp labels", "Newer-capacity ramps are linear over the stated number of years. The base uses 6 years, which is Oxford's median ramp; Oxford's mean is 7.1 years because some ramps run to 15 years."),
+        ("Monthly engine", "Demand is calculated by month from each start date; financial years are sums of months. A ramp list gives the average share in each operating year (as in Oxford's annual model), so a linear N-year ramp reaches mature load N - 0.5 years after the start."),
         ("Reading the table", "A large FY36 swing with a small FY26 change means an input that the metered FY25 and FY26 data cannot constrain. Those are the assumptions to defend with evidence other than the fit."),
         ("Limits", "Changes are one at a time, so effects are not additive. Sensitivities show how much each input matters, not how likely it is to be wrong."),
     ]
@@ -427,7 +458,7 @@ def main() -> None:
     sens = []
     for group, label, case_name, down, up in sensitivities(medium_base):
         entry = {"group": group, "label": label, "short": case_name}
-        entry["down_name"], entry["up_name"] = CASE_NAMES[case_name]
+        entry["down_name"], entry["up_name"] = case_names(case_name)
         for case, edit in (("down", down), ("up", up)):
             trial = copy.deepcopy(medium_base)
             edit(trial["scenarios"]["medium"])
