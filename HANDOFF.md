@@ -265,6 +265,11 @@ short:
   after DA approval; 12-year older / 4-year newer ramp refit.
 - **Dropped by the user:** existing-fleet missing-sites refit; tuning QLD / SA / TAS to ESOO.
 - Hyperscale should not be assumed slower to ramp.
+- **New-capacity utilisation uplift parked (4 Dec 2026):** the user expects Australia to host
+  mostly AI inference, not training, so do not propose raising `utilization_new` or an AI
+  workload split unless they raise it. Research pass that day: AI training ~0.62 of rated
+  capacity, cloud/inference ~0.55, colocation ~0.50 (LBNL 2024, EPRI 2026, IEA); Firmus
+  Tasmania submission 85% of 444 MW contracted; EIS greenhouse chapters assume 100%.
 - **FY27-FY29 are the priority years**, defensible against AEMO metering and Oxford; growth
   should come mainly from Operating, Commissioning and late-stage Construction. Near term we
   aim to beat ESOO on timing; from FY30 stay anchored to Oxford. FY27 scenario spread: explain
