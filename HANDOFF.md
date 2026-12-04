@@ -1,54 +1,81 @@
-# Handoff: data centre demand model (3 Dec 2026, end of night)
+# Handoff: data centre demand model (4 Dec 2026, end of day)
 
 ## START HERE (next session)
 
-**State.** Branch `monthly-engine-and-scenario-restructure`, all work since commit `8d1a4d1`
-**uncommitted** (including new file `check_qed.py` and the move of `assumptions.json` to
-`data/`). 95 tests pass. All outputs in `outputs/` are regenerated and current. Medium is
-approved by the user; low and high levers were built at the user's request ("build it").
+**State.** Branch `monthly-engine-and-scenario-restructure`. Commit `3af7028` (4 Dec) holds the
+QED calibration, scenario levers, the first review list and the three override fixes.
+**Uncommitted since then:** the review workflow (FY27-29 ranking, issues log, proposals, "Your
+actions" sheet, recommendations), the Davis Road note fix, README / HANDOFF updates, and new
+files `data/review_issues.csv` and `data/review_proposals.csv`, the workbook decision import
+(`import_review_decisions.py`, `test_review_decisions.py`) and the pilot decisions applied to
+`capacity_phases.csv`. Do not commit unprompted. 103 tests pass; outputs are current (full
+regeneration 4 Dec evening).
 
-**Read in this order:** the LATEST section below (what changed and why, results vs ESOO,
-how to explain the FY27 spread), section 4 (assumption register, rows A4-A4d and A7b are
-new), section 7 (constraints), then `RESEARCH_PLAN.md` "Status and next steps".
+**Read in this order:** this section, then "4 Dec 2026 session" below, then section 7
+(constraints). Older context: "LATEST (3 Dec)" and section 4 (assumption register).
 
-**Quick health check before changing anything:**
+**Quick health check:**
 ```powershell
 python -m unittest -q
-python check_qed.py          # NSW+VIC model vs AEMO QED actuals; Q3 2026 should be 710 vs 709
+python check_qed.py                  # Q3 2026 NSW+VIC: model 710 vs AEMO 709
+python build_near_term_review.py     # rebuilds outputs/near_term_review/near_term_review_list.xlsx
 ```
 
-**Open items, in rough priority:**
-1. User to glance at `RESEARCH_PLAN.md` "Status and next steps": it was accidentally
-   truncated on 3 Dec night and restored from Claude Code's file-history backup; content
-   should be complete (775 lines).
-2. Commit when the user asks (nothing committed yet; do not commit unprompted).
-3. Low FY30 is only just above Slower Growth (10.61 vs 10.51): any cut to low pushes it below.
-4. FY27 medium by region vs Step Change: NSW 4.64 vs 4.33 (+0.31), VIC 2.43 vs 2.89 (-0.46),
-   TAS 0.00 vs 0.32 (ESOO has Launceston-scale load from FY27; our first Launceston hall is
-   Jul 2027), QLD 0.28 vs 0.08 (user: do not tune QLD / SA / TAS to ESOO). VIC is the
-   region worth interrogating if FY27 is questioned.
-5. Optional: add FY27 columns to `build_driver_analysis.py` (three-year layout is hardcoded
-   in about a dozen places; `YEARS = (2026, 2030, 2036)`).
-6. When AEMO publishes QED Q4 2026 (around late Jan 2027), add it to `QED_ACTUALS` in
-   `check_qed.py` and refit the metered pace (`ramp_speed_schedule[0]`, now 2.2) if the fit drifts.
-7. The A1-A16 sensitivity figures in section 4 are partly pre-restructure; the current ones
-   are in `outputs/forecast_drivers.xlsx`.
+**Pilot decisions DONE (4 Dec, evening; user decided in the workbook, first use of the import).**
+11 decisions imported; 9 applied (`applied_on` 2026-12-04), A-08 and B-15 deferred.
+- A-14 Marsden Park (user note, CDC's own page https://cdc.com/locations/new-south-wales/marsden-park/:
+  "Commissioning & handover: September 2027 – December 2029", approved campus, excl. Stage 2 uplift):
+  SSD stage 1 Jan 2028 -> **Sep 2027**, stage 2 Jul 2029 -> **Nov 2028** (mid-window, even spacing is
+  our assumption), stage 3 Jul 2031 -> **Dec 2029**.
+- A-19 MEL2 Building 1 Dec -> **Oct 2027**. A-21: user checked permit PA2403452, no timing.
+- A-04 SYD3 no change; AirTrunk's own release (27 Oct 2026) now cited ("completion expected by
+  mid-2028"). A-12 MEL02B stays Jul 2028. A-09, A-10, B-09, B-12 confirmed no change.
+- **Effect (TWh, medium):** FY27 0.000, FY28 +0.086 (10.205), FY29 +0.166 (13.043), FY30 +0.207
+  (16.247), FY31 +0.262, FY36 +0.049 (35.955). High FY27 +0.075 (-6 month lever pulls Sep/Oct 2027
+  into FY27); low FY29 +0.063, **low FY30 10.745 > SG 10.51** (I006 OK). Ordering holds; QED fit
+  unchanged (Q3 2026 710 vs 709). Medium FY30 now 0.75 above Oxford 15.5 (was 0.54).
 
-**User steers worth remembering:** FY27-FY30 is the most important period and should be
-defensible against AEMO metering and Oxford; FY25-26 are not targets in themselves; the
-existing-fleet fill pace (`ramp_speed_schedule`) is an accepted method; prefer
-Oxford-consistent levers and say plainly when one is our own (low's 0.5 pace and the
-construction shift are ours); never print the API key; the user often has workbooks open
-in Excel (never kill Excel).
+**How the user wants to work (important):** the user found three files confusing. They read only
+the workbook's **"Your actions"** sheet (or Claude's chat summary). Since 4 Dec (evening) they
+record decisions **in the workbook** (yellow "Your decision" drop-down + "Your note"), or in chat.
+They never edit the CSVs; Claude maintains them. Keep asks short, ranked, with a recommendation.
+When the user says decisions are in: `python import_review_decisions.py` (or just run the builder,
+which imports first), read the `decision` / `decision_note` columns, apply, set `applied_on`
+(proposals) or close the issue, then regenerate. "agree with Claude" = apply
+`claude_recommendation`; "keep model as is" = no change (still set `applied_on`); "other (see
+note)" = follow the note; "defer" = leave open. 103 tests pass (8 new in `test_review_decisions.py`).
+- `outputs/near_term_review/near_term_review_list.xlsx`: generated report, read only (outputs/ is
+  git-ignored). Sheets: Your actions, Timing review, Proposals, Issues, Phases, Existing fleet, Notes.
+- `data/review_proposals.csv`: agent findings per project (change, link, quote, date, Claude's
+  recommendation, user's decision).
+- `data/review_issues.csv`: Claude's and the user's to-do list (clean-ups, scheduled, watch items).
+- `data/review_notes.csv`: per-project evidence summary and next check.
 
-**Purpose of the next session:** the user will bring assumptions they want to
-interrogate or change. This file is written for that: section 4 is the register of
-every assumption (value, where it lives, basis, what it moves), section 6 is the
-procedure for testing and applying a change, and section 7 lists the constraints any
-change has to be checked against. `RESEARCH_PLAN.md` holds the evidence behind each
-number; `README.md` explains the tools.
+**Open items after the decisions, in priority:**
+1. Claude's open issues (see `data/review_issues.csv`): I011 open the NSW portal amendment
+   documents for Marsden Park (stage MW; two 144 MW buildings? MP1 5 -> 12.5 MW); I009 draft
+   review notes for Apollo, SYD01 (Huntingwood), Project Duke; I010 recheck MEL01C in Jan 2027.
+2. User's optional items: Laverton One first-tranche MW (else Claude backs it out at Infratil FY27
+   results, May 2027; deferred A-08); Vantage MEL1 contact (deferred B-15); delete stale `outputs/near_term_review/review_notes.csv` (I003).
+3. Scheduled: AEMO QED Q4 2026 (late Jan 2027) -> add to `QED_ACTUALS` in `check_qed.py`, refit
+   `ramp_speed_schedule[0]` if needed, then run the quarterly review cycle (I004). Feb 2027 results
+   season (NEXTDC, Macquarie Technology, Goodman) -> agent pass on affected projects (I005).
+4. Optional: FY27 columns in `build_driver_analysis.py` (`YEARS = (2026, 2030, 2036)` hardcoded).
 
-## 4 Dec 2026 session (uncommitted): TAS vs ESOO, near-term review list, three override fixes
+**Quarterly review cycle (agreed 4 Dec):** regenerate -> `build_near_term_review.py` -> agent
+first pass on the top ~10 by FY27-29 exposure (Sonnet agents, research only, write proposals with
+URL + verbatim quote + source date; Claude spot-checks quotes and adds a recommendation per row)
+-> user decides in chat -> Claude applies and reruns. Lesson from the pilot: operators rarely
+publish energisation dates; the agent's value is verification and surfacing judgement calls.
+
+**User steers worth remembering:** FY27-FY29 are the priority years and should be defensible
+against AEMO metering and Oxford; near term we aim to beat ESOO on timing, from FY30 stay
+anchored to Oxford; do not tune QLD / SA / TAS to ESOO (TAS gap explained: ESOO used the
+Aurora-Firmus contract ramp for Launceston, which has slipped); the existing-fleet fill pace is an
+accepted method; say plainly when a lever is our own; never print the API key; the user often has
+files open in Excel (never kill Excel; copy rather than move locked files).
+
+## 4 Dec 2026 session (first part in commit 3af7028; review workflow uncommitted): TAS vs ESOO, near-term review list, three override fixes
 
 - **TAS vs ESOO explained (no model change).** ESOO TAS FY27-30 (0.32 / 0.51 / 0.54 / 0.57 SC,
   present even in Slower Growth) is reproduced by Firmus Launceston at 104 MW x ~55% from Aug 2026,
@@ -72,11 +99,22 @@ number; `README.md` explains the tools.
 - **Results:** medium FY30 16.04 (was 16.05), FY36 35.91 (was 35.97); low FY30 10.61 still above
   SG 10.51; QED fit unchanged. All outputs regenerated, now with `--project-months` (the monthly
   project file had been stale since 3 Dec 15:34; section 6 now always passes it).
+- **Review workflow (later, 4 Dec):** list now ranked by FY27-29 exposure = demand from capacity
+  first loaded after the snapshot (extra engine run without it; metered fill excluded), tiers
+  A/B/C = 50/30/20% of exposure. New tracked inputs: `data/review_issues.csv` (issues log, owner
+  You / Claude) and `data/review_proposals.csv` (agent proposals with source, quote, date, Claude's
+  recommendation; user sets `decision`). Workbook opens on "Your actions" (Decide / Optional /
+  Confirm no change, then tier, then exposure).
+- **Pilot (top 10, two Sonnet agents):** 36 rows; 1 date proposal (MEL2 Dec -> Oct 2027), 9 items
+  the agent could not resolve, rest confirmations. Three quotes verified against local PDFs.
+  Operators rarely publish dates, so the agent's value is verification and surfacing judgement
+  calls, not new dates. Awaiting the user's decisions on A-04, A-12, A-14, A-19; then Claude applies
+  accepted changes, reruns, and checks low FY30 vs 10.51 (issue I006).
 - **Open from the review list:** Laverton One first-tranche MW placeholder; M3 expansion date
   (Jemena works suspended); MEL01C date passed; Brooklyn Two BK3 and Equinix SY5 Phase 4 are
-  undated (SY5 tracker says Q1 2027); Eastern Creek 5/6 and Beard BE1 Renewmap status is stale.
+  undated (SY5 tracker says Q1 2027). Eastern Creek 5/6 and Beard BE1 (stale Renewmap status) are now treated as fill by the review script.
 
-## LATEST (3 Dec 2026, night, uncommitted): calibrated to AEMO metering to Sep 2026; scenario levers from Oct 2026
+## LATEST (3 Dec 2026, night; committed in 3af7028): calibrated to AEMO metering to Sep 2026; scenario levers from Oct 2026
 
 **Why.** AEMO Quarterly Energy Dynamics (QED) reports actual data centre load for NSW and VIC
 through Q3 2026 (Jul-Sep), three months into FY27 and after ESOO 2026 (Oxford had metering only

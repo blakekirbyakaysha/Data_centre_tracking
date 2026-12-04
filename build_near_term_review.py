@@ -9,8 +9,11 @@ data/review_notes.csv keyed by identity ("id:<uuid>"); edit that
 file and rerun. Projects missing from it get an automatic evidence classification and
 a "NOT REVIEWED" next-check placeholder.
 
+Decisions the user types on the "Your actions" sheet are imported into the review CSVs
+first (import_review_decisions.py), so rebuilding never loses them.
+
 Usage:  python build_near_term_review.py [--as-of 2026-12-04] [--snapshot PATH]
-                                         [--top-n 30] [--min-fy28 0.05]
+                                         [--top-n 30] [--min-fy28 0.05] [--no-import]
 """
 from __future__ import annotations
 
@@ -24,9 +27,15 @@ from pathlib import Path
 import pandas as pd
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.datavalidation import DataValidation
+
+import import_review_decisions as decisions
+from import_review_decisions import (DECISION_COL, GEN_DECISION_COL, GEN_NOTE_COL, ISSUE_CHOICES, NOTE_COL,
+                                     PROPOSAL_CHOICES)
 
 ROOT = Path(__file__).resolve().parent
 YEAR_CSV = ROOT / "outputs" / "forecast_fy25_fy36" / "project_year_forecast.csv"
+FORECAST_JSON = ROOT / "outputs" / "forecast_fy25_fy36" / "forecast.json"
 MONTH_CSV = ROOT / "outputs" / "forecast_fy25_fy36" / "project_month_forecast.csv"
 PHASES_CSV = ROOT / "data" / "capacity_phases.csv"
 OVERRIDES_CSV = ROOT / "data" / "manual_overrides.csv"
@@ -34,6 +43,9 @@ ASSUMPTIONS_JSON = ROOT / "data" / "assumptions.json"
 SNAPSHOT_DIR = ROOT / "data" / "renewmap" / "snapshots"
 OUT_DIR = ROOT / "outputs" / "near_term_review"
 NOTES_CSV = ROOT / "data" / "review_notes.csv"  # hand-edited input, tracked in git (outputs/ is ignored)
+ISSUES_CSV = ROOT / "data" / "review_issues.csv"  # issues log: clean-ups, housekeeping, scheduled items
+PROPOSALS_CSV = ROOT / "data" / "review_proposals.csv"  # agent first-pass proposals awaiting accept/reject
+TIER_ORDER = {"A": 0, "B": 1, "C": 2, "Scheduled": 3, "Watch": 4, "Low": 5, "Housekeeping": 6, "Fill": 7, "": 8}
 OUT_XLSX = OUT_DIR / "near_term_review_list.xlsx"
 
 # Reconciliation target: medium NEM totals from the same forecast run (growth FY26->FY28, FY26->FY30).
@@ -138,6 +150,41 @@ def phase_probability(status: str, maturity, proj_maturity, scen: dict) -> float
     return scen["status_probability"]["Construction"]
 
 
+def new_capacity_twh(snapshot: Path) -> tuple[pd.DataFrame, date]:
+    """Medium demand (TWh, identity x FY) from capacity first loaded after the snapshot date.
+
+    Runs the forecast engine twice (medium only): as normal, and with every tranche whose
+    modelled first-load date is after the snapshot removed. The difference is the demand
+    whose timing the review can still change; fill of capacity already loaded (governed by
+    the metered fill pace) cancels out.
+    """
+    import copy
+    import renewmap_forecast as rf
+
+    cut = rf.snapshot_as_of(snapshot)
+    payload = json.loads(snapshot.read_text(encoding="utf-8"))
+    assumptions = rf.load_assumptions(ASSUMPTIONS_JSON)
+    med = copy.deepcopy(assumptions)
+    med["scenarios"] = {"medium": med["scenarios"]["medium"]}
+
+    def run():
+        f = rf.build_forecast(payload, med, 2025, 2030, as_of=cut, phases_path=PHASES_CSV,
+                              overrides_path=OVERRIDES_CSV)
+        return {(p["identity"], a["year"]): a["annual_demand_mwh"] / 1e6
+                for p in f["projects"] for a in p.get("annual", [])}
+
+    base = run()
+    orig = rf.shift_construction_tranches
+    rf.shift_construction_tranches = lambda tr, v: [t for t in orig(tr, v) if t["commissioning"] <= cut]
+    try:
+        loaded = run()
+    finally:
+        rf.shift_construction_tranches = orig
+    s = pd.Series({k: v - loaded.get(k, 0.0) for k, v in base.items()})
+    s.index = pd.MultiIndex.from_tuples(s.index, names=["identity", "year"])
+    return s.unstack("year").fillna(0.0), cut
+
+
 # ----------------------------------------------------------------------------- main build
 def build(args) -> None:
     as_of = date.fromisoformat(args.as_of)
@@ -160,8 +207,18 @@ def build(args) -> None:
         project_probability=("project_probability", "first"), da_status=("da_status", "first"),
         da_approval=("da_approval_date", "first"))
     df = meta.join(pm[[2026, 2027, 2028, 2029, 2030]].add_prefix("FY"))
+    df["i27"] = df["FY2027"] - df["FY2026"]
     df["i28"] = df["FY2028"] - df["FY2026"]
+    df["i29"] = df["FY2029"] - df["FY2026"]
     df["i30"] = df["FY2030"] - df["FY2026"]
+    # Priority metric: demand from capacity first loaded after the snapshot, summed over the
+    # priority years FY27-FY29 (TWh-years). Fill of capacity already loaded is excluded: its
+    # pace is fitted to metering, so no project review changes it.
+    newcap, cut = new_capacity_twh(snapshot)
+    newcap = newcap.reindex(df.index).fillna(0.0)
+    df["n27"], df["n28"], df["n29"] = newcap.get(2027, 0.0), newcap.get(2028, 0.0), newcap.get(2029, 0.0)
+    df["e2729"] = df.n27 + df.n28 + df.n29
+    df["fill2729"] = df.i27 + df.i28 + df.i29 - df.e2729
     for tag, p in (("low", pl), ("high", ph_)):
         df[f"{tag}28"] = (p[2028] - p[2026]).reindex(df.index)
         df[f"{tag}30"] = (p[2030] - p[2026]).reindex(df.index)
@@ -224,9 +281,14 @@ def build(args) -> None:
     df["has_undated_unbuilt"] = [
         bool(((ph_by_pid[p].status != "built") & ph_by_pid[p].date.isna()).any()) if p in ph_by_pid else False
         for p in df.pid]
-    timing_mask = df.status.isin(["Construction", "Commissioning", "Development"]) | (
+    # Projects whose recorded phases are all built (and cover the capacity) are fill, whatever Renewmap's status.
+    df["all_built"] = [
+        bool(p in ph_by_pid and (ph_by_pid[p].status == "built").all()
+             and ph_by_pid[p].capacity_mw.sum() >= df.loc["id:" + p, "capacity_mw"] - 1e-6)
+        for p in df.pid]
+    timing_mask = (df.status.isin(["Construction", "Commissioning", "Development"]) & ~df.all_built) | (
         (df.status == "Operating") & (df.has_dated_unbuilt | df.has_undated_unbuilt))
-    group_a_all = df[timing_mask].sort_values(["i30", "i28"], ascending=False).copy()
+    group_a_all = df[timing_mask].sort_values(["e2729", "i30"], ascending=False).copy()
     group_b = df[~timing_mask].copy()
     group_a_all["rank"] = range(1, len(group_a_all) + 1)
     keep = (group_a_all["rank"] <= args.top_n) | (group_a_all.i28 >= args.min_fy28)
@@ -234,10 +296,18 @@ def build(args) -> None:
     sel = group_a_all[keep | request_mask].copy()
     sel["by_request"] = request_mask[sel.index] & ~keep[sel.index]
     tot28, tot30 = group_a_all.i28.sum(), group_a_all.i30.sum()
+    tot2729 = group_a_all.e2729.sum()
+    sel["share2729"] = sel.e2729 / tot2729
+    sel["cum2729"] = sel.share2729.cumsum()
     sel["share28"] = sel.i28 / tot28
     sel["share30"] = sel.i30 / tot30
     sel["cum28"] = sel.share28.cumsum()
     sel["cum30"] = sel.share30.cumsum()
+    # Priority tier from cumulative share of FY27-FY29 exposure across the whole timing group.
+    cum_all = (group_a_all.e2729 / tot2729).cumsum()
+    tier_all = pd.Series(["A" if c - s < 0.5 else "B" if c - s < 0.8 else "C"
+                          for c, s in zip(cum_all, group_a_all.e2729 / tot2729)], index=group_a_all.index)
+    sel["tier"] = tier_all.reindex(sel.index)
 
     # --- reconciliation
     ann = pd.read_csv(ANNUAL_CSV)
@@ -271,6 +341,14 @@ def build(args) -> None:
                 "project_month_forecast.csv is stale or inconsistent with project_year_forecast.csv ("
                 + "; ".join(bad) + "); it was not used. Regenerate with --project-months.")
 
+    # Modelled first-load dates per phase (medium), incl. status timing for undated phases.
+    modelled = {}
+    if FORECAST_JSON.exists():
+        for p in json.loads(FORECAST_JSON.read_text(encoding="utf-8"))["projects"]:
+            if p["scenario"] == "medium":
+                for ph in p.get("phases") or []:
+                    modelled[(p["identity"], ph.get("phase"))] = ph.get("commissioning_date")
+
     # --- phase rows and text for selected projects
     phase_rows = []
     phase_text, first_load, first_phase, unbuilt_mw, first_phase_note = {}, {}, {}, {}, {}
@@ -293,7 +371,9 @@ def build(args) -> None:
                     phase=p.phase, mw=float(p.capacity_mw), date=p.date if dated else pd.NaT, status=p.status,
                     maturity=clean_text(p.maturity) or "", confidence=clean_text(p.confidence),
                     prob=phase_probability(p.status, clean_text(p.maturity), r.maturity, med_scen),
-                    modelled_date=month_floor(p.date) if dated else "undated (status timing)",
+                    modelled_date=month_floor(p.date) if dated else (
+                        f"{modelled[(ident, p.phase)][:7]} (undated: status timing)"
+                        if modelled.get((ident, p.phase)) else "undated (status timing)"),
                     note=clean_text(p.notes), source=clean_text(p.source), implied=False))
             rem = cap - g.capacity_mw.sum()
             if rem > 1e-6:
@@ -328,6 +408,10 @@ def build(args) -> None:
             first_load[ident] = month_floor(dated_unb[0]["date"])
             first_phase[ident] = dated_unb[0]["phase"]
             first_phase_note[ident] = dated_unb[0]["note"]
+        elif undated_unb and "(undated" in undated_unb[0]["modelled_date"]:
+            first_load[ident] = undated_unb[0]["modelled_date"]
+            first_phase[ident] = undated_unb[0]["phase"]
+            first_phase_note[ident] = undated_unb[0]["note"]
         else:
             tag = "already loaded" if cd.date() <= as_of and not unb else "default timing"
             first_load[ident] = f"{month_floor(cd)} ({tag})"
@@ -405,7 +489,12 @@ def build(args) -> None:
             flags.append("[INCLUDED BY REQUEST] below the cut")
         mw_conf = clean_text(overrides.loc[pid, "basis_confidence"]) if pid in overrides.index else ""
         out_rows.append({
-            "Rank": r["rank"], "Project": r["name"], "State": r.state, "Status (Renewmap)": r.status,
+            "Rank": r["rank"], "Priority": r.tier, "Project": r["name"],
+            "FY27-29 exposure (TWh)": r.e2729, "Share of FY27-29 timing exposure": r.share2729,
+            "Cum share FY27-29": r.cum2729,
+            "New-capacity TWh FY27": r.n27, "New-capacity TWh FY28": r.n28, "New-capacity TWh FY29": r.n29,
+            "FY27-29 fill of loaded capacity (TWh, not reviewable)": r.fill2729,
+            "State": r.state, "Status (Renewmap)": r.status,
             "Developer": r.developer, "Owner": r.owner, "NSP": r.nsp,
             "Total MW": r.capacity_mw, "MW basis": r.capacity_basis, "MW basis confidence (overrides)": mw_conf,
             "Unbuilt MW": unbuilt_mw[ident], "Phases (MW @ date status p.prob)": phase_text[ident],
@@ -413,7 +502,7 @@ def build(args) -> None:
             "Project commissioning_date (model)": pd.to_datetime(r.commissioning_date).date(),
             "Date source": r.date_source, "Maturity": r.maturity, "Project probability": r.project_probability,
             "FY26 TWh": r.FY2026, "FY27 TWh": r.FY2027, "FY28 TWh": r.FY2028, "FY29 TWh": r.FY2029, "FY30 TWh": r.FY2030,
-            "Incr FY28-FY26": r.i28, "Incr FY30-FY26": r.i30,
+            "Incr FY27-FY26": r.i27, "Incr FY28-FY26": r.i28, "Incr FY29-FY26": r.i29, "Incr FY30-FY26": r.i30,
             "Share of FY28 timing growth": r.share28, "Cum share FY28": r.cum28,
             "Share of FY30 timing growth": r.share30, "Cum share FY30": r.cum30,
             "Low incr FY28": r.low28, "High incr FY28": r.high28, "Low incr FY30": r.low30, "High incr FY30": r.high30,
@@ -451,12 +540,115 @@ def build(args) -> None:
         problems.append("Operating projects with only undated planned phases sit in the fill group (spec: dated future phases only): " +
                         "; ".join(f"{r['name']} (FY30 incr {r.i30:.3f})" for _, r in und_only.head(8).iterrows()))
 
+    # --- issues log, proposals and the ranked action list
+    def exposure(ident):
+        return float(df.loc[ident, "e2729"]) if isinstance(ident, str) and ident in df.index else None
+
+    def tier_of(ident):
+        if isinstance(ident, str) and ident in tier_all.index:
+            return tier_all[ident]
+        return "Fill" if isinstance(ident, str) and ident in df.index else ""
+
+    def rank_of(ident):
+        return int(group_a_all.loc[ident, "rank"]) if isinstance(ident, str) and ident in group_a_all.index else None
+
+    issues = pd.read_csv(ISSUES_CSV, encoding="utf-8-sig", dtype=str).fillna("") if ISSUES_CSV.exists() else pd.DataFrame()
+    proposals = pd.read_csv(PROPOSALS_CSV, encoding="utf-8-sig", dtype=str).fillna("") if PROPOSALS_CSV.exists() else pd.DataFrame()
+    issue_df = pd.DataFrame()
+    if len(issues):
+        iss = issues.copy()
+        iss["exp"] = [float(x) if x else exposure(i) for x, i in zip(iss.impact_fy27_29_twh, iss.identity)]
+        iss["prio"] = [o or tier_of(i) for o, i in zip(iss.priority_override, iss.identity)]
+        iss["open_"] = iss.status.str.lower() != "closed"
+        iss = iss.sort_values(by=["open_", "prio", "exp"], key=lambda s: s.map(TIER_ORDER) if s.name == "prio" else s,
+                              ascending=[False, True, False])
+        issue_df = pd.DataFrame({
+            "Issue": iss.issue_id, "Status": iss.status, "Priority": iss.prio, "Owner": iss.owner,
+            "Project": iss.project, "FY27-29 exposure (TWh)": iss.exp, "Category": iss.category,
+            "Description": iss.description, "Action": iss.action, "Due": iss.due,
+            "How surfaced": iss.how_surfaced, "Opened": iss.opened, "Closed": iss.closed, "Resolution": iss.resolution})
+
+    # Decisions typed in the workbook ("Your decision" / "Your note") are imported into the CSVs
+    # by import_review_decisions.py (run at the start of main). A decided row stays on the sheet
+    # as "4 Decided, not yet applied" until Claude applies it (proposals: applied_on; issues: closed).
+    def decided(row) -> bool:
+        d = str(row.get("decision", "")).strip().lower()
+        return bool(d) and d != "defer"
+
+    actions = []
+    if len(proposals):
+        for _, p in proposals.iterrows():
+            ct = p.change_type.strip().lower()
+            contradicted = ct == "evidence only" and "contradict" in p.existing_evidence_check.lower()
+            # Only items that need the user: proposed changes, unresolved items, contradicted evidence.
+            if str(p.get("applied_on", "")).strip() or not (
+                    ct in ("date", "mw", "status", "split", "needs human") or contradicted):
+                continue
+            needs_human = ct == "needs human" or contradicted
+            actions.append({
+                "_decided": decided(p), "_kind": "proposal",
+                "Priority": tier_of(p.identity),
+                "Type": ("Evidence contradicts our note" if contradicted else
+                         "Resolve (agent could not)" if needs_human else "Decide proposal"),
+                "Project": p.project,
+                DECISION_COL: p.get("decision", ""), NOTE_COL: p.get("decision_note", ""),
+                "Review rank": rank_of(p.identity), "FY27-29 exposure (TWh)": exposure(p.identity),
+                "What to do": (p.rationale if needs_human else
+                               f"Accept or reject: {p.field} {p.current_value or '(blank)'} -> {p.proposed_value}. {p.rationale}"),
+                "Claude's recommendation": p.get("claude_recommendation", ""),
+                "Evidence": f"{p.evidence_rung} | {p.source_title} ({p.source_date})".strip(" |()"),
+                "Quote": p.quote, "Link": p.source_url, "Ref": p.proposal_id})
+    if len(issues):
+        for _, it in issues[(issues.status.str.lower() != "closed") & (issues.owner.str.lower() == "you")].iterrows():
+            actions.append({
+                "_decided": decided(it), "_kind": "issue",
+                "Priority": it.priority_override or tier_of(it.identity), "Type": f"Issue: {it.category}",
+                "Project": it.project,
+                DECISION_COL: it.get("decision", ""), NOTE_COL: it.get("decision_note", ""),
+                "Review rank": rank_of(it.identity),
+                "FY27-29 exposure (TWh)": float(it.impact_fy27_29_twh) if it.impact_fy27_29_twh else exposure(it.identity),
+                "What to do": it.action, "Claude's recommendation": "", "Evidence": it.description, "Quote": "", "Link": "", "Ref": it.issue_id})
+    action_df = pd.DataFrame(actions)
+    if len(action_df):
+        # Effort class from the recommendation's leading word: decisions first, then optional
+        # research, then items Claude recommends leaving unchanged (a quick confirm).
+        def effort(rec):
+            head = str(rec).split(".")[0].upper()
+            if head.startswith(("DECIDE", "ACCEPT")):
+                return "1 Decide"
+            if head.startswith("OPTIONAL"):
+                return "2 Optional"
+            if head.startswith(("NO ACTION", "NO CHANGE")):
+                return "3 Confirm no change"
+            return "1 Decide" if rec else "2 Optional"
+        action_df.insert(0, "Effort", ["4 Decided, not yet applied" if d else
+                                       "2 Optional" if t == "Issue: Housekeeping" else effort(r)
+                                       for d, r, t in zip(action_df["_decided"], action_df["Claude's recommendation"],
+                                                          action_df["Type"])])
+        action_df["_t"] = action_df.Priority.map(lambda x: TIER_ORDER.get(x, 8))
+        action_df["_e"] = action_df["FY27-29 exposure (TWh)"].fillna(-1)
+        action_df = action_df.sort_values(["Effort", "_t", "_e"], ascending=[True, True, False]).drop(
+            columns=["_t", "_e", "_decided"]).reset_index(drop=True)
+        action_df.insert(0, "Rank", range(1, len(action_df) + 1))
+        # Hidden copies of what was written, so the importer only takes cells the user changed.
+        action_df[GEN_DECISION_COL] = action_df[DECISION_COL]
+        action_df[GEN_NOTE_COL] = action_df[NOTE_COL]
+    prop_df = pd.DataFrame()
+    if len(proposals):
+        pr = proposals.copy()
+        pr.insert(0, "Review rank", [rank_of(i) for i in pr.identity])
+        pr.insert(1, "Priority", [tier_of(i) for i in pr.identity])
+        pr.insert(2, "FY27-29 exposure (TWh)", [exposure(i) for i in pr.identity])
+        prop_df = pr.sort_values(["Review rank", "proposal_id"], na_position="last")
+
     # --- coverage stats
     cov28, cov30 = sel.i28.sum() / tot28, sel.i30.sum() / tot30
     summary = dict(n_all=len(group_a_all), n_sel=len(sel), cov28=cov28, cov30=cov30, tot28=tot28, tot30=tot30,
-                   b28=bt28, b30=bt30, recon=recon)
+                   b28=bt28, b30=bt30, recon=recon, cov2729=sel.e2729.sum() / tot2729, tot2729=tot2729,
+                   n_actions=len(action_df))
+    extra = dict(actions=action_df, issues=issue_df, proposals=prop_df)
 
-    write_workbook(args, as_of, snapshot, timing_df, phase_df, ctx_df, summary, problems, len(dc), len(df))
+    write_workbook(args, as_of, snapshot, timing_df, phase_df, ctx_df, summary, problems, len(dc), len(df), extra)
     print_summary(timing_df, summary, problems)
 
 
@@ -484,31 +676,94 @@ def format_sheet(ws, widths: dict[str, float], wrap: set[str], fmt: dict[str, st
     ws.auto_filter.ref = ws.dimensions
 
 
-def write_workbook(args, as_of, snapshot, timing_df, phase_df, ctx_df, s, problems, n_dc, n_fc):
+INPUT_FILL = PatternFill("solid", fgColor="FFF2CC")   # cells the user fills in
+INPUT_HEADER_FILL = PatternFill("solid", fgColor="BF8F00")
+
+
+def add_decision_inputs(ws, columns: list[str], kinds: list[str]):
+    """Drop-downs and highlighting for Your decision / Your note; hide the generated copies."""
+    dcol = get_column_letter(columns.index(DECISION_COL) + 1)
+    ncol = get_column_letter(columns.index(NOTE_COL) + 1)
+    lists = {"proposal": PROPOSAL_CHOICES, "issue": ISSUE_CHOICES}
+    dvs = {}
+    for k, choices in lists.items():
+        dv = DataValidation(type="list", formula1='"' + ",".join(choices) + '"', allow_blank=True,
+                            showErrorMessage=True, errorTitle="Your decision",
+                            error="Pick from the list: " + " / ".join(choices))
+        dv.promptTitle, dv.prompt, dv.showInputMessage = "Your decision", " / ".join(choices), True
+        ws.add_data_validation(dv)
+        dvs[k] = dv
+    for r, kind in enumerate(kinds, start=2):
+        dvs[kind].add(f"{dcol}{r}")
+        ws[f"{dcol}{r}"].fill = INPUT_FILL
+        ws[f"{ncol}{r}"].fill = INPUT_FILL
+    for col in (dcol, ncol):
+        ws[f"{col}1"].fill = INPUT_HEADER_FILL
+    for h in (GEN_DECISION_COL, GEN_NOTE_COL):
+        ws.column_dimensions[get_column_letter(columns.index(h) + 1)].hidden = True
+    # Limit the filter to visible columns so the hidden ones are not offered.
+    last_visible = get_column_letter(min(columns.index(GEN_DECISION_COL), columns.index(GEN_NOTE_COL)))
+    ws.auto_filter.ref = f"A1:{last_visible}{ws.max_row}"
+
+
+def write_workbook(args, as_of, snapshot, timing_df, phase_df, ctx_df, s, problems, n_dc, n_fc, extra):
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_XLSX
-    writer = pd.ExcelWriter(path, engine="openpyxl")
     try:
-        _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, problems, n_dc, n_fc)
+        writer = pd.ExcelWriter(path, engine="openpyxl")
+        _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, problems, n_dc, n_fc, extra)
         writer.close()
     except PermissionError:
         alt = OUT_XLSX.with_name(f"near_term_review_list_{datetime.now():%Y%m%d_%H%M%S}.xlsx")
         print(f"{OUT_XLSX.name} is locked (open in Excel?); writing {alt.name} instead")
         writer = pd.ExcelWriter(alt, engine="openpyxl")
-        _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, problems, n_dc, n_fc)
+        _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, problems, n_dc, n_fc, extra)
         writer.close()
         path = alt
+    decisions.forget_workbook(path)  # a fresh build: earlier import state for this file no longer applies
     print("Wrote", path)
 
 
-def _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, problems, n_dc, n_fc):
+def _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, problems, n_dc, n_fc, extra):
+    twh, pct = "0.000", "0.0%"
+    act = extra["actions"]
+    kinds = list(act["_kind"]) if len(act) else []
+    if len(act):
+        act = act.drop(columns=["_kind"])
+        act.to_excel(writer, sheet_name="Your actions", index=False)
+    else:
+        pd.DataFrame({"Rank": [], "What to do": ["No open actions for you."]}).to_excel(
+            writer, sheet_name="Your actions", index=False)
     timing_df.to_excel(writer, sheet_name="Timing review", index=False)
+    if len(extra["proposals"]):
+        extra["proposals"].to_excel(writer, sheet_name="Proposals", index=False)
+    if len(extra["issues"]):
+        extra["issues"].to_excel(writer, sheet_name="Issues", index=False)
     phase_df.to_excel(writer, sheet_name="Phases", index=False)
     ctx_df.to_excel(writer, sheet_name="Existing fleet (context)", index=False)
     wb = writer.book
-    twh, pct = "0.000", "0.0%"
+    format_sheet(wb["Your actions"],
+                 {"Rank": 6, "Effort": 12, "Priority": 9, "Type": 18, "Project": 28, "Review rank": 8,
+                  "FY27-29 exposure (TWh)": 10, "What to do": 60, "Claude's recommendation": 60, "Evidence": 40,
+                  "Quote": 60, "Link": 40, "Ref": 8, DECISION_COL: 20, NOTE_COL: 36},
+                 {"Type", "Project", "What to do", "Claude's recommendation", "Evidence", "Quote", "Link", NOTE_COL},
+                 {"FY27-29 exposure (TWh)": twh}, freeze_col=7)
+    if len(act):
+        add_decision_inputs(wb["Your actions"], list(act.columns), kinds)
+    if "Proposals" in wb.sheetnames:
+        wide = {"quote": 60, "rationale": 50, "source_url": 40, "source_title": 30, "current_value": 18,
+                "proposed_value": 18, "project": 28, "phase": 22, "decision_note": 30}
+        format_sheet(wb["Proposals"], {**{c: 12 for c in extra["proposals"].columns}, **wide}, set(wide),
+                     {"FY27-29 exposure (TWh)": twh}, freeze_col=5)
+    if "Issues" in wb.sheetnames:
+        format_sheet(wb["Issues"],
+                     {"Issue": 7, "Status": 8, "Priority": 11, "Owner": 8, "Project": 28, "FY27-29 exposure (TWh)": 10,
+                      "Category": 13, "Description": 60, "Action": 55, "Due": 11, "How surfaced": 30, "Resolution": 35},
+                     {"Project", "Description", "Action", "How surfaced", "Resolution"},
+                     {"FY27-29 exposure (TWh)": twh}, freeze_col=3)
     format_sheet(wb["Timing review"],
-                 {"Rank": 6, "Project": 30, "State": 7, "Status (Renewmap)": 13, "Developer": 18, "Owner": 18, "NSP": 16,
+                 {"Rank": 6, "Priority": 8, "FY27-29 exposure (TWh)": 10, "Share of FY27-29 timing exposure": 10,
+                  "Cum share FY27-29": 10, "Project": 30, "State": 7, "Status (Renewmap)": 13, "Developer": 18, "Owner": 18, "NSP": 16,
                   "Total MW": 9, "MW basis": 13, "MW basis confidence (overrides)": 14, "Unbuilt MW": 9,
                   "Phases (MW @ date status p.prob)": 42, "Modelled first load (unloaded capacity)": 18,
                   "Project commissioning_date (model)": 13, "Date source": 16, "Maturity": 11, "Project probability": 10,
@@ -519,7 +774,7 @@ def _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, proble
                  {**{c: twh for c in timing_df.columns if "TWh" in c or "incr" in c.lower()},
                   **{c: pct for c in timing_df.columns if "share" in c.lower()},
                   "Total MW": "0.0", "Unbuilt MW": "0.0", "Project probability": "0.00", "Evidence age (months at as-of)": "0.0",
-                  "Evidence date": "yyyy-mm-dd", "Project commissioning_date (model)": "yyyy-mm-dd"})
+                  "Evidence date": "yyyy-mm-dd", "Project commissioning_date (model)": "yyyy-mm-dd"}, freeze_col=4)
     format_sheet(wb["Phases"],
                  {"Rank": 6, "Project": 30, "State": 7, "Project status": 13, "Phase": 32, "MW": 9, "First-operation date": 13,
                   "Modelled date": 22, "Phase status": 16, "Maturity": 11, "Confidence": 11, "Probability (medium)": 11,
@@ -549,7 +804,7 @@ def _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, proble
             ws.cell(r, 1).font = Font(bold=True)
 
     line("Near-term project review list", "", True)
-    line("Generated", datetime.now().strftime("%Y-%m-%d %H:%M"))
+    line("Generated", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))  # also the build id used by the decision import
     line("As-of date (evidence age)", as_of.isoformat())
     line("Renewmap snapshot", f"{snapshot.name} ({n_dc} Data Centre projects; {n_fc} in the NEM forecast)")
     line("Forecast used", "outputs/forecast_fy25_fy36/project_year_forecast.csv (medium for ranking; low/high for sensitivity). "
@@ -557,14 +812,32 @@ def _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, proble
     line("Financial years", "FY28 = Jul 2027 to Jun 2028 (year column 2028). Increments are FYxx minus FY26, in TWh.")
     line()
     line("Method", "", True)
+    line("Your actions", "Everything that needs the user's judgement or manual work, ranked: agent proposals awaiting accept/reject, "
+                         "items the agent could not resolve, and open issues owned by 'You'. Sorted by priority tier, then by "
+                         "the project's FY27-29 exposure.")
+    line("How to decide", "Fill in the yellow 'Your decision' drop-down (and 'Your note' where needed), save, close, and tell "
+                          "Claude. Proposals: agree with Claude = apply Claude's recommendation; keep model as is = no change; "
+                          "other (see note) = do what the note says; defer = leave for the next review. Issues: done (see note) / "
+                          "drop / defer. The next rebuild copies your entries into data/review_proposals.csv and "
+                          "data/review_issues.csv (import_review_decisions.py), so nothing is lost. Decided rows stay here as "
+                          "'4 Decided, not yet applied' (you can still change them) until Claude applies them.")
+    line("FY27-29 exposure", "Priority metric (FY27-FY29 are the priority years): medium growth over FY26 summed over FY27, FY28 "
+                             "and FY29, in TWh. A project that loads early and large scores high; one that only loads in FY29 scores low.")
+    line("Priority tiers", "A = projects making up the first 50% of FY27-29 timing exposure (in rank order), B = the next 30%, "
+                           "C = the rest. Issues can carry Scheduled / Watch / Low / Housekeeping instead.")
     line("Timing review group", "Projects whose growth comes from capacity not yet loaded: Renewmap status Construction, "
-                                "Commissioning or Development, plus Operating projects with any future (non-built) phase, dated "
-                                "or undated, in capacity_phases.csv. Ranked by medium FY30 increment (tie-break FY28). Top "
-                                f"{args.top_n} plus any project with FY28 increment >= {args.min_fy28} TWh, plus "
-                                f"{', '.join(ALWAYS_LIST)} if they fall below the cut ('included by request').")
+                                "Commissioning or Development (unless every recorded phase is built), plus Operating projects with any "
+                                "future (non-built) phase, dated or undated, in capacity_phases.csv. Ranked by FY27-29 exposure "
+                                f"(tie-break FY30 increment). Top {args.top_n} plus any project with FY28 increment >= "
+                                f"{args.min_fy28} TWh, plus {', '.join(ALWAYS_LIST)} if they fall below the cut ('included by request').")
     line("Shares", "Shares and cumulative shares are of the whole timing group (all eligible projects, not only the listed ones), "
                    "accumulated in rank order.")
-    line("Existing-fleet group", "Operating projects with no future phases. Growth is fill of loaded capacity, governed by the fill pace "
+    line("Issues log", "data/review_issues.csv: data clean-ups, housekeeping, scheduled and watch items not tied to a listed project's "
+                       "next check. Owner 'You' items appear in Your actions.")
+    line("Proposals", "data/review_proposals.csv: agent first-pass findings per project (proposed change, source, verbatim quote, "
+                      "source date). decision / decision_note / decided_on come from 'Your decision' on the Your actions "
+                      "sheet; Claude applies them to capacity_phases.csv / review_notes.csv, sets applied_on and reruns the forecast.")
+    line("Existing-fleet group", "Operating projects with no future phases, and projects whose phases are all built. Growth is fill of loaded capacity, governed by the fill pace "
                                  "fitted to AEMO Quarterly Energy Dynamics metering. Top 10 by FY30 increment, context only.")
     line("Modelled first load", "Earliest dated non-built phase. If none, the project commissioning_date from the forecast, tagged "
                                 "'default timing' (status/DA-derived) or 'already loaded'. Undated planned phases are timed by status "
@@ -593,7 +866,8 @@ def _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, proble
     line()
     line("Group coverage", "", True)
     line("Timing group (all eligible)", f"{s['n_all']} projects; FY28 growth {s['tot28']:.3f} TWh, FY30 growth {s['tot30']:.3f} TWh")
-    line("Listed in Timing review", f"{s['n_sel']} projects covering {s['cov28']:.1%} of FY28 and {s['cov30']:.1%} of FY30 timing-group growth")
+    line("Listed in Timing review", f"{s['n_sel']} projects covering {s['cov2729']:.1%} of FY27-29 exposure, {s['cov28']:.1%} of FY28 "
+                                    f"and {s['cov30']:.1%} of FY30 timing-group growth")
     line("Existing-fleet group (Operating, no future phases)", f"FY28 growth {s['b28']:.3f} TWh, FY30 growth {s['b30']:.3f} TWh")
     line()
     line("Data checks and problems found (not fixed)", "", True)
@@ -605,7 +879,12 @@ def _write(writer, args, as_of, snapshot, timing_df, phase_df, ctx_df, s, proble
 
 
 def print_summary(timing_df, s, problems):
-    print(f"Timing group: {s['n_all']} projects; listed {s['n_sel']} covering {s['cov28']:.1%} of FY28, {s['cov30']:.1%} of FY30 growth")
+    print(f"Timing group: {s['n_all']} projects; listed {s['n_sel']} covering {s['cov2729']:.1%} of FY27-29 exposure, "
+          f"{s['cov28']:.1%} of FY28, {s['cov30']:.1%} of FY30 growth; {s['n_actions']} actions for you")
+    if len(timing_df):
+        print("Top 10 by FY27-29 exposure:")
+        for _, r in timing_df.head(10).iterrows():
+            print(f"  {r['Rank']:>2} {r['Priority']} {r['Project']:<40} {r['FY27-29 exposure (TWh)']:.3f}  first load {r['Modelled first load (unloaded capacity)']}")
     for label, a28, e28, a30, e30 in s["recon"]:
         exp = f"  (annual_totals {e28:.3f} / {e30:.3f})" if e28 is not None else ""
         print(f"  {label:<14} FY26-28 {a28:6.3f}  FY26-30 {a30:6.3f}{exp}")
@@ -619,7 +898,12 @@ def main():
     ap.add_argument("--snapshot", default=None, help="Renewmap snapshot JSON (default: latest in data/renewmap/snapshots)")
     ap.add_argument("--top-n", type=int, default=30)
     ap.add_argument("--min-fy28", type=float, default=0.05, help="also list projects with FY28 increment >= this (TWh)")
-    build(ap.parse_args())
+    ap.add_argument("--no-import", action="store_true",
+                    help="skip importing decisions typed in the existing workbook (they would be overwritten)")
+    args = ap.parse_args()
+    if not args.no_import:
+        decisions.run()  # before the workbook is overwritten
+    build(args)
 
 
 if __name__ == "__main__":

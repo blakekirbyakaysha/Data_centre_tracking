@@ -313,11 +313,30 @@ quarterly load (`python check_qed.py [monthly_totals.csv]`); add new quarters to
 `QED_ACTUALS` as AEMO publishes them.
 
 `build_near_term_review.py` builds the quarterly near-term project review list
-(`outputs/near_term_review/near_term_review_list.xlsx`): projects whose FY27-FY30 growth
-comes from capacity not yet loaded, ranked by medium FY30 increment, with the evidence
-behind each first-load date, its age and the next check. Hand-written evidence and
-next-check text lives in `data/review_notes.csv` (edit and rerun).
-Run it after the forecast; it reports if `project_month_forecast.csv` is stale.
+(`outputs/near_term_review/near_term_review_list.xlsx`). Run it after the forecast; it
+reports if `project_month_forecast.csv` is stale.
+
+- **Ranking:** FY27-FY29 exposure = medium demand from capacity first loaded after the
+  snapshot date, summed over FY27-FY29 (an extra engine run with that capacity removed;
+  fill of capacity already loaded is excluded because the metered fill pace governs it).
+  Priority A = first 50% of exposure, B = next 30%, C = rest.
+- **Sheets:** "Your actions" (everything needing the user's judgement, ranked), "Timing
+  review" (one row per project), "Proposals", "Issues", "Phases", "Existing fleet", "Notes".
+- **Inputs it reads (all in `data/`, tracked):** `review_notes.csv` (evidence and next check
+  per project), `review_issues.csv` (clean-ups, housekeeping, scheduled and watch items;
+  owner You / Claude), `review_proposals.csv` (agent first-pass proposals with source,
+  verbatim quote and date; Claude applies decided ones to `capacity_phases.csv`, sets
+  `applied_on` and reruns).
+- **Deciding in the workbook:** the user picks from the yellow "Your decision" drop-down
+  (proposals: agree with Claude / keep model as is / other (see note) / defer; issues: done
+  (see note) / drop / defer) and can add "Your note", then saves. `import_review_decisions.py`
+  copies changed cells into `decision` / `decision_note` / `decided_on` in the two CSVs. The
+  builder runs it first, so a rebuild never loses typed decisions (`--no-import` skips it;
+  `python import_review_decisions.py --dry-run` previews). Only cells changed since the build
+  or the last import are taken, compared against hidden "(generated ...)" columns and
+  `outputs/near_term_review/.decision_import_state.json`, so an old workbook cannot overwrite
+  a later decision. Decided rows stay on the sheet as "4 Decided, not yet applied" until
+  Claude applies them.
 
 `pue_new` and `pue_new_from` work the same way for PUE (IT-load capacity only; grid-rated
 capacity is capped, so PUE does not change its load). No scenario sets them; the driver
