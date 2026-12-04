@@ -2,14 +2,14 @@
 
 ## START HERE (next session)
 
-**State.** Branch `monthly-engine-and-scenario-restructure`. Commit `3af7028` (4 Dec) holds the
-QED calibration, scenario levers, the first review list and the three override fixes.
-**Uncommitted since then:** the review workflow (FY27-29 ranking, issues log, proposals, "Your
-actions" sheet, recommendations), the Davis Road note fix, README / HANDOFF updates, and new
-files `data/review_issues.csv` and `data/review_proposals.csv`, the workbook decision import
-(`import_review_decisions.py`, `test_review_decisions.py`) and the pilot decisions applied to
-`capacity_phases.csv`. Do not commit unprompted. 103 tests pass; outputs are current (full
-regeneration 4 Dec evening).
+**State.** Branch `monthly-engine-and-scenario-restructure`, all work committed (not pushed).
+Commit `3af7028` (4 Dec) holds the QED calibration, scenario levers, the first review list and
+the three override fixes. Commit `ec84101` (4 Dec, evening) holds the review workflow (FY27-29
+ranking, `data/review_issues.csv`, `data/review_proposals.csv`, "Your actions" sheet,
+recommendations), the workbook decision import (`import_review_decisions.py`,
+`test_review_decisions.py`), the pilot decisions applied to `capacity_phases.csv`, the Davis
+Road note fix and README / HANDOFF updates. Do not commit unprompted. 103 tests pass; outputs
+are current (full regeneration 4 Dec evening; outputs/ is git-ignored).
 
 **Read in this order:** this section, then "4 Dec 2026 session" below, then section 7
 (constraints). Older context: "LATEST (3 Dec)" and section 4 (assumption register).
