@@ -1,7 +1,8 @@
 # Desktop research plan: data-centre input data
 
-Prepared December 2026 from the forecast run on snapshot `20261125T051346119885Z`
-with the current `data/manual_overrides.csv` and `data/capacity_phases.csv`.
+Prepared December 2026 from the forecast run on snapshot `20261125T051346119885Z`;
+results below are updated to snapshot `20261202T223120917703Z` after the 4 Dec 2026 review
+decisions. Current state and steers: `HANDOFF.md`; dated history: `SESSION_LOG.md`.
 
 ## Where we are against the benchmark
 
@@ -14,8 +15,8 @@ update* (AEMO 2026 FAU), Step Change, NEM.
 | FY26 rated (facility) capacity | 2.2 GW | 2.17 GW facility-equivalent |
 | FY26 average demand | ~0.58 GW | 0.56 GW (0.84 before item 2) |
 | FY26 consumption | 5.0 TWh | 5.2 TWh (5.0 before the QED calibration; 4.9 before the monthly engine; 7.4 before item 2) |
-| FY30 consumption | 15.5 TWh | 16.1 TWh (15.2 before the QED calibration; 15.5 before the undated-Construction dating; 14.1 after the monthly engine, before the medium re-grade; 15.1 before the monthly engine; 17.3 before the 3 Dec Construction audit; 22.4 before item 2; 37.9 before items 4-6, maturity weighting and timing spread) |
-| FY36 consumption | 33.7 TWh | 36.0 TWh (36.8 before the undated-Construction dating; 35.1 before the medium re-grade; 35.9 before the monthly engine; 46.4 before the 3 Dec Construction audit and pipeline recalibration; 59.9 before the first FY36 calibration; 100.1 before item 2; 202.8 before items 4-6) |
+| FY30 consumption | 15.5 TWh | 16.2 TWh (16.1 before the 4 Dec review decisions; 15.2 before the QED calibration; 15.5 before the undated-Construction dating; 14.1 after the monthly engine, before the medium re-grade; 15.1 before the monthly engine; 17.3 before the 3 Dec Construction audit; 22.4 before item 2; 37.9 before items 4-6, maturity weighting and timing spread) |
+| FY36 consumption | 33.7 TWh | 36.0 TWh (35.9 before the 4 Dec review decisions; 36.8 before the undated-Construction dating; 35.1 before the medium re-grade; 35.9 before the monthly engine; 46.4 before the 3 Dec Construction audit and pipeline recalibration; 59.9 before the first FY36 calibration; 100.1 before item 2; 202.8 before items 4-6) |
 
 Installed capacity matches, and since item 2 (mature utilisation 0.75 -> 0.50,
 medium) so do FY26 and FY30. The FY36 gap comes from the pipeline (items 4 to 6).
@@ -31,14 +32,14 @@ mature `utilization` to low 0.45 / medium 0.50 / high 0.60. Results as at
 
 | TWh | FY26 | FY27 | FY28 | FY30 | FY36 |
 |---|---|---|---|---|---|
-| low | 5.2 | 7.1 | 7.8 | 10.6 | 24.6 |
-| medium | 5.2 | 7.5 | 10.1 | 16.1 | 36.0 |
-| high | 5.2 | 8.1 | 12.4 | 21.9 | 53.8 |
+| low | 5.2 | 7.1 | 7.7 | 10.7 | 24.7 |
+| medium | 5.2 | 7.5 | 10.2 | 16.2 | 36.0 |
+| high | 5.2 | 8.2 | 12.6 | 22.2 | 53.8 |
 | Oxford Slower Growth | 5.0 | 6.4 | 7.9 | 10.5 | 15.1 |
 | Oxford Step Change | 5.0 | 7.7 | 10.1 | 15.5 | 33.7 |
 | Oxford Accelerated Transition | 5.0 | 8.8 | 12.3 | 20.1 | 52.5 |
 
-(Updated 3 Dec 2026, night, after the QED calibration below. Before it: low 4.8 / 11.5 /
+(Updated 4 Dec 2026 after the review decisions (Marsden Park, MEL2 re-timed); 3 Dec night figures were low 7.8 / 10.6, medium 10.1 / 16.1, high 8.1 / 12.4 / 21.9 for the changed cells. Before the QED calibration below: low 4.8 / 11.5 /
 24.8, medium 5.0 / 15.2 / 36.0, high 5.2 / 20.6 / 53.8 for FY26 / FY30 / FY36. Before the
 monthly engine and scenario restructure: low 4.3 / 12.0 / 27.0, medium 4.9 / 15.1 / 35.9,
 high 6.3 / 20.1 / 55.2.)

@@ -4,6 +4,17 @@ This project fetches Renewmap data, preserves successful dated snapshots, and
 produces comparisons, pipeline/location reports, and a separate scenario-based
 electricity-demand forecast.
 
+## Documentation map
+
+| File | What it holds |
+|---|---|
+| `README.md` | How to run each script and how the model works (this file) |
+| `HANDOFF.md` | Current state: results, assumption register, constraints and user steers, open items |
+| `SESSION_LOG.md` | Dated session notes, newest first (history; figures there may be superseded) |
+| `RESEARCH_PLAN.md` | Evidence behind each calibration and data decision |
+| `CLAUDE.md` | Working rules for Claude Code in this repo |
+| `.claude/skills/` | Claude Code skills for the recurring, judgement-heavy work (see "Claude Code skills") |
+
 ## Setup
 
 From the workspace root:
@@ -21,6 +32,131 @@ $env:RENEWMAP_API_KEY = "your-key"
 
 Do not print or commit the key. The key file and generated data are excluded
 by `.gitignore`.
+
+## Quick start: regenerate everything
+
+```powershell
+python regenerate_all.py [--snapshot PATH] [--skip-tests] [--no-review]
+```
+
+Runs the tests, then the forecast (FY25-FY36, with `--project-months`, into
+`outputs/forecast_fy25_fy36/`), the regional charts, the driver analysis, the assumptions
+workbook, the AEMO QED fit and the near-term review list, using the newest snapshot unless
+one is given. Failing tests or a failing forecast stop the run; a later step that fails
+(usually a workbook open in Excel) is reported at the end. Each step is described below.
+
+## End-to-end workflow: Renewmap report to final forecast
+
+The full cycle, run monthly for the Renewmap report and at least quarterly (after each AEMO
+QED release) for the review. "Claude" steps are judgement-heavy and have a skill; they can
+also be done by hand following the sections below. Close the review workbook in Excel before
+any step that rebuilds it.
+
+| # | Step | Who | Command or skill | Output to check |
+|---|---|---|---|---|
+| 1 | Fetch a Renewmap snapshot | Claude or you | `python sources.py` | new file in `data/renewmap/snapshots/` |
+| 2 | Compare and report | Claude or you | `renewmap_compare.py`, `renewmap_report.py` | `data/renewmap/reports/monthly_update.md` |
+| 3 | Update project data | Claude | `snapshot-refresh` skill | `data/manual_overrides.csv`, `data/capacity_phases.csv` |
+| 4 | Add new benchmark data (if any) | Claude, you approve | `benchmark-update` skill | `python check_qed.py` |
+| 5 | Regenerate the forecast and review list | Claude or you | `python regenerate_all.py` | `outputs/near_term_review/near_term_review_list.xlsx` |
+| 6 | Agent first pass on the top projects | Claude | `quarterly-review` skill | new rows on "Your actions" |
+| 7 | **Manual review of the near-term list** | **You** | the workbook | "Your decision" filled in, saved, closed |
+| 8 | Apply decisions and rerun | Claude | `apply-review-decisions` skill | TWh effect, steers hold |
+| 9 | Final forecast and sign-off | Claude, you check | `python regenerate_all.py` | `outputs/forecast_fy25_fy36/`, charts, workbooks |
+
+**1. Fetch.** `python sources.py` saves a dated snapshot, mirrors it to
+`data/renewmap_projects.json` and rewrites `projects.csv`. A failed fetch is logged and
+leaves saved data alone (see "Fetch a snapshot").
+
+**2. Renewmap report.** With the previous and new snapshot, in date order:
+
+```powershell
+python renewmap_compare.py data/renewmap/snapshots/PREVIOUS.json data/renewmap/snapshots/NEW.json
+python renewmap_report.py data/renewmap/snapshots/PREVIOUS.json data/renewmap/snapshots/NEW.json
+```
+
+Read `data/renewmap/reports/monthly_update.md`: capacity by status, the state x DA-stage
+pipeline, status movements, new DA approvals, projects entering or leaving the snapshot (a
+disappearance is not a cancellation). This is the shareable monthly summary.
+
+**3. Project data.** `python manual_overrides.py data/renewmap_projects.json --output
+data/manual_overrides.csv` refreshes the list of projects needing data (values already
+entered are kept). Check `data/renewmap/reports/manual_override_source_updates.csv` for
+overrides Renewmap now supplies (`clear_override` / `review_difference`). Research the gaps
+with sources (capacity basis, MW, commissioning dates; phase rows for part-built campuses),
+largest NSW / VIC Operating and Construction projects first. See "Maintain manual overrides"
+and "Capacity phases".
+
+**4. Benchmarks.** When AEMO publishes a QED quarter, add NSW and VIC data centre MW to
+`QED_ACTUALS` in `check_qed.py`. A newly metered quarter should not differ by scenario, so
+the scenario pivot dates (second `ramp_speed_schedule` entry and `construction_shift_from`,
+currently 1 Oct 2026) move forward a quarter, and the metered fill pace is refitted if the
+fit drifts. These are model changes: test them on a copy first (`HANDOFF.md` section 6).
+Skip this step if nothing new is out.
+
+**5. Regenerate.** `python regenerate_all.py` runs the tests, the forecast, charts, driver
+analysis, assumptions workbook, QED fit and the near-term review list. Check the QED table it
+prints and any `PROBLEM:` lines (projects with no review notes).
+
+**6. Agent first pass.** For the top ~10 projects by FY27-29 exposure, research agents
+look for anything newer than the evidence in `data/review_notes.csv` (operator releases,
+results presentations, network notices, planning documents, trade press). Every finding
+carries a URL, a verbatim quote and the source date; Claude checks the quotes, estimates the
+FY27-29 effect, adds a recommendation and writes the rows to `data/review_proposals.csv`,
+then rebuilds the workbook (`python build_near_term_review.py`). Expect mostly confirmations:
+operators rarely publish energisation dates.
+
+**7. Manual review of the near-term list (you).** Open
+`outputs/near_term_review/near_term_review_list.xlsx`. It opens on **"Your actions"**,
+sorted by effort, then priority tier (A = first 50% of FY27-29 exposure, B = next 30%,
+C = the rest), then exposure:
+
+- **1 Decide**: proposed changes and judgement calls that move FY27-FY29.
+- **2 Optional**: things only you can check (a contact, a register that blocks automated
+  access, housekeeping). Skip them if you like; "defer" keeps them open.
+- **3 Confirm no change**: Claude recommends leaving the model alone; a quick confirm.
+- **4 Decided, not yet applied**: rows you have already decided (still editable).
+
+For each row read "What to do", "Claude's recommendation", "Evidence", "Quote" and "Link",
+then pick from the yellow **"Your decision"** drop-down and add **"Your note"** where useful:
+
+| Choice | Meaning |
+|---|---|
+| agree with Claude | apply Claude's recommendation |
+| keep model as is | no change (the item is closed) |
+| other (see note) | do what the note says (include a source link if you have one) |
+| defer | leave it open for the next cycle |
+| done (see note) / drop / defer | for issue rows (Ref `Ixxx`) |
+
+The other sheets are context: "Timing review" (one row per project: modelled dates, evidence
+rung and age, next check), "Proposals" (all agent findings), "Issues", "Phases", "Existing
+fleet", "Notes" (method). Do not edit the CSVs; the workbook is the only place to decide.
+**Save and close** the workbook, then tell Claude the decisions are in. Only saved cells are
+read, and only cells changed since the workbook was built, so an older copy cannot overwrite
+a later decision.
+
+**8. Apply.** `python import_review_decisions.py` copies your choices into
+`data/review_proposals.csv` and `data/review_issues.csv` (the review builder also runs it
+first, so rebuilding never loses typed decisions, but rebuilding alone does **not** apply
+them). Claude turns each decision into edits to `data/capacity_phases.csv` or
+`data/manual_overrides.csv` (with the source and a "Re-timed ... (review A-xx)" note), sets
+`applied_on`, closes decided issues and moves to step 9.
+
+**9. Final forecast.** `python regenerate_all.py` again. Then check, against `HANDOFF.md`
+section 7:
+
+- QED fit unchanged (`check_qed.py`);
+- FY30 not below Oxford / ESOO in any scenario (low against Slower Growth has little
+  headroom);
+- medium FY36 near but above Step Change; low < medium < high in every year;
+- the review builder reports no unexpected `PROBLEM:` lines.
+
+The final forecast is `outputs/forecast_fy25_fy36/` (`annual_totals.csv`,
+`monthly_totals.csv` by region, `installed_capacity.csv`, per-project files), with
+`outputs/scenario_demand_by_region.*` (model vs ESOO by region), `outputs/forecast_drivers.xlsx`
+and `outputs/scenario_assumptions.xlsx`. Record the results and any changed reasoning in
+`HANDOFF.md`, a dated entry in `SESSION_LOG.md`, and commit the tracked inputs
+(`data/`, `projects.csv`, docs); `outputs/` and snapshots are not tracked.
 
 ## Fetch a snapshot
 
@@ -308,42 +444,14 @@ above 0 and dates must increase; leaving the keys out changes nothing.
 (a date) moves the first-load date of dated under-construction phases dated on or after
 that date. None moves earlier than that date; built, planned and earlier phases stay put.
 
-`check_qed.py` compares modelled NSW + VIC load with AEMO Quarterly Energy Dynamics actual
-quarterly load (`python check_qed.py [monthly_totals.csv]`); add new quarters to
-`QED_ACTUALS` as AEMO publishes them.
-
-`build_near_term_review.py` builds the quarterly near-term project review list
-(`outputs/near_term_review/near_term_review_list.xlsx`). Run it after the forecast; it
-reports if `project_month_forecast.csv` is stale.
-
-- **Ranking:** FY27-FY29 exposure = medium demand from capacity first loaded after the
-  snapshot date, summed over FY27-FY29 (an extra engine run with that capacity removed;
-  fill of capacity already loaded is excluded because the metered fill pace governs it).
-  Priority A = first 50% of exposure, B = next 30%, C = rest.
-- **Sheets:** "Your actions" (everything needing the user's judgement, ranked), "Timing
-  review" (one row per project), "Proposals", "Issues", "Phases", "Existing fleet", "Notes".
-- **Inputs it reads (all in `data/`, tracked):** `review_notes.csv` (evidence and next check
-  per project), `review_issues.csv` (clean-ups, housekeeping, scheduled and watch items;
-  owner You / Claude), `review_proposals.csv` (agent first-pass proposals with source,
-  verbatim quote and date; Claude applies decided ones to `capacity_phases.csv`, sets
-  `applied_on` and reruns).
-- **Deciding in the workbook:** the user picks from the yellow "Your decision" drop-down
-  (proposals: agree with Claude / keep model as is / other (see note) / defer; issues: done
-  (see note) / drop / defer) and can add "Your note", then saves. `import_review_decisions.py`
-  copies changed cells into `decision` / `decision_note` / `decided_on` in the two CSVs. The
-  builder runs it first, so a rebuild never loses typed decisions (`--no-import` skips it;
-  `python import_review_decisions.py --dry-run` previews). Only cells changed since the build
-  or the last import are taken, compared against hidden "(generated ...)" columns and
-  `outputs/near_term_review/.decision_import_state.json`, so an old workbook cannot overwrite
-  a later decision. Decided rows stay on the sheet as "4 Decided, not yet applied" until
-  Claude applies them.
-
 `pue_new` and `pue_new_from` work the same way for PUE (IT-load capacity only; grid-rated
 capacity is capped, so PUE does not change its load). No scenario sets them; the driver
 analysis uses them for a cooling sensitivity (liquid cooling 1.25 / dry cooling under water
 limits 1.45).
 
-Current settings. **Metered history, the same in every scenario:** older ramp 8 years,
+### Current scenario settings
+
+**Metered history, the same in every scenario:** older ramp 8 years,
 newer ramp (capacity from 1 Jul 2022) 6 years (Oxford Economics' 2026 **median**; mean
 7.1), and a fill pace of 2.2 from 1 Oct 2025 for capacity first loaded before 1 Jul 2026.
 The pace is fitted to AEMO Quarterly Energy Dynamics actual NSW + VIC load, which tracked
@@ -404,13 +512,14 @@ benchmarks separately from consumption.
 
 ## Review outputs
 
-Three scripts turn a forecast run into material for review (all write to the
-gitignored `outputs/`):
+These scripts turn a forecast run into material for review (all write to the
+gitignored `outputs/`; `regenerate_all.py` runs them in order):
 
 ```powershell
 python build_scenario_charts.py SNAPSHOT outputs/forecast_fy25_fy36 --output-dir outputs
 python build_driver_analysis.py SNAPSHOT
 python export_assumptions_workbook.py
+python check_qed.py
 ```
 
 - `build_scenario_charts.py`: demand by NEM region and scenario
@@ -425,22 +534,78 @@ python export_assumptions_workbook.py
 - `export_assumptions_workbook.py`: a read-only workbook of every assumption
   (`scenario_assumptions.xlsx`): the scenario JSON, rules fixed in code, capacity
   phases and manual project overrides. Edit the source files, not the workbook.
+- `check_qed.py`: modelled NSW + VIC load against AEMO Quarterly Energy Dynamics actual
+  quarterly load (`python check_qed.py [monthly_totals.csv]`); add new quarters to
+  `QED_ACTUALS` as AEMO publishes them (the `benchmark-update` skill).
+
+## Near-term project review
+
+`build_near_term_review.py` builds the quarterly near-term project review list
+(`outputs/near_term_review/near_term_review_list.xlsx`). Run it after the forecast; it
+reports if `project_month_forecast.csv` is stale.
+
+- **Ranking:** FY27-FY29 exposure = medium demand from capacity first loaded after the
+  snapshot date, summed over FY27-FY29 (an extra engine run with that capacity removed;
+  fill of capacity already loaded is excluded because the metered fill pace governs it).
+  Priority A = first 50% of exposure, B = next 30%, C = rest.
+- **Sheets:** "Your actions" (everything needing the user's judgement, ranked), "Timing
+  review" (one row per project), "Proposals", "Issues", "Phases", "Existing fleet", "Notes".
+- **Inputs it reads (all in `data/`, tracked):** `review_notes.csv` (evidence and next check
+  per project), `review_issues.csv` (clean-ups, housekeeping, scheduled and watch items;
+  owner You / Claude), `review_proposals.csv` (agent first-pass proposals with source,
+  verbatim quote and date; Claude applies decided ones to `capacity_phases.csv`, sets
+  `applied_on` and reruns).
+- **Deciding in the workbook:** the user picks from the yellow "Your decision" drop-down
+  (proposals: agree with Claude / keep model as is / other (see note) / defer; issues: done
+  (see note) / drop / defer) and can add "Your note", then saves. `import_review_decisions.py`
+  copies changed cells into `decision` / `decision_note` / `decided_on` in the two CSVs. The
+  builder runs it first, so a rebuild never loses typed decisions (`--no-import` skips it;
+  `python import_review_decisions.py --dry-run` previews). Only cells changed since the build
+  or the last import are taken, compared against hidden "(generated ...)" columns and
+  `outputs/near_term_review/.decision_import_state.json`, so an old workbook cannot overwrite
+  a later decision. Decided rows stay on the sheet as "4 Decided, not yet applied" until
+  Claude applies them.
+
+Usage: `python build_near_term_review.py [--as-of YYYY-MM-DD] [--snapshot PATH] [--top-n 30]
+[--min-fy28 0.05] [--no-import]`; `python import_review_decisions.py [--dry-run]`.
+
+## Claude Code skills
+
+The recurring work that needs research and judgement has a project skill in
+`.claude/skills/`. Claude Code loads them automatically; ask for the task in plain words or
+type `/<skill-name>`.
+
+| Skill | Does |
+|---|---|
+| `quarterly-review` | Regenerate, build the review list, run research agents over the top FY27-29 projects, verify quotes, write proposals with a recommendation, hand over a short ranked decision list |
+| `apply-review-decisions` | Import the "Your decision" choices, apply them to the phases / overrides, regenerate, check the steers, report the TWh effect |
+| `benchmark-update` | Add a new AEMO QED quarter (and move the scenario pivot dates), or fold in a new ESOO / Oxford release |
+| `model-change` | Test a recalibration or new lever on scratch copies, check every steer, present options, apply and record |
+| `snapshot-refresh` | Fetch a Renewmap snapshot, compare and report, rebuild the override list, research missing project data, rerun |
+
 
 ## Local data layout
 
 ```text
 data/
-  renewmap_api_key.txt
-  renewmap_projects.json
-  manual_overrides.csv
-  capacity_phases.csv
+  assumptions.json            scenario assumptions (tracked)
+  manual_overrides.csv        project overrides (tracked; UTF-8 BOM, CRLF)
+  capacity_phases.csv         build phases (tracked; LF, no BOM)
+  review_notes.csv            near-term review: evidence per project (tracked)
+  review_proposals.csv        near-term review: agent proposals and decisions (tracked)
+  review_issues.csv           near-term review: issues and scheduled items (tracked)
+  placeholder_research_2026-12.csv  Dec 2026 research record, folded into the overrides (tracked, not read)
+  renewmap_api_key.txt        private, ignored
+  renewmap_projects.json      latest payload, ignored
   renewmap/
-    snapshots/
-    comparisons/
-    reports/
-    scenarios/
-      assumptions.json
+    snapshots/                dated raw snapshots, ignored
+    comparisons/  reports/    ignored
     renewmap_run_log.jsonl
+outputs/                      everything generated (ignored)
+  forecast_fy25_fy36/         forecast used by charts, drivers, QED check, review list
+  near_term_review/           review workbook and decision-import state
+temp_docs/                    reference PDFs and ESOO exports (ignored)
+projects.csv                  filtered data-centre export, rewritten by each fetch (tracked)
 ```
 
 ## Run core checks
@@ -449,7 +614,7 @@ The focused checks use mocks and small in-memory payloads; they do not require
 the live API or an API key:
 
 ```powershell
-python -m unittest -v test_sources
+python -m unittest -q          # test_sources.py and test_review_decisions.py
 ```
 
 ## Output limitations
