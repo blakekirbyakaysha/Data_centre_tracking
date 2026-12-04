@@ -2,7 +2,7 @@
 
 Covers the scenario assumptions JSON, the rules fixed in code, the capacity
 phases file and the manual project overrides. The workbook is a read-only
-view: change the numbers in ``data/renewmap/scenarios/assumptions.json``,
+view: change the numbers in ``data/assumptions.json``,
 ``data/capacity_phases.csv`` or ``data/manual_overrides.csv`` and run this
 again. Values are
 copied straight from the JSON; a few cells (years to full ramp, spread totals)
@@ -24,7 +24,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-ASSUMPTIONS = Path("data/renewmap/scenarios/assumptions.json")
+ASSUMPTIONS = Path("data/assumptions.json")
 PHASES = Path("data/capacity_phases.csv")
 OVERRIDES = Path("data/manual_overrides.csv")
 SCENARIOS = ("low", "medium", "high")
@@ -61,8 +61,13 @@ BASIS = {
     "utilization_new": "Our own deviation from Oxford, which holds mature load constant. Only capacity not yet metered. Low 45%: Oxford's lowest type, Ireland national ~44%, oversupply and contracted-but-idle capacity. High 60%: AI training runs near-flat (EPRI US hyperscale 75%, colocation 57%; NEXTDC facility draw / billed 0.61-0.66), pre-leased capacity in a tight market.",
     "pue": "Rated facility MW / IT MW from Australian planning documents: Marsden Park 1.43, IREN Bundey 1.45, Wetherill Park 1.40, Kemps Creek 1.39, Davis Road 1.36, AirTrunk SYD3 1.21, Glendenning Rd 1.21 (median 1.39). Same in every scenario: it converts capacity, it is not a scenario driver.",
     "ramp_old_years": "Older capacity (commissioned before the cut-off, and undated Operating projects). Same in every scenario. Fitted to metered data with utilisation fixed at 50%: 8 years gives FY25 4.12 (metered 3.9) and FY26 4.97 (5.0); FY26 weighted as the latest actual.",
-    "ramp_new_years": "Oxford Economics 2026 median ramp of 6 years x 1.2 / 1.0 / 0.8 (slower / central / faster). Oxford's mean is 7.1; 7 years for medium would lower FY30 by about 1.7 TWh.",
+    "ramp_new_years": "Capacity first loaded 1 Jul 2022 to 30 Jun 2026. Oxford Economics 2026 median ramp of 6 years. Same in every scenario: this capacity is in AEMO metering to Sep 2026, which all scenarios share.",
     "ramp_new_from": "Follows Oxford's 2025 Rapid AI convention: capacity from 1 Jul 2022 ramps faster.",
+    "ramp_future_years": "Capacity first loaded from 1 Jul 2026. Same values as the newer ramp: Oxford's median 6 years, 20% slower in Slower Growth and 20% faster in Accelerated Transition (7.2 / 4.8 rounded to whole years).",
+    "ramp_future_from": "First month after the last metered financial year (FY26).",
+    "ramp_speed_metered": "Fitted to AEMO Quarterly Energy Dynamics actual data centre load (NSW + VIC average MW, Q1 2025 - Q3 2026): load tracked an 8 / 6-year linear fill to Q3 2025, then accelerated (+47% year on year to Q3 2026, 709 MW). 2.2x from Oct 2025 fits every 2026 quarter within 11 MW and Q3 2026 within 1 MW; ramp lengths or utilisation levels cannot fit the shape. Same in every scenario because it is metered. 2025 quarters are back-calculated from AEMO's rounded year-on-year growth; QED does not report QLD, SA or TAS.",
+    "ramp_speed_scenario": "From 1 Oct 2026 (first month without metering). Medium 2.2: the observed pace continues. Low 0.5: AI fit-outs slow and contracted capacity sits idle (Oxford's 'slower utilisation growth' in Slower Growth); our own value. High 3.3 (1.5x medium): existing facilities ramp faster, as in Oxford's Accelerated Transition. Mature load is unchanged, so FY33 onwards is unaffected once halls are full.",
+    "construction_shift": "Our stand-in for Oxford's scenario allocation (whole projects in or out by status and connection status) and network-supplied start dates. Moves dated under-construction phases dated from 1 Oct 2026: 12 months later in low, 6 months earlier in high (not earlier than 1 Oct 2026). 1.4 GW of such phases are dated in FY28, so it mainly moves FY28-FY30.",
     "status_probability": "Planning assumption: the share of capacity at this status that is built.",
     "project_probability": "Used only for a project whose status is not listed above and that has no maturity rating.",
     "status_timing": "Years after the snapshot date that capacity at this status is assumed to start. Development is then moved by the maturity delay (see Development sheet). DA-approved Development first draws load 2 years out in medium and high (a 2-year build, as in the DA build default and the Construction audit's 2-3 years), 4 in low.",
@@ -182,7 +187,8 @@ def build_ramp(wb, assumptions):
     ws = wb.create_sheet("Ramp-up")
     scenarios = assumptions["scenarios"]
     longest = max(
-        max(len(s["ramp_up"]), len(s.get("ramp_up_new") or [])) for s in scenarios.values()
+        max(len(s["ramp_up"]), len(s.get("ramp_up_new") or []), len(s.get("ramp_up_future") or []))
+        for s in scenarios.values()
     )
     ws["A1"].value = "Ramp-up: share of mature load reached in each financial year after a project starts"
     ws["A1"].font = TITLE
@@ -194,7 +200,8 @@ def build_ramp(wb, assumptions):
     row = 5
     for name in SCENARIOS:
         scenario = scenarios[name]
-        for kind, key in (("Older capacity", "ramp_up"), ("Newer capacity", "ramp_up_new")):
+        for kind, key in (("Older capacity", "ramp_up"), ("Newer capacity", "ramp_up_new"),
+                          ("Future capacity", "ramp_up_future")):
             ramp = scenario.get(key)
             if not ramp:
                 continue
@@ -207,15 +214,27 @@ def build_ramp(wb, assumptions):
             refs[(name, key)] = f"'Ramp-up'!$C${row}"
             row += 1
     row += 1
-    ws[f"A{row}"].value = "Newer capacity means commissioned on or after:"
-    ws[f"A{row}"].font = BOLD
+    windows = max(len(s.get("ramp_speed_schedule") or []) for s in scenarios.values())
+    speed_head = []
+    for i in range(1, windows + 1):
+        speed_head += [f"Pace {i} from", f"Pace {i}"]
+    header(ws, row, ["Scenario", "Newer from", "Future from", "Pace: capacity before"] + speed_head)
     for offset, name in enumerate(SCENARIOS, start=1):
         scenario = scenarios[name]
-        if scenario.get("ramp_up_new_from"):
-            put(ws, f"A{row + offset}", LABELS[name], BODY)
-            put(ws, f"B{row + offset}", as_date(scenario["ramp_up_new_from"]), INPUT, "d mmm yyyy", align=CENTER)
-    ws[f"A{row + 5}"].value = ("Older capacity also covers Operating projects with no commissioning date. "
-                               "Status-timed projects (Construction, Development) are dated in the future, so they use the newer ramp.")
+        r = row + offset
+        put(ws, f"A{r}", LABELS[name], BODY)
+        for col, key in (("B", "ramp_up_new_from"), ("C", "ramp_up_future_from"), ("D", "ramp_speed_capacity_before")):
+            if scenario.get(key):
+                put(ws, f"{col}{r}", as_date(scenario[key]), INPUT, "d mmm yyyy", align=CENTER)
+        for i, (start, speed) in enumerate(scenario.get("ramp_speed_schedule") or []):
+            put(ws, f"{get_column_letter(5 + 2 * i)}{r}", as_date(start), INPUT, "d mmm yyyy", align=CENTER)
+            put(ws, f"{get_column_letter(6 + 2 * i)}{r}", speed, INPUT, RATIO, align=CENTER)
+    ws[f"A{row + 5}"].value = ("Each tranche uses the ramp for its first-load date: future from its date, else newer, else older. "
+                               "Older capacity also covers Operating projects with no commissioning date. "
+                               "Fill pace: capacity first loaded before the 'capacity before' date moves along its own ramp at each "
+                               "pace from that pace's date until the next one (elapsed time = time since start + (pace - 1) x time "
+                               "in each window); mature load is unchanged. Pace 1 is fitted to AEMO metered load and is the same in "
+                               "every scenario; pace 2 is the scenario's.")
     ws[f"A{row + 5}"].font = MUTED
     widths(ws, [14, 16, 14] + [9] * longest)
     ws.freeze_panes = "D5"
@@ -334,6 +353,30 @@ def build_scenarios(wb, assumptions, ramp_refs):
     line("Newer capacity starts from", "ramp_up_new_from",
          [as_date(scenarios[n].get("ramp_up_new_from", "")) for n in SCENARIOS], "d mmm yyyy",
          units.get("ramp_up_new_from", ""), BASIS["ramp_new_from"])
+    line("Future capacity: years to full", "ramp_up_future (length)",
+         [f"={ramp_refs[(n, 'ramp_up_future')]}" if (n, 'ramp_up_future') in ramp_refs else "not set"
+          for n in SCENARIOS], INT_YEARS,
+         "Used for capacity commissioned on or after the date below (takes precedence over the newer ramp).",
+         BASIS["ramp_future_years"], fonts=[CROSS] * 3)
+    line("Future capacity starts from", "ramp_up_future_from",
+         [as_date(scenarios[n].get("ramp_up_future_from", "")) for n in SCENARIOS], "d mmm yyyy",
+         units.get("ramp_up_future_from", ""), BASIS["ramp_future_from"])
+    def pace(n, i):
+        schedule = scenarios[n].get("ramp_speed_schedule") or []
+        return schedule[i] if i < len(schedule) else ["", 1.0]
+
+    line("Fill pace, metered period (capacity already loaded)", "ramp_speed_schedule[0]",
+         [pace(n, 0)[1] for n in SCENARIOS], RATIO,
+         units.get("ramp_speed_schedule", ""), BASIS["ramp_speed_metered"])
+    line("Metered pace applies from", "ramp_speed_schedule[0] date",
+         [as_date(pace(n, 0)[0]) for n in SCENARIOS], "d mmm yyyy", "", BASIS["ramp_speed_metered"])
+    line("Fill pace, scenario (capacity already loaded)", "ramp_speed_schedule[1]",
+         [pace(n, 1)[1] for n in SCENARIOS], RATIO, "", BASIS["ramp_speed_scenario"])
+    line("Scenario pace applies from", "ramp_speed_schedule[1] date",
+         [as_date(pace(n, 1)[0]) for n in SCENARIOS], "d mmm yyyy", "", BASIS["ramp_speed_scenario"])
+    line("Fill pace covers capacity first loaded before", "ramp_speed_capacity_before",
+         [as_date(scenarios[n].get("ramp_speed_capacity_before", "")) for n in SCENARIOS], "d mmm yyyy",
+         units.get("ramp_speed_capacity_before", ""), "")
     line("Ramp by segment", "ramp_up_by_segment",
          [", ".join(sorted(scenarios[n].get("ramp_up_by_segment") or {})) or "not set" for n in SCENARIOS], None,
          units.get("ramp_up_by_segment", ""), "Built but dormant: no scenario sets it, so segments do not change demand.",
@@ -368,6 +411,12 @@ def build_scenarios(wb, assumptions, ramp_refs):
         values = timing(status)
         cell_fmt = INT_YEARS
         line(status, f"status_timing_years.{status}", values, cell_fmt, "", basis)
+    line("Dated Construction phases moved by (months)", "construction_shift_months",
+         [scenarios[n].get("construction_shift_months", 0) for n in SCENARIOS], "0",
+         units.get("construction_shift_months", ""), BASIS["construction_shift"])
+    line("Only phases dated from", "construction_shift_from",
+         [as_date(scenarios[n].get("construction_shift_from", "")) for n in SCENARIOS], "d mmm yyyy",
+         units.get("construction_shift_from", ""), "")
     line("DA approval time (default)", "da_approval_years", [1.5] * 3, YEARS,
          "Years from DA submission to approval, when only a submission date is known.", BASIS["da_defaults"],
          fonts=[MUTED] * 3, fill=FLAG_FILL)

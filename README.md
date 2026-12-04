@@ -177,13 +177,16 @@ cleared automatically.
 ## Forecast electricity demand
 
 Edit the planning assumptions in
-`data/renewmap/scenarios/assumptions.json`, then run:
+`data/assumptions.json`, then run:
 
 ```powershell
 python renewmap_forecast.py data/renewmap/snapshots/SNAPSHOT.json --start-year 2026 --end-year 2035 [--project-months]
 ```
 
-Forecast JSON and CSV files are written to `data/renewmap/scenarios/`. The
+Forecast JSON and CSV files are written to `outputs/forecast/` by default
+(the review workflow passes `--output-dir outputs/forecast_fy25_fy36 --project-months`;
+always include `--project-months` there so `project_month_forecast.csv` stays
+in step with the annual files). The
 model is separate from Renewmap snapshots. Capacity is MW; annual demand is
 MWh/year; PUE is a facility-to-IT demand ratio; utilisation and probability
 are fractions. Missing capacity or commissioning dates are identified rather
@@ -290,20 +293,55 @@ or `D/MM/YYYY`; both must be given together):
   that segment's capacity and takes precedence over vintage.
 - A scenario without these settings behaves as before.
 
+A third tier, `ramp_up_future` with `ramp_up_future_from`, works the same way and takes
+precedence over `ramp_up_new` for capacity first loaded on or after its date. Order:
+segment ramp, then future, then newer, then `ramp_up`.
+
+`ramp_speed_schedule` (a list of `[date, pace]`) with `ramp_speed_capacity_before` (a
+date) sets how fast capacity first loaded before that date moves along its own ramp. Each
+pace applies from its date until the next entry's date; the last applies from then on.
+Elapsed time for the ramp share is `months since start + sum of (pace - 1) x months spent
+in each window`. Mature load is unchanged; only the pace of filling changes. Paces must be
+above 0 and dates must increase; leaving the keys out changes nothing.
+
+`construction_shift_months` (whole months, may be negative) with `construction_shift_from`
+(a date) moves the first-load date of dated under-construction phases dated on or after
+that date. None moves earlier than that date; built, planned and earlier phases stay put.
+
+`check_qed.py` compares modelled NSW + VIC load with AEMO Quarterly Energy Dynamics actual
+quarterly load (`python check_qed.py [monthly_totals.csv]`); add new quarters to
+`QED_ACTUALS` as AEMO publishes them.
+
+`build_near_term_review.py` builds the quarterly near-term project review list
+(`outputs/near_term_review/near_term_review_list.xlsx`): projects whose FY27-FY30 growth
+comes from capacity not yet loaded, ranked by medium FY30 increment, with the evidence
+behind each first-load date, its age and the next check. Hand-written evidence and
+next-check text lives in `data/review_notes.csv` (edit and rerun).
+Run it after the forecast; it reports if `project_month_forecast.csv` is stale.
+
 `pue_new` and `pue_new_from` work the same way for PUE (IT-load capacity only; grid-rated
 capacity is capped, so PUE does not change its load). No scenario sets them; the driver
 analysis uses them for a cooling sensitivity (liquid cooling 1.25 / dry cooling under water
 limits 1.45).
 
-Current settings, ramp years (older / newer), cut-off 1 Jul 2022: low 8 / 7,
-medium 8 / 6, high 8 / 5. The newer figures are Oxford Economics' 2026 Step
-Change **median** ramp of 6 years x 1.2 / 1.0 / 0.8 (Slower Growth 20% slower,
-Accelerated Transition 20% faster). Oxford's mean is 7.1 years. The older ramp
-is the same in every scenario (it applies to capacity already in metered data)
-and was fitted with utilisation fixed at 0.50: 8 years gives medium FY25 4.12
-(metered 3.9) and FY26 4.97 (5.0). The
-cut-off follows Oxford's 2025 Rapid AI sensitivity, which ramped projects
-completed from 2022 faster. No segment ramps are set. Oxford's 2026 report has no
+Current settings. **Metered history, the same in every scenario:** older ramp 8 years,
+newer ramp (capacity from 1 Jul 2022) 6 years (Oxford Economics' 2026 **median**; mean
+7.1), and a fill pace of 2.2 from 1 Oct 2025 for capacity first loaded before 1 Jul 2026.
+The pace is fitted to AEMO Quarterly Energy Dynamics actual NSW + VIC load, which tracked
+the plain ramps to Q3 2025 and then accelerated (+47% year on year to 709 MW in Q3 2026;
+model 710). The cut-off follows Oxford's 2025 Rapid AI sensitivity.
+
+**Scenarios, from the first unmetered month:**
+- `ramp_up_future` 7 / 6 / 5 years for capacity first loaded from 1 Jul 2026 (Oxford's
+  median 6, 20% slower in Slower Growth and faster in Accelerated Transition).
+- Fill pace from 1 Oct 2026, capacity already loaded: 0.5 / 2.2 / 3.3. Medium keeps the
+  observed pace; low (our own value) assumes AI fit-outs slow; high is 1.5x medium
+  (Oxford: existing facilities ramp faster in Accelerated Transition).
+- `construction_shift_months` +12 / 0 / -6 for dated under-construction phases from
+  1 Oct 2026: our stand-in for Oxford's scenario allocation of whole projects and
+  network-supplied start dates.
+
+No segment ramps are set. Oxford's 2026 report has no
 segment split, and its 2025 ramps (mean 14 years hyperscaler, 11 co-locator, 10
 enterprise) are superseded. These are planning assumptions to adjust in
 `assumptions.json`; see `RESEARCH_PLAN.md` for the evidence.

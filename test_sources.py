@@ -1078,6 +1078,193 @@ class VintageRampTests(unittest.TestCase):
             invalid(ramp_up_new_from="July 2022")
 
 
+class FutureRampAndSpeedTests(unittest.TestCase):
+    """``ramp_up_future`` for capacity from its date; ``ramp_speed_schedule`` for
+    the pace of capacity first loaded before ``ramp_speed_capacity_before``."""
+    OLD = [0.25, 0.5, 0.75, 1.0]
+    NEW = [0.5, 1.0]
+    FUTURE = [0.2, 0.4, 0.6, 0.8, 1.0]
+    SCENARIO = {
+        "utilization": 1.0, "pue": 1.0, "project_probability": 1.0,
+        "ramp_up": OLD,
+        "ramp_up_new": NEW, "ramp_up_new_from": "2022-07-01",
+        "ramp_up_future": FUTURE, "ramp_up_future_from": "2026-07-01",
+        "status_probability": {"Operating": 1.0, "Construction": 1.0},
+        "status_timing_years": {"Operating": "operating", "Construction": 1},
+    }
+
+    def monthly(self, start, scenario, years=(2026, 2029)):
+        from datetime import date
+        project = real_shape("A", "Data Centre", "Operating", "100")
+        project["capacity_basis"] = "Facility load"
+        project["capacity_phases"] = [{"phase": "1", "capacity_mw": 100.0, "status": "built",
+                                       "first_operation_date": date.fromisoformat(start)}]
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", scenario, *years)
+        return {row["month"]: row["average_demand_mw"] for row in result["monthly"]}
+
+    def test_tier_follows_the_start_date(self):
+        from datetime import date
+        for start, ramp in (("2023-01-01", self.NEW), ("2027-01-01", self.FUTURE),
+                            ("2026-07-01", self.FUTURE), ("2020-01-01", self.OLD)):
+            months = self.monthly(start, self.SCENARIO, years=(2028, 2028))
+            start_date = date.fromisoformat(start)
+            elapsed = (2028 * 12 + 1) - (start_date.year * 12 + start_date.month)
+            self.assertAlmostEqual(
+                100 * renewmap_forecast.ramp_share(ramp, (elapsed + 0.5) / 12),
+                months["2028-01"], places=5, msg=start)
+
+    def speed(self, value):
+        """One window from the pivot onwards, for capacity first loaded before it."""
+        return {**self.SCENARIO, "ramp_speed_schedule": [["2026-07-01", value]],
+                "ramp_speed_capacity_before": "2026-07-01"}
+
+    def test_two_windows_add_their_extra_months(self):
+        # Start Jan 2025 on a 4-year ramp; 2.0 from Oct 2025, 0.5 from Oct 2026.
+        scenario = {**self.SCENARIO, "ramp_up_new": self.OLD,
+                    "ramp_speed_schedule": [["2025-10-01", 2.0], ["2026-10-01", 0.5]],
+                    "ramp_speed_capacity_before": "2026-07-01"}
+        months = self.monthly("2025-01-01", scenario, years=(2026, 2027))
+        # Apr 2027: 27 months since start; 12 in window 1 (+12), 6 in window 2 (-3).
+        elapsed = 27 + 12 * 1.0 - 6 * 0.5
+        self.assertAlmostEqual(
+            100 * renewmap_forecast.ramp_share(self.OLD, (elapsed + 0.5) / 12),
+            months["2027-04"], places=5)
+        # Capacity first loaded after ramp_speed_capacity_before is not sped up.
+        late = self.monthly("2026-08-01", scenario, years=(2027, 2027))
+        self.assertEqual(self.monthly("2026-08-01", self.SCENARIO, years=(2027, 2027)), late)
+
+    def test_speed_leaves_months_before_the_pivot_alone(self):
+        base = self.monthly("2024-01-01", self.SCENARIO, years=(2025, 2026))
+        fast = self.monthly("2024-01-01", self.speed(1.2), years=(2025, 2026))
+        self.assertEqual(base, fast)
+
+    def test_speed_scales_elapsed_time_after_the_pivot(self):
+        # Jan 2026 is newer capacity; give it a 4-year ramp so it is still ramping.
+        months = self.monthly("2026-01-01", {**self.speed(1.2), "ramp_up_new": self.OLD},
+                              years=(2027, 2028))
+        # Jul 2027: 6 months before the pivot, 12 after at 1.2 -> 6 + 14.4 = 20.4.
+        elapsed = 6 + 1.2 * 12
+        self.assertAlmostEqual(
+            100 * renewmap_forecast.ramp_share(self.OLD, (elapsed + 0.5) / 12),
+            months["2027-07"], places=5)
+        slow = self.monthly("2026-01-01", {**self.speed(6 / 7), "ramp_up_new": self.OLD},
+                            years=(2027, 2028))
+        self.assertLess(slow["2027-07"], months["2027-07"])
+
+    def test_speed_ignores_capacity_starting_after_the_pivot(self):
+        base = self.monthly("2026-09-01", self.SCENARIO)
+        self.assertEqual(base, self.monthly("2026-09-01", self.speed(1.2)))
+        on_pivot = self.monthly("2026-07-01", self.SCENARIO)
+        self.assertEqual(on_pivot, self.monthly("2026-07-01", self.speed(1.2)))
+
+    def test_speed_never_exceeds_mature_load(self):
+        months = self.monthly("2025-01-01", {**self.speed(3.0), "ramp_up_new": self.OLD},
+                              years=(2026, 2036))
+        self.assertLessEqual(max(months.values()), 100.0 + 1e-9)
+        self.assertAlmostEqual(100.0, months["2036-06"], places=6)
+
+    def test_speed_one_is_identical_to_no_speed(self):
+        base = self.monthly("2024-03-01", self.SCENARIO, years=(2025, 2036))
+        self.assertEqual(base, self.monthly("2024-03-01", self.speed(1.0), years=(2025, 2036)))
+
+    def test_validation(self):
+        def invalid(**changes):
+            return renewmap_forecast.validate_scenario("s", {**self.SCENARIO, **changes})
+        with self.assertRaisesRegex(ValueError, "given together"):
+            invalid(ramp_up_future_from=None)
+        with self.assertRaisesRegex(ValueError, "given together"):
+            renewmap_forecast.validate_scenario(
+                "s", {k: v for k, v in self.SCENARIO.items() if k != "ramp_up_future"})
+        with self.assertRaisesRegex(ValueError, "non-empty list"):
+            invalid(ramp_up_future=[])
+        with self.assertRaisesRegex(ValueError, "must be a YYYY-MM-DD"):
+            invalid(ramp_up_future_from="July 2026")
+        with self.assertRaisesRegex(ValueError, "given together"):
+            invalid(ramp_speed_schedule=[["2026-07-01", 1.2]])
+        with self.assertRaisesRegex(ValueError, "given together"):
+            invalid(ramp_speed_capacity_before="2026-07-01")
+        for bad in (0, -1.0, True, float("inf"), "1.2"):
+            with self.assertRaisesRegex(ValueError, "above 0", msg=repr(bad)):
+                invalid(**self.speed(bad))
+        with self.assertRaisesRegex(ValueError, "must be a YYYY-MM-DD"):
+            invalid(ramp_speed_schedule=[["soon", 1.2]], ramp_speed_capacity_before="2026-07-01")
+        with self.assertRaisesRegex(ValueError, r"\[date, speed\]"):
+            invalid(ramp_speed_schedule=[[1.2]], ramp_speed_capacity_before="2026-07-01")
+        with self.assertRaisesRegex(ValueError, "must increase"):
+            invalid(ramp_speed_schedule=[["2026-07-01", 2], ["2026-01-01", 1]],
+                    ramp_speed_capacity_before="2026-07-01")
+        with self.assertRaisesRegex(ValueError, "non-empty list"):
+            invalid(ramp_speed_schedule=[], ramp_speed_capacity_before="2026-07-01")
+        validated = renewmap_forecast.validate_scenario("s", self.speed(1.2))
+        from datetime import date
+        self.assertEqual([(date(2026, 7, 1), 1.2)], validated["ramp_speed_schedule"])
+
+    def test_scenario_without_the_new_keys_is_unchanged(self):
+        scenario = {k: v for k, v in self.SCENARIO.items()
+                    if k not in ("ramp_up_future", "ramp_up_future_from")}
+        validated = renewmap_forecast.validate_scenario("s", scenario)
+        self.assertIsNone(validated["ramp_up_future"])
+        self.assertEqual([], validated["ramp_speed_schedule"])
+        self.assertEqual(0, validated["construction_shift_months"])
+        months = self.monthly("2027-01-01", scenario, years=(2028, 2028))
+        # Jan 2028 is 12 months in, on the newer ramp.
+        self.assertAlmostEqual(100 * renewmap_forecast.ramp_share(self.NEW, 12.5 / 12),
+                               months["2028-01"], places=5)
+
+
+class ConstructionShiftTests(unittest.TestCase):
+    """``construction_shift_months`` moves dated under-construction phases."""
+    SCENARIO = {
+        "utilization": 1.0, "pue": 1.0, "project_probability": 1.0,
+        "ramp_up": [0.5, 1.0],
+        "status_probability": {"Operating": 1.0, "Construction": 1.0},
+        "status_timing_years": {"Operating": "operating", "Construction": 1},
+    }
+
+    def first_month(self, phases, shift, frm="2026-10-01"):
+        from datetime import date
+        project = real_shape("A", "Data Centre", "Construction", "300")
+        project["capacity_basis"] = "Facility load"
+        project["capacity_phases"] = [
+            {"phase": str(i), "capacity_mw": 100.0, "status": status,
+             "first_operation_date": date.fromisoformat(day) if day else None}
+            for i, (status, day) in enumerate(phases)]
+        scenario = dict(self.SCENARIO)
+        if shift is not None:
+            scenario.update(construction_shift_months=shift, construction_shift_from=frm)
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "manual", scenario, 2026, 2029, as_of=date(2026, 7, 1))
+        monthly = {row["month"]: row["average_demand_mw"] for row in result["monthly"]}
+        first = next(month for month, mw in monthly.items() if mw > 0)
+        return first, monthly
+
+    def test_later_and_earlier(self):
+        phase = [("under construction", "2027-03-01")]
+        self.assertEqual("2027-03", self.first_month(phase, None)[0])
+        self.assertEqual("2028-03", self.first_month(phase, 12)[0])
+        # Six months earlier would be Sep 2026; floored at construction_shift_from.
+        self.assertEqual("2026-10", self.first_month(phase, -6)[0])
+
+    def test_only_dated_construction_after_the_date_moves(self):
+        # A built phase and a phase dated before construction_shift_from stay put.
+        phases = [("built", "2027-01-01"), ("under construction", "2026-08-01")]
+        self.assertEqual(self.first_month(phases, None)[1], self.first_month(phases, 12)[1])
+
+    def test_validation(self):
+        def invalid(**changes):
+            return renewmap_forecast.validate_scenario("s", {**self.SCENARIO, **changes})
+        with self.assertRaisesRegex(ValueError, "given together"):
+            invalid(construction_shift_months=6)
+        with self.assertRaisesRegex(ValueError, "given together"):
+            invalid(construction_shift_from="2026-10-01")
+        for bad in (1.5, True, "6"):
+            with self.assertRaisesRegex(ValueError, "whole number", msg=repr(bad)):
+                invalid(construction_shift_months=bad, construction_shift_from="2026-10-01")
+        with self.assertRaisesRegex(ValueError, "must be a YYYY-MM-DD"):
+            invalid(construction_shift_months=6, construction_shift_from="later")
+
+
 class FinancialYearTests(unittest.TestCase):
     def test_financial_year_boundaries(self):
         from datetime import date
@@ -1121,6 +1308,25 @@ class FinancialYearTests(unittest.TestCase):
         # Medium construction timing is 1 year after the as-of month.
         self.assertEqual("2027-11-01", result["commissioning_date"])
         self.assertEqual(0.0, result["annual"][1]["average_demand_mw"])  # FY2027
+
+    def test_fractional_status_timing_is_used_not_dropped(self):
+        import copy
+        from datetime import date
+        scenario = copy.deepcopy(renewmap_forecast.DEFAULT_ASSUMPTIONS["scenarios"]["medium"])
+        scenario["status_timing_years"]["Construction"] = 0.5
+        project = real_shape("B", "Data Centre", "Construction", "100")
+        result = renewmap_forecast.calculate_project_forecast(
+            project, "medium", scenario, 2026, 2030, as_of=date(2026, 11, 25))
+        self.assertEqual("2027-05-01", result["commissioning_date"])
+        self.assertGreater(result["annual"][2]["average_demand_mw"], 0.0)  # FY2028
+
+    def test_invalid_status_timing_raises(self):
+        import copy
+        scenario = copy.deepcopy(renewmap_forecast.DEFAULT_ASSUMPTIONS["scenarios"]["medium"])
+        for bad in (-1, "soon", True):
+            scenario["status_timing_years"]["Construction"] = bad
+            with self.assertRaises(ValueError):
+                renewmap_forecast.validate_scenario("medium", scenario)
 
     def test_snapshot_file_name_gives_as_of_date(self):
         from datetime import date

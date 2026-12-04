@@ -13,9 +13,9 @@ update* (AEMO 2026 FAU), Step Change, NEM.
 | FY26 installed IT capacity | 1.4 GW | 1.61 GW IT-equivalent |
 | FY26 rated (facility) capacity | 2.2 GW | 2.17 GW facility-equivalent |
 | FY26 average demand | ~0.58 GW | 0.56 GW (0.84 before item 2) |
-| FY26 consumption | 5.0 TWh | 5.0 TWh (4.9 before the monthly engine; 7.4 before item 2) |
-| FY30 consumption | 15.5 TWh | 15.5 TWh (14.1 after the monthly engine, before the medium re-grade; 15.1 before the monthly engine; 17.3 before the 3 Dec Construction audit; 22.4 before item 2; 37.9 before items 4-6, maturity weighting and timing spread) |
-| FY36 consumption | 33.7 TWh | 36.8 TWh (35.1 before the medium re-grade; 35.9 before the monthly engine; 46.4 before the 3 Dec Construction audit and pipeline recalibration; 59.9 before the first FY36 calibration; 100.1 before item 2; 202.8 before items 4-6) |
+| FY26 consumption | 5.0 TWh | 5.2 TWh (5.0 before the QED calibration; 4.9 before the monthly engine; 7.4 before item 2) |
+| FY30 consumption | 15.5 TWh | 16.1 TWh (15.2 before the QED calibration; 15.5 before the undated-Construction dating; 14.1 after the monthly engine, before the medium re-grade; 15.1 before the monthly engine; 17.3 before the 3 Dec Construction audit; 22.4 before item 2; 37.9 before items 4-6, maturity weighting and timing spread) |
+| FY36 consumption | 33.7 TWh | 36.0 TWh (36.8 before the undated-Construction dating; 35.1 before the medium re-grade; 35.9 before the monthly engine; 46.4 before the 3 Dec Construction audit and pipeline recalibration; 59.9 before the first FY36 calibration; 100.1 before item 2; 202.8 before items 4-6) |
 
 Installed capacity matches, and since item 2 (mature utilisation 0.75 -> 0.50,
 medium) so do FY26 and FY30. The FY36 gap comes from the pipeline (items 4 to 6).
@@ -29,17 +29,42 @@ mature `utilization` to low 0.45 / medium 0.50 / high 0.60. Results as at
 3 Dec 2026, after the Construction audit and pipeline recalibration (snapshot
 20261202T223120917703Z; metered FY25 3.9 TWh, medium 4.0):
 
-| TWh | FY26 | FY30 | FY36 |
-|---|---|---|---|
-| low | 4.8 | 11.5 | 25.6 |
-| medium | 5.0 | 15.5 | 36.8 |
-| high | 5.2 | 20.7 | 54.9 |
-| Oxford Step Change | 5.0 | 15.5 | 33.7 |
-| Oxford Slower Growth | 5.0 | 10.5 | 15.1 |
-| Oxford Accelerated Transition | 5.0 | 20.1 | 52.5 |
+| TWh | FY26 | FY27 | FY28 | FY30 | FY36 |
+|---|---|---|---|---|---|
+| low | 5.2 | 7.1 | 7.8 | 10.6 | 24.6 |
+| medium | 5.2 | 7.5 | 10.1 | 16.1 | 36.0 |
+| high | 5.2 | 8.1 | 12.4 | 21.9 | 53.8 |
+| Oxford Slower Growth | 5.0 | 6.4 | 7.9 | 10.5 | 15.1 |
+| Oxford Step Change | 5.0 | 7.7 | 10.1 | 15.5 | 33.7 |
+| Oxford Accelerated Transition | 5.0 | 8.8 | 12.3 | 20.1 | 52.5 |
 
-(Updated after the monthly engine and scenario restructure below. Before it:
-low 4.3 / 12.0 / 27.0, medium 4.9 / 15.1 / 35.9, high 6.3 / 20.1 / 55.2.)
+(Updated 3 Dec 2026, night, after the QED calibration below. Before it: low 4.8 / 11.5 /
+24.8, medium 5.0 / 15.2 / 36.0, high 5.2 / 20.6 / 53.8 for FY26 / FY30 / FY36. Before the
+monthly engine and scenario restructure: low 4.3 / 12.0 / 27.0, medium 4.9 / 15.1 / 35.9,
+high 6.3 / 20.1 / 55.2.)
+
+**Calibration to AEMO metered quarters and scenario levers (3 Dec 2026, night).**
+- *Evidence:* AEMO Quarterly Energy Dynamics, actual average data centre load, NSW / VIC:
+  Q1 2026 398 / 187 MW, Q2 451 / 204, Q3 (Jul-Sep) 484 / 225; NSW+VIC +47% year on year to
+  Q3 2026. AEMO's ESOO explainer shows monthly metering to June 2026 (about 700 MW, NEM);
+  Oxford had data to March 2026 and estimated the last quarter of FY26 (report footnote 40).
+  NEXTDC FY26: billing utilisation 175 MW (+58%). CDC (Infratil HY27): 350 MW ICT
+  generating revenue at 30 Sep 2026, +90 MW in six months.
+- *Finding:* the model tracked the metering to Q3 2025 and then fell behind (Q3 2026 613 vs
+  709 MW). FY26 matched only because the model was high in H1 and low in H2. A ramp length
+  or utilisation change cannot fit the shape; an acceleration of the existing fleet's fill
+  from Q4 2025 can.
+- *Applied:* fill pace 2.2 from 1 Oct 2025 on capacity first loaded before 1 Jul 2026, the
+  same in all scenarios (`ramp_speed_schedule`); newer ramp 6 years in all scenarios.
+  `check_qed.py` reports the fit (Q3 2026 710 vs 709 MW).
+- *Scenarios from 1 Oct 2026:* fill pace 0.5 / 2.2 / 3.3; dated Construction phases +12 / 0
+  / -6 months (`construction_shift_months`); future ramp 7 / 6 / 5 years.
+- *FY27 spread (ours 1.06, ESOO 2.38):* Oxford's FY27 is a full year of forecast from March
+  2026 data, and half of it is the top-down Economic Approach (GVA by scenario, AI adoption,
+  logistic intensity with midpoint 2027 / 2029, Asia-Pacific servicing), not tied to
+  energised capacity. Its Project Approach also includes or excludes whole projects by
+  scenario. Slower Growth's 6.39 TWh equals the actual Jul-Sep 2026 run rate (729 MW) held
+  flat. From FY28 our spread matches ESOO's (4.7 vs 4.4).
 
 **Monthly engine and scenario restructure (3 Dec 2026, later session).**
 - *Monthly time step* (the forecast feeds a 3-year medium-term model). Demand is
@@ -445,7 +470,7 @@ hyperscaler / co-locator / enterprise mean ramps of 14 / 11 / 10 years, but its
 under "Next" for what was applied.
 
 **Outcome:** a sourced mature-utilisation figure for each scenario, entered in
-`data/renewmap/scenarios/assumptions.json`.
+`data/assumptions.json`.
 
 ### 3. Low-confidence AirTrunk phases
 

@@ -32,14 +32,14 @@ from manual_overrides import (
 
 
 ROOT = Path(__file__).resolve().parent
-ASSUMPTIONS_FILE = ROOT / "data" / "renewmap" / "scenarios" / "assumptions.json"
-FORECAST_DIR = ROOT / "data" / "renewmap" / "scenarios"
+ASSUMPTIONS_FILE = ROOT / "data" / "assumptions.json"
+FORECAST_DIR = ROOT / "outputs" / "forecast"
 HOURS_PER_YEAR = 8760.0
 
 # Minimal built-in scenarios used as a fixture by the tests and by the manual
 # override review check (which only asks whether a status has a timing rule).
 # They are NOT the model's assumptions and are deliberately not kept in step
-# with them: the live values are in data/renewmap/scenarios/assumptions.json.
+# with them: the live values are in data/assumptions.json.
 DEFAULT_ASSUMPTIONS = {
     "version": 1,
     "units": {
@@ -110,7 +110,7 @@ def ensure_assumptions_file(path: Path = ASSUMPTIONS_FILE) -> Path:
     if not path.exists():
         raise FileNotFoundError(
             f"Assumptions file not found: {path}. Restore it from git "
-            "(data/renewmap/scenarios/assumptions.json) or pass --assumptions."
+            "(data/assumptions.json) or pass --assumptions."
         )
     return path
 
@@ -298,6 +298,12 @@ def validate_scenario(name: str, scenario: dict) -> dict:
         "ramp_up_by_segment": {},
         "ramp_up_new": None,
         "ramp_up_new_from": None,
+        "ramp_up_future": None,
+        "ramp_up_future_from": None,
+        "ramp_speed_schedule": [],
+        "ramp_speed_capacity_before": None,
+        "construction_shift_months": 0,
+        "construction_shift_from": None,
         "utilization_new": None,
         "utilization_new_from": None,
         "pue_new": None,
@@ -354,6 +360,18 @@ def validate_scenario(name: str, scenario: dict) -> dict:
                 or not math.isfinite(v) or v < 0 for v in delays.values()):
             raise ValueError(
                 f"{name}.maturity_delay_years must map ratings to non-negative years")
+    timing = scenario.get("status_timing_years")
+    if timing is not None:
+        if not isinstance(timing, dict):
+            raise ValueError(f"{name}.status_timing_years must be an object")
+        for status, value in timing.items():
+            if value is None or value == "operating":
+                continue
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or value < 0):
+                raise ValueError(
+                    f"{name}.status_timing_years.{status} must be null, 'operating' "
+                    "or a non-negative number of years (fractions allowed)")
     ramp_up = scenario.get("ramp_up")
     if not isinstance(ramp_up, list) or not ramp_up:
         raise ValueError(f"{name}.ramp_up must be a non-empty list")
@@ -398,6 +416,68 @@ def validate_scenario(name: str, scenario: dict) -> dict:
             raise ValueError(
                 f"{name}.ramp_up_new_from must be a YYYY-MM-DD or D/MM/YYYY date"
             ) from exc
+    ramp_up_future = scenario.get("ramp_up_future")
+    future_from = scenario.get("ramp_up_future_from")
+    if (ramp_up_future is None) != (future_from is None):
+        raise ValueError(
+            f"{name}.ramp_up_future and {name}.ramp_up_future_from must be given together"
+        )
+    if ramp_up_future is not None:
+        if not isinstance(ramp_up_future, list) or not ramp_up_future:
+            raise ValueError(f"{name}.ramp_up_future must be a non-empty list")
+        validated["ramp_up_future"] = [
+            fraction(value, f"{name}.ramp_up_future[{index}]")
+            for index, value in enumerate(ramp_up_future)
+        ]
+        try:
+            validated["ramp_up_future_from"] = parse_override_date(str(future_from))
+        except ValueError as exc:
+            raise ValueError(
+                f"{name}.ramp_up_future_from must be a YYYY-MM-DD or D/MM/YYYY date"
+            ) from exc
+    def date_value(value, key):
+        try:
+            return parse_override_date(str(value))
+        except ValueError as exc:
+            raise ValueError(f"{name}.{key} must be a YYYY-MM-DD or D/MM/YYYY date") from exc
+
+    schedule = scenario.get("ramp_speed_schedule")
+    speed_before = scenario.get("ramp_speed_capacity_before")
+    if (schedule is None) != (speed_before is None):
+        raise ValueError(
+            f"{name}.ramp_speed_schedule and {name}.ramp_speed_capacity_before "
+            "must be given together")
+    if schedule is not None:
+        if not isinstance(schedule, list) or not schedule:
+            raise ValueError(f"{name}.ramp_speed_schedule must be a non-empty list")
+        entries = []
+        for index, entry in enumerate(schedule):
+            if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+                raise ValueError(
+                    f"{name}.ramp_speed_schedule[{index}] must be [date, speed]")
+            start = date_value(entry[0], f"ramp_speed_schedule[{index}] date")
+            speed = entry[1]
+            if (isinstance(speed, bool) or not isinstance(speed, (int, float))
+                    or not math.isfinite(speed) or speed <= 0):
+                raise ValueError(
+                    f"{name}.ramp_speed_schedule[{index}] speed must be a finite number above 0")
+            if entries and start <= entries[-1][0]:
+                raise ValueError(f"{name}.ramp_speed_schedule dates must increase")
+            entries.append((start, float(speed)))
+        validated["ramp_speed_schedule"] = entries
+        validated["ramp_speed_capacity_before"] = date_value(
+            speed_before, "ramp_speed_capacity_before")
+    shift = scenario.get("construction_shift_months")
+    shift_from = scenario.get("construction_shift_from")
+    if (shift is None) != (shift_from is None):
+        raise ValueError(
+            f"{name}.construction_shift_months and {name}.construction_shift_from "
+            "must be given together")
+    if shift is not None:
+        if isinstance(shift, bool) or not isinstance(shift, int):
+            raise ValueError(f"{name}.construction_shift_months must be a whole number of months")
+        validated["construction_shift_months"] = shift
+        validated["construction_shift_from"] = date_value(shift_from, "construction_shift_from")
     validate_segment_map(scenario.get("segment_by_operator"))
     return validated
 
@@ -540,7 +620,9 @@ def status_timing(
             return None, "excluded_status"
         if value == "operating":
             return OPERATING_SINCE, "known"
-        if isinstance(value, int) and not isinstance(value, bool):
+        if (isinstance(value, (int, float)) and not isinstance(value, bool)
+                and math.isfinite(value) and value >= 0):
+            # Fractions of a year are allowed; _add_years rounds to whole months.
             return _add_years(anchor, value), "known"
         return None, "invalid"
     return None, "missing"
@@ -693,6 +775,7 @@ def capacity_tranches(
             "commissioning": tranche_commissioning, "probability": tranche_probability,
             "status": phase["status"], "source": phase.get("source"),
             "spread": spread, "maturity": phase.get("maturity"),
+            "dated": phase.get("first_operation_date") is not None,
         })
     return tranches, issues
 
@@ -740,6 +823,31 @@ def spread_development_tranches(
     return spread
 
 
+def shift_construction_tranches(tranches: list[dict], validated: dict) -> list[dict]:
+    """Move dated under-construction phases by ``construction_shift_months``.
+
+    Only phases dated on or after ``construction_shift_from`` move (capacity
+    already loading is left alone), and none moves earlier than that date.
+    Stands in for Oxford's scenario allocation of projects and network-supplied
+    start dates: later in a weak market, earlier in a strong one.
+    """
+    months = validated["construction_shift_months"]
+    shift_from = validated["construction_shift_from"]
+    if not months or shift_from is None:
+        return tranches
+    shifted = []
+    for tranche in tranches:
+        start = tranche["commissioning"]
+        if (tranche.get("status") == "under construction" and tranche.get("dated")
+                and start >= shift_from):
+            index = start.year * 12 + start.month - 1 + months
+            moved = date(index // 12, index % 12 + 1, 1)
+            tranche = {**tranche, "commissioning": max(moved, shift_from),
+                       "construction_shift_months": months}
+        shifted.append(tranche)
+    return shifted
+
+
 def calculate_project_forecast(
     project: dict,
     scenario_name: str,
@@ -778,10 +886,14 @@ def calculate_project_forecast(
     segment_ramp = validated["ramp_up_by_segment"].get(segment)
 
     def tranche_ramp(commissioning: date) -> list[float]:
-        """Segment ramp if listed, else new-capacity ramp from its start date,
+        """Segment ramp if listed, else the future ramp (capacity from
+        ``ramp_up_future_from``), else the newer ramp (from ``ramp_up_new_from``),
         else the plain ramp (older capacity, and undated Operating projects)."""
         if segment_ramp is not None:
             return segment_ramp
+        future_from = validated["ramp_up_future_from"]
+        if future_from is not None and commissioning >= future_from:
+            return validated["ramp_up_future"]
         new_from = validated["ramp_up_new_from"]
         if new_from is not None and commissioning >= new_from:
             return validated["ramp_up_new"]
@@ -817,6 +929,7 @@ def calculate_project_forecast(
         assumed_development_timing, development_da_floor,
     )
     tranches = spread_development_tranches(tranches, project, scenario)
+    tranches = shift_construction_tranches(tranches, validated)
     if any(tranche.get("da_bound") for tranche in tranches):
         date_source = "da_inferred"
     issues.extend(phase_issues)
@@ -842,6 +955,19 @@ def calculate_project_forecast(
 
         months = forecast_months(start_year, end_year)
         first_index = month_index(months[0])
+        # Fill pace of capacity first loaded before ``ramp_speed_capacity_before``:
+        # each schedule entry's speed applies from its date to the next entry's
+        # date (the last applies from then on), over the part of that window after
+        # the tranche started. Elapsed months = (month - start)
+        # + sum of (speed - 1) x months spent in each window.
+        speed_before = validated["ramp_speed_capacity_before"]
+        schedule = validated["ramp_speed_schedule"]
+        windows = [
+            (month_index(start) - first_index,
+             month_index(schedule[i + 1][0]) - first_index if i + 1 < len(schedule) else math.inf,
+             speed)
+            for i, (start, speed) in enumerate(schedule) if speed != 1.0
+        ]
         prepared = []
         for tranche in tranches:
             util_from = validated["utilization_new_from"]
@@ -860,15 +986,21 @@ def calculate_project_forecast(
                 tranche["capacity_mw"] * factor * utilisation * tranche["probability"],
                 month_index(tranche["commissioning"]) - first_index,
                 tranche_ramp(tranche["commissioning"]),
+                bool(windows) and tranche["commissioning"] < speed_before,
             ))
         year_mwh = year_hours = year_ramp = year_operating = 0.0
         year_months = 0
         for offset, month in enumerate(months):
             demand_mw = weighted_ramp = operating_mw = 0.0
-            for capacity_mw, full_mw, start_offset, ramp_up in prepared:
+            for capacity_mw, full_mw, start_offset, ramp_up, sped in prepared:
                 elapsed = offset - start_offset
                 if elapsed < 0:
                     continue
+                if sped:
+                    for low, high, speed in windows:
+                        overlap = min(offset, high) - max(start_offset, low)
+                        if overlap > 0:
+                            elapsed += (speed - 1.0) * overlap
                 ramp = ramp_share(ramp_up, (elapsed + 0.5) / 12.0)
                 demand_mw += full_mw * ramp
                 weighted_ramp += capacity_mw * ramp
@@ -1334,7 +1466,7 @@ def main() -> int:
     parser.add_argument(
         "--output-dir",
         default=str(FORECAST_DIR),
-        help="Output directory (default: data/renewmap/scenarios)",
+        help="Output directory (default: outputs/forecast)",
     )
     parser.add_argument(
         "--project-months", action="store_true",

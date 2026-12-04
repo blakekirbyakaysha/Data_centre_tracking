@@ -148,6 +148,25 @@ def sensitivities(base):
             s["ramp_up_new"] = linear_ramp(years)
         return apply
 
+    def ramp_future(years):
+        def apply(s):
+            s["ramp_up_future"] = linear_ramp(years)
+        return apply
+
+    def pace(index, value):
+        """Change entry ``index`` of the fill-pace schedule (0 metered, 1 scenario)."""
+        def apply(s):
+            schedule = [list(entry) for entry in s["ramp_speed_schedule"]]
+            schedule[index][1] = value
+            s["ramp_speed_schedule"] = schedule
+        return apply
+
+    def construction_shift(months):
+        def apply(s):
+            s["construction_shift_months"] = months
+            s["construction_shift_from"] = s.get("construction_shift_from") or "2026-10-01"
+        return apply
+
     def new_pue(value):
         def apply(s):
             s["pue_new"] = value
@@ -177,8 +196,21 @@ def sensitivities(base):
         ("Ramp-up", f"Older capacity {older} years (base)",
          f"Older ramp {older - 1} / {older + 1} years",
          ramp_old(older - 1), ramp_old(older + 1)),
-        ("Ramp-up", f"Newer capacity {len(medium['ramp_up_new'])} years (base)", "Newer ramp 5 / 7 years (Oxford mean 7.1)",
+        ("Ramp-up", f"Newer capacity (FY23-26) {len(medium['ramp_up_new'])} years (base)",
+         "Newer ramp 5 / 7 years (FY23-26 capacity)",
          ramp_new(5), ramp_new(7)),
+        ("Ramp-up", f"Future capacity (from FY27) {len(medium.get('ramp_up_future') or medium['ramp_up_new'])} years (base)",
+         "Future ramp 5 / 7 years (Oxford mean 7.1)",
+         ramp_future(5), ramp_future(7)),
+        ("Ramp-up", f"Metered fill pace {medium['ramp_speed_schedule'][0][1]} from Oct 2025 (base)",
+         "Metered fill pace (AEMO QED fit range) 2.4 / 2.0",
+         pace(0, 2.4), pace(0, 2.0)),
+        ("Ramp-up", f"Fill pace from Oct 2026 {medium['ramp_speed_schedule'][1][1]} (base)",
+         "Fill pace from Oct 2026 (high, low values) 3.3 / 0.5",
+         pace(1, 3.3), pace(1, 0.5)),
+        ("Construction block", "Dated Construction phases as recorded (base)",
+         "Dated Construction phases moved by months -6 / +12",
+         construction_shift(-6), construction_shift(12)),
         ("Ramp-up", f"Newer-capacity cut-off {medium['ramp_up_new_from']} (base)", "Newer cut-off 1 Jul 2020 / 1 Jul 2025",
          setter("ramp_up_new_from", "2020-07-01"), setter("ramp_up_new_from", "2025-07-01")),
         ("Construction block", f"Construction timing {medium['status_timing_years']['Construction']} yr (base)",
