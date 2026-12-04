@@ -55,9 +55,9 @@ YEARS = '[=1]0" yr";General" yrs"'
 INT_YEARS = YEARS
 
 # What each parameter means and where its number came from. Basis text restates
-# what RESEARCH_PLAN.md and HANDOFF.md record; it is not new evidence.
+# what EVIDENCE.md and HANDOFF.md record; it is not new evidence.
 BASIS = {
-    "utilization": "AEMO ESOO 2026 'around 50%'; Oxford 2026 mature load 51/47/45% by type; Equinix's mature fleet lands on NGER at 0.5. Same in every scenario because it applies to capacity already in metered data (FY25 3.9, FY26 5.0 TWh). RESEARCH_PLAN item 2.",
+    "utilization": "AEMO ESOO 2026 'around 50%'; Oxford 2026 mature load 51/47/45% by type; Equinix's mature fleet lands on NGER at 0.5. Same in every scenario because it applies to capacity already in metered data (FY25 3.9, FY26 5.0 TWh). EVIDENCE.md section 3.",
     "utilization_new": "Our own deviation from Oxford, which holds mature load constant. Only capacity not yet metered. Low 45%: Oxford's lowest type, Ireland national ~44%, oversupply and contracted-but-idle capacity. High 60%: AI training runs near-flat (EPRI US hyperscale 75%, colocation 57%; NEXTDC facility draw / billed 0.61-0.66), pre-leased capacity in a tight market.",
     "pue": "Rated facility MW / IT MW from Australian planning documents: Marsden Park 1.43, IREN Bundey 1.45, Wetherill Park 1.40, Kemps Creek 1.39, Davis Road 1.36, AirTrunk SYD3 1.21, Glendenning Rd 1.21 (median 1.39). Same in every scenario: it converts capacity, it is not a scenario driver.",
     "ramp_old_years": "Older capacity (commissioned before the cut-off, and undated Operating projects). Same in every scenario. Fitted to metered data with utilisation fixed at 50%: 8 years gives FY25 4.12 (metered 3.9) and FY26 4.97 (5.0); FY26 weighted as the latest actual.",

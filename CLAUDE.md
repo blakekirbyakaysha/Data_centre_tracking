@@ -7,8 +7,8 @@ Oxford Economics / AEMO ESOO 2026.
 ## Read first
 
 - `HANDOFF.md` "Start here" and section 7 (constraints and user steers) before any model work.
-- `README.md` for how each script runs; `RESEARCH_PLAN.md` for evidence; `SESSION_LOG.md` for
-  history (figures there may be superseded).
+- `README.md` for how each script runs; `KNOWN_ISSUES.md` for everything open; `EVIDENCE.md`
+  for the sources behind each assumption. History is in git.
 
 ## Skills (`.claude/skills/`)
 
@@ -26,7 +26,7 @@ Use the matching skill for recurring work: `quarterly-review`, `apply-review-dec
   CRLF; `capacity_phases.csv` is LF, no BOM; `assumptions.json` round-trips with
   `json.dumps(obj, indent=2)` + newline. Edit with Python's `csv` / `json`.
 - After any input change: `python regenerate_all.py` (tests must pass), then update
-  `HANDOFF.md` and add a dated `SESSION_LOG.md` entry.
+  `HANDOFF.md` and `KNOWN_ISSUES.md` (close what is done, add what is left open).
 - The user often has workbooks open in Excel: never kill Excel; copy rather than move locked
   files, and rerun a step once the file is closed.
 - Long Bash heredocs containing quotes get mangled here: write scratch Python to the

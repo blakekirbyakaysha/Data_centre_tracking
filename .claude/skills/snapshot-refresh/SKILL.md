@@ -51,7 +51,7 @@ source URL, source date, verbatim quote and confidence. Rules:
 - Never guess. Leave a cell blank when unverified; unknown basis is modelled as facility
   load and flagged, which is the honest default.
 - Facility load = IT load x PUE. A planning document giving both rated facility MW and IT
-  MW also gives a PUE data point (record it in `RESEARCH_PLAN.md`).
+  MW also gives a PUE data point (record it in `EVIDENCE.md` section 4).
 - A campus total is not a first-stage size: if only part is built, propose phase rows for
   `data/capacity_phases.csv` (built / under construction / planned, each with its own date)
   rather than one commissioning date for the whole campus.
@@ -77,5 +77,5 @@ python regenerate_all.py           # uses the newest snapshot by default
 Report the change in medium / low / high FY27-FY30 and FY36, split into "Renewmap changes"
 and "our overrides" where it matters, and check the steers in `HANDOFF.md` section 7. Update
 the snapshot named in `HANDOFF.md` section 1 and "Start here", add a dated entry to
-`SESSION_LOG.md`. If the refresh moved FY27-29 materially, offer the `quarterly-review`
+`KNOWN_ISSUES.md`. If the refresh moved FY27-29 materially, offer the `quarterly-review`
 skill.

@@ -1,17 +1,16 @@
 # Handoff: data centre demand model (current state, 4 Dec 2026)
 
-This file holds the **current** state only. Dated session notes (what changed when, with
-the figures at the time) are in `SESSION_LOG.md`; the evidence behind each calibration is in
-`RESEARCH_PLAN.md`; how to run each script is in `README.md`.
+This file holds the **current** state only. Everything still open is in `KNOWN_ISSUES.md`;
+the evidence behind each calibration is in `EVIDENCE.md`; how to run each script is in
+`README.md`. History is in git (commit messages; the old `SESSION_LOG.md` and
+`RESEARCH_PLAN.md` are at commit `812e9ea`).
 
 ## START HERE (next session)
 
-**State.** Branch `monthly-engine-and-scenario-restructure` (not merged to `main`, not
-pushed). Last commits: `3af7028` QED calibration, scenario levers, first review list;
-`ec84101` review workflow, workbook decision import, pilot decisions applied. Repo tidy-up
-of 4 Dec (docs restructure, `regenerate_all.py`, project skills, `CLAUDE.md`) is
-uncommitted unless a later commit says otherwise. Do not commit unprompted. 103 tests pass;
-all outputs regenerated 4 Dec (`outputs/` is git-ignored).
+**State.** Branch `monthly-engine-and-scenario-restructure`, pushed to GitHub, not yet
+merged to `main` (a fast-forward: `main` has not moved). Docs consolidated 4 Dec 2026 into
+`README.md`, this file, `KNOWN_ISSUES.md` and `EVIDENCE.md`. Do not commit unprompted. 106
+tests pass; all outputs regenerated 4 Dec (`outputs/` is git-ignored).
 
 **Read in this order:** this section, section 7 (constraints and steers), then the skill for
 the task at hand (below). Sections 3-5 explain the model; section 8 the benchmarks.
@@ -45,18 +44,9 @@ Review files: `data/review_proposals.csv` (agent findings with source, verbatim 
 Claude's recommendation, the user's decision), `data/review_issues.csv` (to-do list, owner
 You / Claude), `data/review_notes.csv` (per-project evidence summary and next check).
 
-**Open items, in priority:**
-1. Claude's open issues (`data/review_issues.csv`): I011 open the NSW portal amendment
-   documents for Marsden Park (stage MW; two 144 MW buildings? MP1 5 -> 12.5 MW); I009 draft
-   review notes for Apollo, SYD01 (Huntingwood), Project Duke (the review builder flags them);
-   I010 recheck MEL01C in Jan 2027.
-2. User's optional items: Laverton One first-tranche MW (else Claude backs it out at Infratil
-   FY27 results, May 2027; deferred A-08); Vantage MEL1 contact (deferred B-15).
-3. Scheduled: AEMO QED Q4 2026 (late Jan 2027; I004) -> `benchmark-update` then
-   `quarterly-review`. Feb 2027 results season (NEXTDC, Macquarie Technology, Goodman; I005)
-   -> agent pass on M2, M3, S3, S4, IC3.
-4. Optional: FY27 columns in `build_driver_analysis.py` (`YEARS = (2026, 2030, 2036)` is
-   hard-coded).
+**Open items:** all in `KNOWN_ISSUES.md` (section 1 = scheduled and review follow-ups,
+mirrored from `data/review_issues.csv`). Next due: AEMO QED Q4 2026 (late Jan 2027; I004) ->
+`benchmark-update` then `quarterly-review`.
 
 **Quarterly review cycle (agreed 4 Dec):** regenerate -> `build_near_term_review.py` -> agent
 first pass on the top ~10 by FY27-29 exposure (research only; proposals with URL + verbatim
@@ -163,7 +153,7 @@ use it for direction and rough size only, and take current figures from
 |---|---|---|---|---|---|---|
 | A1 | Mature utilisation, existing capacity | 0.50 all | `utilization` | AEMO 'around 50%', Oxford 51/47/45%, Equinix vs NGER. Flat: metering pins it | | Metered FY25/26 |
 | A1b | Mature utilisation, capacity from 1 Jul 2026 | 0.45 / 0.50 / 0.60 | `utilization_new`, `utilization_new_from` | Our deviation (Oxford holds it flat). High: AI training near-flat, pre-leased (EPRI 75% / 57%, NEXTDC 0.61-0.66). Low: oversupply, idle contracted (Oxford 45%, Ireland ~44%) | 45% / 60%: FY36 32.5 / 40.2 | |
-| A2 | PUE = rated facility MW / IT MW (IT-load capacity only) | 1.35 all | `pue` | Planning documents: 1.21-1.45, median 1.39 (7 sites, RESEARCH_PLAN). Not a scenario driver. Old low 1.5 / high 1.25 ran against the scenarios | 1.25 / 1.45: FY36 33.9 / 36.3 | Metered FY25/26 |
+| A2 | PUE = rated facility MW / IT MW (IT-load capacity only) | 1.35 all | `pue` | Planning documents: 1.21-1.45, median 1.39 (EVIDENCE.md section 4). Not a scenario driver. Old low 1.5 / high 1.25 ran against the scenarios | 1.25 / 1.45: FY36 33.9 / 36.3 | Metered FY25/26 |
 | A3 | Ramp, older capacity (before cut-off, and undated Operating) | 8 yrs all | `ramp_up` | Refit with utilisation fixed at 0.50 under the monthly engine: FY25 4.12 / FY26 4.97 (metered 3.9 / 5.0) | 7 / 9 yrs: FY26 5.13 / 4.79 | Metered FY25/26 |
 | A4 | Ramp, newer capacity (first loaded 1 Jul 2022 to 30 Jun 2026) | 6 yrs all | `ramp_up_new` | Oxford 2026 **median** 6 yrs (mean 7.1). Same in every scenario: in metering to Sep 2026 | see workbook | Metered (QED) |
 | A4b | Ramp, future capacity (first loaded from 1 Jul 2026) | 7 / 6 / 5 yrs | `ramp_up_future`, `ramp_up_future_from` | Oxford median 6 yrs, ±20% by scenario | 5 / 7 yrs: FY30 17.35 / 15.13, FY36 36.30 / 34.91 | |
@@ -240,10 +230,10 @@ short:
    `--project-months` into `outputs/forecast_fy25_fy36`; charts; drivers; assumptions
    workbook; QED fit; review list). A step that fails because its workbook is open in Excel
    is reported at the end; close the file and rerun.
-5. **Record it:** this file (sections 2, 4, 7 and "Start here"), `RESEARCH_PLAN.md` (status
-   table near the top and the relevant calibration paragraph), the `BASIS` text in
-   `export_assumptions_workbook.py` if the reasoning for a value changes, and a dated entry
-   in `SESSION_LOG.md`.
+5. **Record it:** this file (sections 2, 4, 7 and "Start here"), `EVIDENCE.md` (new
+   sources), the `BASIS` text in `export_assumptions_workbook.py` if the reasoning for a value
+   changes, and `KNOWN_ISSUES.md` (close what is done, add what is left open). The commit
+   message is the dated record.
 
 ## 7. Constraints and user steers (check every change against these)
 
@@ -296,14 +286,9 @@ short:
   capacity at full load by FY36, against 4.4 GW Renewmap listed as under construction before
   the audit. This is approximate arithmetic, not a published figure.
 
-## 9. Other open items (lower priority)
+## 9. Other open items
 
-- NGER overshoot (FY25, medium): NEXTDC 1.17x, AirTrunk 1.27x, CDC 1.35x, Equinix 0.84x;
-  likely capacity basis (AirTrunk IT MW, implied PUE about 1.2; CDC "built MW" includes
-  redundancy).
-- Data gaps: PAC1 Leakes Road (no MW); EC5/EC6 and HU4/HU5 even splits; CDC Brooklyn
-  mapping; SkyLab / South East Adelaide (1.2 GW) dropped out of the snapshot; NT projects
-  with no network recorded.
+Moved to `KNOWN_ISSUES.md` (4 Dec 2026).
 
 ## 10. Corrections to earlier statements (do not repeat)
 

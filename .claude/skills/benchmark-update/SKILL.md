@@ -59,10 +59,10 @@ evidence-based method; never describe it as rejected.
 4. Report the gaps to the user with options and a recommendation; recalibrate only once they
    agree (via the `model-change` skill).
 5. Update the benchmark tables in `HANDOFF.md` (sections 2, 7, 8), the memory files
-   `oxford-economics-benchmarks` / `esoo-regional-benchmarks`, and `RESEARCH_PLAN.md`
+   `oxford-economics-benchmarks` / `esoo-regional-benchmarks`, and `EVIDENCE.md`
    ("Where we are against the benchmark").
 
 ## Record
 
-Add a dated entry to `SESSION_LOG.md`; update `HANDOFF.md` "Start here"; close or reschedule
+Update `KNOWN_ISSUES.md`; update `HANDOFF.md` "Start here"; close or reschedule
 the matching issue in `data/review_issues.csv` (UTF-8 with BOM, CRLF; edit with Python `csv`).

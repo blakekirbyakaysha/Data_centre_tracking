@@ -94,5 +94,5 @@ The user reads only the workbook's **"Your actions"** sheet
 edit CSVs. In chat give: the number of rows researched, then only the decisions that move
 FY27-FY29, ranked by effect, each with Claude's recommendation in one line. Tell them to pick
 from the yellow "Your decision" drop-down (and "Your note"), save, and say when done; then
-run the `apply-review-decisions` skill. Add a short dated entry to `SESSION_LOG.md` and update
+run the `apply-review-decisions` skill. Update `KNOWN_ISSUES.md` and update
 `HANDOFF.md` "Start here" open items.

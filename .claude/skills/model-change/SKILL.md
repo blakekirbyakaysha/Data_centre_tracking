@@ -65,8 +65,8 @@ code change. Then apply:
 
 - `HANDOFF.md`: results (section 2), assumption register row (section 4), steers (section 7)
   if the user set a new one, "Start here" state.
-- `RESEARCH_PLAN.md`: the evidence and reasoning (status table near the top and the
+- `EVIDENCE.md`: the evidence and reasoning (status table near the top and the
   relevant calibration paragraph).
 - `export_assumptions_workbook.py` `BASIS` text if the reasoning for a value changed.
 - `README.md` "Current settings" if a scenario setting changed.
-- A dated entry in `SESSION_LOG.md`. Do not commit unless asked.
+- `KNOWN_ISSUES.md`: close what is done, add what is left open. Do not commit unless asked.

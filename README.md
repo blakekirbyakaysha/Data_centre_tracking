@@ -9,9 +9,9 @@ electricity-demand forecast.
 | File | What it holds |
 |---|---|
 | `README.md` | How to run each script and how the model works (this file) |
-| `HANDOFF.md` | Current state: results, assumption register, constraints and user steers, open items |
-| `SESSION_LOG.md` | Dated session notes, newest first (history; figures there may be superseded) |
-| `RESEARCH_PLAN.md` | Evidence behind each calibration and data decision |
+| `HANDOFF.md` | Current state: results, assumption register, constraints and user steers |
+| `KNOWN_ISSUES.md` | Everything still open: scheduled updates, data gaps, model limitations, potential improvements |
+| `EVIDENCE.md` | Sourced evidence behind each calibration and the main project data decisions |
 | `CLAUDE.md` | Working rules for Claude Code in this repo |
 | `.claude/skills/` | Claude Code skills for the recurring, judgement-heavy work (see "Claude Code skills") |
 
@@ -156,7 +156,7 @@ The final forecast is `outputs/forecast_fy25_fy36/` (`annual_totals.csv`,
 `monthly_totals.csv` by region, `installed_capacity.csv`, per-project files), with
 `outputs/scenario_demand_by_region.*` (model vs ESOO by region), `outputs/forecast_drivers.xlsx`
 and `outputs/scenario_assumptions.xlsx`. Record the results and any changed reasoning in
-`HANDOFF.md`, a dated entry in `SESSION_LOG.md`, and commit the tracked inputs
+`HANDOFF.md`, update `KNOWN_ISSUES.md`, and commit the tracked inputs
 (`data/`, `projects.csv`, docs); `outputs/` and snapshots are not tracked.
 
 ## Fetch a snapshot
@@ -472,7 +472,7 @@ model 710). The cut-off follows Oxford's 2025 Rapid AI sensitivity.
 No segment ramps are set. Oxford's 2026 report has no
 segment split, and its 2025 ramps (mean 14 years hyperscaler, 11 co-locator, 10
 enterprise) are superseded. These are planning assumptions to adjust in
-`assumptions.json`; see `RESEARCH_PLAN.md` for the evidence.
+`assumptions.json`; see `EVIDENCE.md` for the evidence.
 
 ### Capacity phases
 

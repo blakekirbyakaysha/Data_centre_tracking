@@ -1,0 +1,112 @@
+# Known issues and potential improvements
+
+Everything still open, in one place (consolidated 4 Dec 2026 from the old `RESEARCH_PLAN.md`,
+`SESSION_LOG.md` and `HANDOFF.md`). The live per-project review to-do list stays in
+`data/review_issues.csv` (it feeds the review workbook); its open items are summarised in
+section 1. When an item is done, delete it here; when a new one appears, add it to the right
+section. Current state and user steers: `HANDOFF.md`. Evidence: `EVIDENCE.md`.
+
+Ranked within each section by likely effect on FY27-29.
+
+## 1. Scheduled and review follow-ups (`data/review_issues.csv`)
+
+| Item | What | When |
+|---|---|---|
+| I004 | AEMO QED Q4 2026: add to `QED_ACTUALS` in `check_qed.py`, refit fill pace if it drifts, then the quarterly review (`benchmark-update`, `quarterly-review` skills) | late Jan 2027 |
+| I010 | MEL01C: modelled first load 1 Jan 2027 rests on a year-only tracker. Recheck; if no opening, propose Building C mid-2027 | Jan 2027 |
+| I005 | Results season (NEXTDC, Macquarie Technology, Goodman): agent pass on M2, M3, S3, S4, IC3 timing | Feb 2027 |
+| I011 | CDC Marsden Park: open the NSW portal amendment documents (two 144 MW buildings? DA-26-00662 lifts MP1 5 -> 12.5 MW) and propose stage MW | next pass |
+| I009 | Draft review notes for Apollo, SYD01 (Huntingwood), Project Duke | next pass |
+| I006 | Watch: low FY30 10.74 vs ESOO Slower Growth 10.51. Any change that lowers demand can breach the "not below Oxford" steer | every change |
+| I008 | Supernode: blank DA approval date in the snapshot (evidence age only) | low |
+| I007 | Many VIC / NEXTDC projects have no network service provider in Renewmap (no model effect) | low |
+
+User's optional items (deferred in the review workbook): Laverton One first-tranche MW (20 MW
+placeholder; else Claude backs it out at Infratil FY27 results, May 2027; A-08); Vantage MEL1
+contact (B-15).
+
+## 2. Project data gaps
+
+**Near-term (affect FY27-29):**
+- **Laverton One** first tranche (live end Oct 2026): MW not published, 20 MW placeholder.
+- **NEXTDC M3 expansion** dates: Jemena 66 kV works suspended, Stages 6-7 permit expected
+  2027; phased 82.5 (Jan 2028) + 82.5 (Jan 2029), split unsourced.
+- **Undated phases:** Brooklyn Two BK3; Equinix SY5 Phase 4 (tracker says Q1 2027).
+- **Stage MW splits by building count, not sourced:** AirTrunk MEL2, STACK MEL02, AWS Ferris
+  Road, Marsden Park, SYD3, S4, Microsoft Kemps Creek; CDC EC5/EC6 and HU4/HU5 even splits;
+  AirTrunk SYD2 shells A/B 25/25.
+- **AirTrunk SYD3 third phase:** Jul 2030 per the SSD phasing conflicts with DCD's "completion
+  by mid-2028".
+- **Marsden Park SSD stage 2** (MP2/MP5) kept under construction: plausible from Infratil's
+  NSW figure, unconfirmed.
+- **AirTrunk MEL1** final 100 MW phase (dated Feb 2026): completion not confirmed.
+
+**Estimated capacity (no published MW):** AWS Kinloch Court 200, Ferris Road 160 (range
+120-200), 171 Leakes Rd 120 (sized from site area), all facility load. PAC1 Leakes Road
+(114-146 Leakes Rd) has no MW at all (possibly 2 x 40 MW, unverified).
+
+**Possibly missing or double-counted projects:**
+- Goodman "MEL02 Building A", Truganina (~180 MVA, FID Oct 2026, commissioning Jun 2029): not
+  STACK's MEL02 and not in Renewmap; may be a missing project.
+- AirTrunk MEL1 quoted at 276 MW+ vs 185 MW recorded: the 91 MW uplift is unexplained.
+- Possible campus/building double counts: Microsoft Station Road SYD08 / SYD09; CDC Hume
+  Campus Two / H6; AWS Syd5 inside Fujitsu Western Sydney; DC1 Edinburgh Parks / DigiCo ADL1
+  (set to 0 MW pending confirmation).
+- SkyLab / South East Adelaide (1.2 GW) dropped out of the snapshot.
+- CDC Brooklyn: which buildings each Renewmap record covers (Campus One = permit P652/2021,
+  Campus Two = P569/2023); BK2/BK3 MW and BK3 timing not found; split is a judgement.
+
+**Operating fleet (lower impact):**
+- 32 operating sites with no MW (listed in the override review list).
+- 265 MW of small sites with an inferred IT basis: spot-check the largest (AWS Syd5 16, NEXTDC
+  M1 15, MEL10 11.5, DCI SYD01 11 MW).
+- DCI SYD01 still has the 1900 placeholder date (DA for extension Sep 2019; Baxtel 2010).
+- Recorded MW that looks planned, not built: MEL10 + MEL11 (21.5 vs ~7.5 MW per Linesight),
+  NEXTDC S6 (13.5 MW target), Equinix SY9 (14 built, 28+ planned). Consider phase rows.
+- NT projects with no network recorded (about 0.2 TWh medium FY36 in the NEM total).
+- Southgate Stirling North (SA, 1,500 MW): user says the Firmus/CDC partnership is off but the
+  site seems to remain in development; left as Development / early. "Southgate" is ambiguous:
+  always name the site.
+
+## 3. Model method: known limitations
+
+- **NGER overshoot, FY25 medium:** NEXTDC 1.17x, AirTrunk 1.27x, CDC 1.35x, Equinix 0.84x.
+  Likely capacity basis: AirTrunk quotes IT MW and its SYD3 figures imply PUE ~1.2 vs our 1.35
+  (about -16 MW on AirTrunk); CDC's old "built MW" included redundancy. Not resolvable from the
+  documents in hand.
+- **FY27 scenario spread** is about 1.1 TWh vs ESOO's 2.38. Explained, not a defect: three
+  months are metered and half of Oxford's series is its top-down Economic Approach. Matching it
+  would need our own top-down series blended 50/50: not recommended, not built.
+- **Development timing is our own stand-in** (A7, A8, A10): Renewmap has no start dates for
+  Development projects, whereas Oxford uses network-supplied dates.
+- **Build time default (A14)** of 2 years has no source; the Construction audit suggests 2-3
+  and 2.5 would be better supported (FY36 effect under 1 TWh).
+- **ESOO QLD** looks low because it seems to miss existing QLD sites (our FY26 QLD 0.28 vs 0.08).
+  Explain; do not tune (user steer).
+- **Snapshot history** starts with our first local snapshot; a project absent from an export is
+  not a confirmed cancellation.
+
+## 4. Potential improvements (not started)
+
+- `build_driver_analysis.py`: add FY27 columns (`YEARS = (2026, 2030, 2036)` is hard-coded).
+- Sensitivity column in the assumptions workbook mixes vintages (many rows predate the monthly
+  engine): rerun all sensitivities on the current base.
+- Ask NEXTDC investor relations for metered draw vs billed MW (the most direct utilisation test
+  for new capacity).
+- NEXTDC S4 EIS Appendix II (Aurecon maximum demand table) probably has another PUE data point;
+  the Kurri Kurri (AirTrunk) GHG assessment states peak IT load and PUE.
+- `.gitattributes` to fix line endings while keeping the required formats
+  (`capacity_phases.csv` LF; `manual_overrides.csv` and `data/review_*.csv` CRLF with BOM).
+  Test on a scratch copy first.
+- Segment ramps (`ramp_up_by_segment`) are built but dormant (user: hyperscale not slower).
+
+## 5. Parked by the user (do not propose unless they raise it)
+
+- New-capacity utilisation uplift or an AI-workload split (4 Dec 2026: user expects mostly
+  inference in Australia). Evidence in `EVIDENCE.md`.
+- Rejected outright and dropped ideas are listed in `HANDOFF.md` section 7.
+
+## 6. Housekeeping
+
+- Merge `monthly-engine-and-scenario-restructure` into `main` (fast-forward; `main` has not
+  moved), then delete the branch.

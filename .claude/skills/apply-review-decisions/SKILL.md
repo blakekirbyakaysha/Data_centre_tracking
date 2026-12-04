@@ -71,4 +71,4 @@ low < medium < high every year.
 Tell the user, briefly: what was applied, what stayed open, and the effect in TWh for
 FY27-FY30 and FY36 (medium, plus low/high where they moved), and whether every steer still
 holds. Then update `HANDOFF.md` ("Start here": state, results table in section 2, open
-items) and add a dated entry to `SESSION_LOG.md`. Do not commit unless asked.
+items) and update `KNOWN_ISSUES.md`. Do not commit unless asked.
