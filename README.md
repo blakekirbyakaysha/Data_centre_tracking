@@ -40,7 +40,8 @@ python regenerate_all.py [--snapshot PATH] [--skip-tests] [--no-review]
 ```
 
 Runs the tests, then the forecast (FY25-FY36, with `--project-months`, into
-`outputs/forecast_fy25_fy36/`), the regional charts, the driver analysis, the assumptions
+`outputs/forecast_fy25_fy36/`), the forecast history and latest-vs-previous comparison,
+the regional charts, the driver analysis, the assumptions
 workbook, the AEMO QED fit and the near-term review list, using the newest snapshot unless
 one is given. Failing tests or a failing forecast stop the run; a later step that fails
 (usually a workbook open in Excel) is reported at the end. Each step is described below.
@@ -516,12 +517,24 @@ These scripts turn a forecast run into material for review (all write to the
 gitignored `outputs/`; `regenerate_all.py` runs them in order):
 
 ```powershell
+python compare_forecasts.py [--snapshot PATH] [--previous ID] [--label TEXT]
 python build_scenario_charts.py SNAPSHOT outputs/forecast_fy25_fy36 --output-dir outputs
 python build_driver_analysis.py SNAPSHOT
 python export_assumptions_workbook.py
 python check_qed.py
 ```
 
+- `compare_forecasts.py`: how the forecast moved between updates. Archives each new
+  forecast version in `data/forecast_history/<UTC stamp>/` (annual, monthly-by-region and
+  capacity totals, a compact project-by-year file, `meta.json` with snapshot date, git
+  commit and input-file hashes; a rerun with identical numbers adds nothing), then charts
+  the latest version against the previous one in `outputs/forecast_comparison/`:
+  `forecast_comparison.png` (NEM TWh previous vs latest per scenario, change by FY, medium
+  change by region, medium monthly MW, the projects that moved FY27-29 most) and
+  `forecast_comparison.xlsx` (every scenario, region and project). "Previous" is the newest
+  version from an earlier day, so several regenerations in one session compare against the
+  last update rather than the last tweak; `--previous 20261203` (stamp prefix or label)
+  picks another. `--label` names the version (e.g. "Q4 2026 review decisions applied").
 - `build_scenario_charts.py`: demand by NEM region and scenario
   (`scenario_demand_by_region.html`, `.png`, `.csv`). Each panel compares the model
   (solid) with AEMO's ESOO 2026 data centre projections for that region (dashed, in
@@ -595,6 +608,8 @@ data/
   review_proposals.csv        near-term review: agent proposals and decisions (tracked)
   review_issues.csv           near-term review: issues and scheduled items (tracked)
   placeholder_research_2026-12.csv  Dec 2026 research record, folded into the overrides (tracked, not read)
+  forecast_history/           one folder per forecast version, written by compare_forecasts.py
+                              (not ignored: it cannot be regenerated; about 0.2 MB a version)
   renewmap_api_key.txt        private, ignored
   renewmap_projects.json      latest payload, ignored
   renewmap/
@@ -603,6 +618,7 @@ data/
     renewmap_run_log.jsonl
 outputs/                      everything generated (ignored)
   forecast_fy25_fy36/         forecast used by charts, drivers, QED check, review list
+  forecast_comparison/        latest vs previous forecast (png, xlsx)
   near_term_review/           review workbook and decision-import state
 temp_docs/                    reference PDFs and ESOO exports (ignored)
 projects.csv                  filtered data-centre export, rewritten by each fetch (tracked)

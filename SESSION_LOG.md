@@ -8,6 +8,19 @@ evidence behind each calibration is in `RESEARCH_PLAN.md`.
 Section numbers ("section 7" etc.) refer to the
 `HANDOFF.md` of the time, whose structure the current file keeps.
 
+## 4 Dec 2026, evening: forecast history and latest-vs-previous comparison
+
+- New `compare_forecasts.py` (run by `regenerate_all.py` after the forecast): archives each
+  new forecast version to `data/forecast_history/` and writes
+  `outputs/forecast_comparison/forecast_comparison.png` and `.xlsx` comparing the latest
+  version with the previous one (NEM by scenario, change by FY, by region, medium monthly,
+  project movers FY27-29). 3 new tests (106 pass).
+- Seeded the history with commit 3af7028 rebuilt on the 2 Dec snapshot (scratch worktree),
+  so the first comparison is the pilot review decisions: inputs changed
+  `capacity_phases.csv` only; medium FY28 +0.09, FY29 +0.17, FY30 +0.21, FY36 +0.05 TWh;
+  high FY27 +0.07, FY30 +0.31; low FY30 +0.13. Movers: CDC Marsden Park +0.21 and AirTrunk
+  MEL2 +0.04 TWh over FY27-29 (medium). All of it NSW and VIC.
+
 ## 4 Dec 2026, late: repo tidy-up, project skills
 
 - Docs: `HANDOFF.md` now holds the current state only (results table refreshed to the

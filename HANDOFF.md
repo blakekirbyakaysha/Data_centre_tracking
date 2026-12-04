@@ -81,7 +81,16 @@ kill Excel; copy rather than move locked files). Full list: section 7.
   `placeholder_research_2026-12.csv` (Dec 2026 research record for 19 operating sites, now
   folded into the overrides; kept for its sources, not read by any script).
 - Outputs (git-ignored): `outputs/forecast_fy25_fy36/` (forecast), `outputs/*.xlsx|png|html`
-  (charts, drivers, assumptions workbook), `outputs/near_term_review/` (review workbook).
+  (charts, drivers, assumptions workbook), `outputs/near_term_review/` (review workbook),
+  `outputs/forecast_comparison/` (latest forecast vs previous: png + xlsx).
+- Forecast history (not ignored, untracked until committed): `data/forecast_history/`, one
+  folder per forecast version, written by `compare_forecasts.py` inside `regenerate_all.py`.
+  Two versions so far: `20261204T001043Z` (commit 3af7028 rebuilt on the 2 Dec snapshot,
+  before the pilot review decisions) and `20261204T020952Z` (pilot decisions applied). When
+  a run marks a real update (review decisions applied, new snapshot, recalibration), give it
+  a label: `python compare_forecasts.py --label "..."` right after regenerating (the label
+  applies only when the version is new, so pass it on the run that creates it, or edit that
+  version's `meta.json`).
 - Reference documents (git-ignored): `temp_docs/` (Oxford reports, ESOO exports, planning
   PDFs, QED source quotes).
 

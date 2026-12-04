@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run the tests and regenerate every model output, in the right order.
 
-Steps: unit tests -> forecast (FY25-FY36, with --project-months) -> regional charts vs ESOO
+Steps: unit tests -> forecast (FY25-FY36, with --project-months) -> archive the forecast
+version and chart it against the previous one (compare_forecasts.py) -> regional charts vs ESOO
 -> driver analysis -> assumptions workbook -> AEMO QED fit -> near-term review list.
 
 The snapshot defaults to the latest file in data/renewmap/snapshots/. Tests failing or the
@@ -36,6 +37,7 @@ def steps(snapshot: str, skip_tests: bool, review: bool) -> list[tuple[str, list
     out += [
         ("forecast", [py, "renewmap_forecast.py", snapshot, "--start-year", "2025", "--end-year", "2036",
                       "--output-dir", FORECAST_DIR, "--project-months"], True),
+        ("forecast history + comparison", [py, "compare_forecasts.py", "--snapshot", snapshot], False),
         ("charts", [py, "build_scenario_charts.py", snapshot, FORECAST_DIR, "--output-dir", "outputs"], False),
         ("drivers", [py, "build_driver_analysis.py", snapshot], False),
         ("assumptions workbook", [py, "export_assumptions_workbook.py"], False),

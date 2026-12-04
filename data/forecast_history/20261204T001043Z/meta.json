@@ -1,0 +1,16 @@
+{
+  "id": "20261204T001043Z",
+  "generated": "2026-12-04T00:10:43Z",
+  "local_date": "2026-12-04",
+  "as_of": "2026-12-02",
+  "snapshot": "data/renewmap/snapshots/20261202T223120917703Z.json",
+  "label": "Commit 3af7028: QED calibration, before the pilot review decisions (rebuilt)",
+  "commit": "3af7028",
+  "inputs_uncommitted": false,
+  "inputs": {
+    "data/assumptions.json": "0a6e79d5d0307c3b41f397acbef1dbf18151186bf36439aff514afe45beb26d1",
+    "data/capacity_phases.csv": "254380381358be6975836a0db6b7749382b865031da557e28446386cef58e15f",
+    "data/manual_overrides.csv": "c27e297aa4d78a2fdf3e2a13ffc0ae0496c98783188c29f7b0899a8091e35ec9"
+  },
+  "content_hash": "b244cc9bed22cfe65d9690e8c99e2f8212fb596c7f49ea12cfbb8aad01df19ef"
+}

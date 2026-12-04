@@ -1,0 +1,16 @@
+{
+  "id": "20261204T020952Z",
+  "generated": "2026-12-04T02:09:52Z",
+  "local_date": "2026-12-04",
+  "as_of": "2026-12-02",
+  "snapshot": "data/renewmap/snapshots/20261202T223120917703Z.json",
+  "label": "Pilot review decisions applied",
+  "commit": "cd470ef",
+  "inputs_uncommitted": false,
+  "inputs": {
+    "data/assumptions.json": "0a6e79d5d0307c3b41f397acbef1dbf18151186bf36439aff514afe45beb26d1",
+    "data/capacity_phases.csv": "a436ba213d4d9fcd9f104dd5cc4b74a7b46570d59de2f542ccbe8380c54b8c73",
+    "data/manual_overrides.csv": "c27e297aa4d78a2fdf3e2a13ffc0ae0496c98783188c29f7b0899a8091e35ec9"
+  },
+  "content_hash": "02bf61b261ff4db64d3d4ee87d31ee0dfc890fd78e8f71e50e2649de800b32cd"
+}
