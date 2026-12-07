@@ -1,4 +1,4 @@
-# Handoff: data centre demand model (current state, 4 Dec 2026)
+# Handoff: data centre demand model (current state, 7 Dec 2026)
 
 This file holds the **current** state only. Everything still open is in `KNOWN_ISSUES.md`;
 the evidence behind each calibration is in `EVIDENCE.md`; how to run each script is in
@@ -7,14 +7,32 @@ the evidence behind each calibration is in `EVIDENCE.md`; how to run each script
 
 ## START HERE (next session)
 
-**Latest change (7 Dec 2026, user-approved):** the high scenario's -6 month construction shift can no longer start a phase before the snapshot month. `shift_construction_tranches` now takes `as_of`: floor = later of `construction_shift_from` and the first day of the snapshot month; a phase already dated before the floor is left alone (an earlier shift never delays). Effect on the 2 Dec snapshot: six high-scenario phases (216 MW: CDC Laverton LA1, MEL01C Building C, NEXTDC GE1 / M2 / S3, Vantage MEL1) start Dec 2026 instead of Oct 2026; high FY27 -0.04, FY28-30 -0.06 TWh; low, medium, FY36 and the QED fit unchanged; 111 tests pass. The floor moves with each snapshot date. `build_near_term_review.py`'s patched call was updated for the new signature. `outputs/scenario_assumptions.xlsx` was locked in Excel: current workbook is `outputs/scenario_assumptions_new.xlsx`.
+**Recent changes (newest first):**
 
-**Earlier change (4 Dec 2026, user-set):** (1) future-capacity ramp is now a straight line, `ramp_up_future_years` 7.5 / 6 / 4.5 (low / medium / high; first set 8 / 6.5 / 5, changed the same day by the user): 0% at the start date rising evenly by month to 100% exactly N years later (k/N after k years); new `LinearRamp` in `renewmap_forecast.py`, the older and newer ramps are unchanged (they are fitted to metering). (2) Medium timing: Development 2 -> 2.5 years, undated Construction 1 -> 1.5 years from the snapshot (high stays 2 / 1, low stays 4 / 2) to separate medium from high. (3) **Oxford is a benchmark, no longer a target** (section 7). QED fit unchanged; 108 tests pass. `outputs/scenario_assumptions.xlsx` was open in Excel and not refreshed: the current one is `outputs/scenario_assumptions_new.xlsx`; rerun `python export_assumptions_workbook.py` once the old one is closed.
+- **7 Dec 2026, user-approved:** the high scenario's -6 month construction shift can no
+  longer start a phase before the snapshot month. `shift_construction_tranches` takes `as_of`:
+  floor = later of `construction_shift_from` and the first day of the snapshot month; a phase
+  already dated before the floor is left alone (an earlier shift never delays). On the 2 Dec
+  snapshot, six high-scenario phases (216 MW: CDC Laverton LA1, MEL01C Building C, NEXTDC GE1 /
+  M2 / S3, Vantage MEL1) start Dec 2026 instead of Oct 2026; high FY27 -0.04, FY28-30 -0.06 TWh;
+  low, medium, FY36 and the QED fit unchanged. The floor moves with each snapshot date.
+- **7 Dec 2026, direct edits to `assumptions.json` (commit `8c3ec76`, message "changes"):**
+  Construction probability 0.90 / 0.95 / 1.0 (was 1.0 in low and medium) and higher maturity
+  probabilities (medium progressing 0.15, early 0.05, stalled 0.01; high 0.35 / 0.20 / 0.10 /
+  0.02). The reasoning was not recorded; confirm it (`KNOWN_ISSUES.md` section 3).
+- **4 Dec 2026, user-set:** (1) future-capacity ramp is a straight line,
+  `ramp_up_future_years` 7.5 / 6 / 4.5 (low / medium / high; first set 8 / 6.5 / 5, changed the
+  same day): 0% at the start date rising evenly by month to 100% exactly N years later (new
+  `LinearRamp` in `renewmap_forecast.py`); the older and newer ramps are unchanged (fitted to
+  metering). (2) Medium timing: Development 2 -> 2.5 years, undated Construction 1 -> 1.5 years
+  from the snapshot (high stays 2 / 1, low 4 / 2) to separate medium from high. (3) **Oxford is
+  a benchmark, no longer a target** (section 7).
 
-**State.** Branch `monthly-engine-and-scenario-restructure`, pushed to GitHub, not yet
-merged to `main` (a fast-forward: `main` has not moved). Docs consolidated 4 Dec 2026 into
-`README.md`, this file, `KNOWN_ISSUES.md` and `EVIDENCE.md`. Do not commit unprompted. 106
-tests pass; all outputs regenerated 4 Dec (`outputs/` is git-ignored).
+**State.** Branch `monthly-engine-and-scenario-restructure`, pushed to GitHub, is the release
+candidate for `main` (a fast-forward: `main` has not moved since `cd4893b`). Docs were
+consolidated 4 Dec 2026 into `README.md`, this file, `KNOWN_ISSUES.md` and `EVIDENCE.md`; the
+7 Dec 2026 tidy-up corrected stale counts and statements in all four. 111 tests pass;
+`outputs/` is git-ignored and was regenerated 7 Dec. Do not commit unprompted.
 
 **Read in this order:** this section, section 7 (constraints and steers), then the skill for
 the task at hand (below). Sections 3-5 explain the model; section 8 the benchmarks.
@@ -73,18 +91,18 @@ kill Excel; copy rather than move locked files). Full list: section 7.
 - Snapshot in use: `data/renewmap/snapshots/20261202T223120917703Z.json` (as-of 2 Dec 2026),
   the newest saved snapshot (the default for `regenerate_all.py` and the review builder).
 - Inputs (all tracked, in `data/`): `assumptions.json` (scenarios), `capacity_phases.csv`
-  (96 phase rows), `manual_overrides.csv` (project overrides), the three review CSVs, and
-  `placeholder_research_2026-12.csv` (Dec 2026 research record for 19 operating sites, now
-  folded into the overrides; kept for its sources, not read by any script).
+  (103 phase rows), `manual_overrides.csv` (256 project rows) and the three review CSVs.
+  The Dec 2026 research record `placeholder_research_2026-12.csv` was folded into the
+  overrides and deleted in `8c3ec76`; its sources are in the overrides' `notes` and in git
+  history.
 - Outputs (git-ignored): `outputs/forecast_fy25_fy36/` (forecast), `outputs/*.xlsx|png|html`
   (charts, drivers, assumptions workbook), `outputs/near_term_review/` (review workbook),
   `outputs/forecast_comparison/` (latest forecast vs previous: png + xlsx).
-- Forecast history (not ignored, untracked until committed): `data/forecast_history/`, one
-  folder per forecast version, written by `compare_forecasts.py` inside `regenerate_all.py`.
-  Two versions so far: `20261204T001043Z` (commit 3af7028 rebuilt on the 2 Dec snapshot,
-  before the pilot review decisions) and `20261204T020952Z` (pilot decisions applied). When
-  a run marks a real update (review decisions applied, new snapshot, recalibration), give it
-  a label: `python compare_forecasts.py --label "..."` right after regenerating (the label
+- Forecast history (tracked): `data/forecast_history/`, one folder per forecast version,
+  written by `compare_forecasts.py` inside `regenerate_all.py`. Ten versions so far, the
+  newest `20261207T022211Z` (construction shift floored at the snapshot month). When a run
+  marks a real update (review decisions applied, new snapshot, recalibration), give it a
+  label: `python compare_forecasts.py --label "..."` right after regenerating (the label
   applies only when the version is new, so pass it on the run that creates it, or edit that
   version's `meta.json`).
 - Reference documents (git-ignored): `temp_docs/` (Oxford reports, ESOO exports, planning
@@ -102,7 +120,10 @@ kill Excel; copy rather than move locked files). Full list: section 7.
 | ESOO 2026 Accelerated Transition | | 5.03 | 8.77 | 12.30 | 16.36 | 20.07 | 52.45 |
 | Metered (AEMO, via Oxford) | 3.9 | 5.0 | | | | | |
 
-Figures above regenerated 7 Dec 2026 (after the construction-shift floor in A7b, which changes only high; low and medium are identical before and after it; the table is lower than the 4 Dec one for other reasons, since last regenerated, including the uncommitted Construction probability 0.90 / 0.95 / 1.0 in `assumptions.json`, register row A6). Earlier text: regenerated 4 Dec 2026 after the straight-line future ramp (7.5 / 6 / 4.5 yrs) and the medium timing change (Development 2.5, Construction 1.5 yrs), on top of the uncommitted `maturity_probability` edits in `assumptions.json` (medium progressing 0.15, early 0.05, stalled 0.01; high 0.35 / 0.20 / 0.10 / 0.02), which are higher than register row A9 below. Against ESOO 2026, FY30 is below Slower Growth (low 10.25 vs 10.51) and Step Change (medium 14.56 vs 15.45) but above Accelerated Transition (high 20.69 vs 20.07); the gap is reported, Oxford is no longer a target.
+Figures above regenerated 7 Dec 2026 from the committed inputs (checked against a fresh run
+on the 2 Dec snapshot). Against ESOO 2026, FY30 is below Slower Growth (low 10.10 vs 10.51) and
+Step Change (medium 14.37 vs 15.45) and above Accelerated Transition (high 20.63 vs 20.07); FY36
+medium is 39.12 vs Step Change 33.69. The gap is reported; Oxford is no longer a target.
 
 ESOO 2026 data centre series = Oxford Economics' 2026 forecast. FY26 5.25 vs 5.03 is mostly
 our QLD (0.28 vs ESOO 0.08; ESOO appears to miss existing QLD sites).
@@ -172,7 +193,7 @@ use it for direction and rough size only, and take current figures from
 | A6 | Construction probability | 0.90 / 0.95 / 1.0 | `status_probability.Construction` | Planning assumption; Oxford gives no construction-stage figure in text | 80%: 4.93 / 14.32 / 34.14; 100%: 4.93 / 15.40 / 36.51 | |
 | A7 | Construction timing (undated) | 2 / 1.5 / 1 yrs | `status_timing_years.Construction` | Planning assumption; most big campuses now have dated phases. Medium 1 -> 1.5 on 4 Dec 2026 (user) to separate medium from high | 0 yrs: FY30 15.85; 2 yrs: FY30 14.35; FY36 unchanged (earlier vintage) | |
 | A8 | Development timing (first load, years after snapshot, before maturity delay) | 4 / 2.5 / 2 yrs (4 Dec 2026: medium 2 -> 2.5 on user instruction to separate medium from high; earlier session: high 3 -> 2 to reach Accelerated FY30; medium 3 -> 2 with re-graded probabilities to reach Step Change FY30) | `status_timing_years.Development` | Audit: campuses under way take 2-3 yrs from construction start to first hall. User rejected 5-6 yrs as not credible | 1 yr earlier: 4.93 / 15.96 / 36.67; 1 yr later: 4.93 / 14.84 / 34.08 | |
-| A9 | Maturity probability (advanced / progressing / early / stalled) | L 0.15 / 0.072 / 0.03 / 0; M 0.28 / 0.10 / 0.04 / 0.012 (re-graded later session: advanced = Oxford median 28%); H 0.30 / 0.18 / 0.09 / 0.018 | `maturity_probability` | x0.6 of the earlier set, calibrated so medium FY36 sits just above Step Change. Argued by MW-weighted realisation (Oxford Step Change implies about 5.8 GW of new rated capacity at full load by FY36), not Oxford's 28% count median | x0.5: 4.93 / 14.91 / 28.77; x1.5: 4.93 / 15.35 / 43.06 | FY36 steer |
+| A9 | Maturity probability (advanced / progressing / early / stalled) | L 0.15 / 0.072 / 0.03 / 0; M 0.28 / 0.15 / 0.05 / 0.01; H 0.35 / 0.20 / 0.10 / 0.02 | `maturity_probability` | Low: the 3 Dec x0.6 set (MW-weighted realisation: Oxford Step Change implies about 5.8 GW of new rated capacity at full load by FY36). Medium advanced 0.28 = Oxford's median progression probability. Medium progressing / early / stalled and all of high were raised by direct edit on 7 Dec (`8c3ec76`): **rationale not recorded, confirm** | x0.5: 4.93 / 14.91 / 28.77; x1.5: 4.93 / 15.35 / 43.06 | FY36 steer |
 | A10 | Maturity delay (advanced / progressing / early / stalled) | 0 / 1 / 2 / 3 yrs, except early: low 3 / medium 2 / high 1 | `maturity_delay_years` | Our own stand-in for NSP start dates. `early` (DA not lodged) also carries policy risk: tighter approvals in low, fast-tracking in high (user: intervention most likely hits unlodged DAs) | none: FY36 36.7; +1 each: 33.0 | |
 | A11 | DA status to maturity | Approved advanced, Assessment progressing, Not Submitted early, Not Approved / Withdrawn stalled | `da_status_maturity` | Judgement; overridden per project by `maturity` in overrides | | |
 | A12 | Development spread | [1.0] (off) | `development_spread` | Off: not in Oxford's method and double-counts with the ramp. **User rejected spread** | 4 yrs: FY36 32.79; 6 yrs: FY36 30.35 | |
@@ -188,8 +209,7 @@ QED). Add each new QED quarter to `QED_ACTUALS` in that script when AEMO publish
 
 ## 5. Project-level assumptions (judgement calls worth interrogating)
 
-In `data/capacity_phases.csv` (96 rows) and `data/manual_overrides.csv` (180 projects with
-an applied override). Both are now listed in full in `outputs/scenario_assumptions.xlsx`.
+In `data/capacity_phases.csv` (103 rows) and `data/manual_overrides.csv` (256 project rows). Both are now listed in full in `outputs/scenario_assumptions.xlsx`.
 
 - **Construction audit (3 Dec, desktop, mostly aggregator sources):** AirTrunk MEL2 118
   under construction (Dec 2027) + 2 x 118 planned (2029, 2030); STACK MEL02 126 (Sep 2027)
@@ -260,7 +280,7 @@ short:
   except up to 2 MW from capacity first loaded Jul-Sep 2026. Annual: FY25 4.12 vs metered 3.9 (2025 quarters fit; difference
   is mainly our larger QLD), FY26 5.25 vs ESOO 5.03 (QLD 0.28 vs 0.08). Moving A1-A5 or A4c
   breaks the fit unless refitted to QED. A1, A2 and A3 are flat across scenarios.
-- **Oxford is a benchmark, not a target (user, 4 Dec 2026):** "we are no longer fixated on Oxford's projections, it was just a calibration step to begin with". The old steers "FY30 not below Oxford in any scenario" and "medium FY36 near but above Step Change" are retired. Now FY30 low 10.25 / medium 14.56 / high 20.69 vs ESOO 10.51 / 15.45 / 20.07; FY36 medium 39.66 vs Step Change 33.69. Still report the gap to ESOO after each change. The metered fit (AEMO QED) remains the primary constraint.
+- **Oxford is a benchmark, not a target (user, 4 Dec 2026):** "we are no longer fixated on Oxford's projections, it was just a calibration step to begin with". The old steers "FY30 not below Oxford in any scenario" and "medium FY36 near but above Step Change" are retired. Now FY30 low 10.10 / medium 14.37 / high 20.63 vs ESOO 10.51 / 15.45 / 20.07; FY36 medium 39.12 vs Step Change 33.69. Still report the gap to ESOO after each change. The metered fit (AEMO QED) remains the primary constraint.
 - **FY36:** no target now (see above). Low and high keep the ordering low < medium < high; the user has not set targets for them.
 - **Ordering** low < medium < high in every year.
 - **Structure:** prefer Oxford-consistent mechanisms (probability x rated MW x ramp x mature
@@ -333,4 +353,5 @@ Moved to `KNOWN_ISSUES.md` (4 Dec 2026).
   `snapshot-refresh` skills.
 - Claude's user-level memory for this project holds the benchmarks and steers
   (`oxford-economics-benchmarks`, `esoo-regional-benchmarks`, `review-decisions-in-chat`,
-  `fill-acceleration-approved`); this file is the fuller record.
+  `utilisation-uplift-parked`, `fill-acceleration-approved`, `oxford-is-benchmark-not-target`);
+  this file is the fuller record.

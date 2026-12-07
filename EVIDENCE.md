@@ -1,6 +1,6 @@
 # Evidence behind the assumptions
 
-Sourced evidence for each calibration and the main project data decisions, as at 4 Dec 2026.
+Sourced evidence for each calibration and the main project data decisions, as at 7 Dec 2026.
 S = sourced, I = inference (arithmetic shown). Current values and the assumption register are in
 `HANDOFF.md` sections 3-4; what is still open is in `KNOWN_ISSUES.md`. Per-project sources also
 sit in the `source` / `notes` columns of `data/capacity_phases.csv`, `data/manual_overrides.csv`
@@ -84,9 +84,11 @@ commitments 1.26-1.35 are a lower bound.
 
 ## 5. Pipeline probability and timing (A6-A10)
 
-- Development probabilities: medium advanced 0.28 = Oxford's median progression probability;
-  the rest calibrated so medium FY36 sits just above Step Change (MW-weighted realisation, see
-  section 2).
+- Development probabilities: medium advanced 0.28 = Oxford's median progression probability.
+  Low keeps the 3 Dec set calibrated by MW-weighted realisation (section 2). Medium
+  progressing / early / stalled (0.15 / 0.05 / 0.01) and all of high (0.35 / 0.20 / 0.10 /
+  0.02) were raised by direct edit on 7 Dec 2026 with no recorded evidence; Construction
+  probability 0.90 / 0.95 / 1.0 likewise. Open: `KNOWN_ISSUES.md` section 3.
 - Development timing: the Construction audit found campuses under way take about 2-3 years from
   construction start to first hall. User rejected 5-6 years after DA approval as not credible.
 - AEMO reports 225 data centre projects (67 GW) at connection stages, over 40% dropped out or

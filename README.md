@@ -15,9 +15,24 @@ electricity-demand forecast.
 | `CLAUDE.md` | Working rules for Claude Code in this repo |
 | `.claude/skills/` | Claude Code skills for the recurring, judgement-heavy work (see "Claude Code skills") |
 
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `sources.py` | Fetch a Renewmap snapshot (uses `convert.py` to write `projects.csv`) |
+| `renewmap_compare.py`, `renewmap_report.py` | Compare snapshots; monthly pipeline report |
+| `manual_overrides.py` | Rebuild the project-override review list |
+| `renewmap_forecast.py` | The demand forecast engine (`data/assumptions.json`, phases, overrides) |
+| `compare_forecasts.py` | Archive each forecast version; latest-vs-previous comparison |
+| `build_scenario_charts.py`, `build_driver_analysis.py`, `export_assumptions_workbook.py` | Charts, drivers and sensitivities, assumptions workbook |
+| `check_qed.py` | Model vs AEMO QED metered NSW + VIC load |
+| `build_near_term_review.py`, `import_review_decisions.py` | Near-term review workbook and decision import |
+| `regenerate_all.py` | Tests, then everything above in order |
+| `test_*.py` | Unit tests (mocks and small in-memory payloads; no API key needed) |
+
 ## Setup
 
-From the workspace root:
+Developed and tested on Python 3.13. From the workspace root:
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -377,9 +392,10 @@ weighted by a maturity rating rather than the flat `project_probability`:
 - `project_probability_source` in `forecast.json` shows `maturity_manual` or
   `maturity_da_status` where a rating was used.
 
-Development capacity with no date is also spread over time. This covers
-Development projects timed by `status_timing_years` (or by the DA-derived
-floor) and undated `planned` phases, including remainders:
+Development capacity with no date is also delayed by maturity and can optionally be
+spread over time. This covers Development projects timed by `status_timing_years` (or
+by the DA-derived floor) and undated `planned` phases, including remainders. The
+spread is off in every scenario (`development_spread` is `[1.0]`); the delay is on:
 
 - `maturity_delay_years` delays the Development timing date by rating (e.g.
   early +1 year, stalled +2). Where the project has DA dates, the DA-derived
@@ -613,9 +629,8 @@ data/
   review_notes.csv            near-term review: evidence per project (tracked)
   review_proposals.csv        near-term review: agent proposals and decisions (tracked)
   review_issues.csv           near-term review: issues and scheduled items (tracked)
-  placeholder_research_2026-12.csv  Dec 2026 research record, folded into the overrides (tracked, not read)
   forecast_history/           one folder per forecast version, written by compare_forecasts.py
-                              (not ignored: it cannot be regenerated; about 0.2 MB a version)
+                              (tracked: it cannot be regenerated; about 0.2 MB a version)
   renewmap_api_key.txt        private, ignored
   renewmap_projects.json      latest payload, ignored
   renewmap/
@@ -636,8 +651,10 @@ The focused checks use mocks and small in-memory payloads; they do not require
 the live API or an API key:
 
 ```powershell
-python -m unittest -q          # test_sources.py and test_review_decisions.py
+python -m unittest -q          # test_sources.py, test_review_decisions.py, test_compare_forecasts.py
 ```
+
+`regenerate_all.py` runs these first and stops if any fail.
 
 ## Output limitations
 
