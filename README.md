@@ -451,12 +451,76 @@ years later; or `ramp_up_future`, an operating-year-average list like the others
 after its date. Order:
 segment ramp, then future, then newer, then `ramp_up`.
 
-`ramp_speed_schedule` (a list of `[date, pace]`) with `ramp_speed_capacity_before` (a
-date) sets how fast capacity first loaded before that date moves along its own ramp. Each
-pace applies from its date until the next entry's date; the last applies from then on.
-Elapsed time for the ramp share is `months since start + sum of (pace - 1) x months spent
-in each window`. Mature load is unchanged; only the pace of filling changes. Paces must be
-above 0 and dates must increase; leaving the keys out changes nothing.
+### Fill pace (`ramp_speed_schedule`)
+
+**What it does.** Every capacity tranche (a phase, or a whole project with no phases) has a
+ramp: the share of mature load it draws, rising from its start month. The ramp is normally
+read off a "ramp clock" that runs at one month per calendar month. The fill pace speeds up or
+slows down that clock for capacity that is already built (or opening before a cut-off date),
+so the existing fleet can fill faster or slower than its plain ramp says. It never changes
+mature load (utilisation x PUE x capacity) or the start date; it only changes how quickly a
+tranche climbs its ramp.
+
+**The two settings** (per scenario, in `assumptions.json`; give both or neither):
+
+| key | meaning |
+|---|---|
+| `ramp_speed_capacity_before` | cut-off date. Only tranches first loaded **before** it use the schedule. Tranches first loaded on or after it ignore the schedule (they use `ramp_up_future_years`). Set to 1 Jul 2026 in every scenario |
+| `ramp_speed_schedule` | list of `[start date, pace]` entries, dates increasing, pace above 0 |
+
+**Reading the schedule.** A pace is "ramp-clock months per calendar month". 1.0 is the plain
+ramp; 2.2 means the tranche advances 2.2 months along its ramp for every real month; 0.5
+means it advances half a month. Each entry applies from its date until the next entry's
+date, and the last entry applies from its date onward. Before the first date the pace is 1.0
+(plain ramp). An entry with pace 1.0 is allowed and is how you switch the schedule off again.
+
+**The calculation.** For each month, for each tranche already open and covered by the
+cut-off:
+
+```text
+ramp clock (months) = calendar months since the tranche started
+                      + sum over windows of (pace - 1) x months of that window that fall
+                        after the tranche started and up to the month being calculated
+ramp share          = the tranche's ramp (older, newer or future list) read at that clock,
+                      as in "Ramp by vintage" above (clock + 0.5 months, in years); 100% once
+                      the clock passes the ramp length
+```
+
+Only the time since the tranche **started** is sped up, so a window that began before a hall
+opened does not give that hall a head start. Because the clock is cumulative, a faster pace
+moves the whole ramp forward from then on; it does not "catch up" and fall back. Once a
+tranche reaches 100%, a faster pace changes nothing further.
+
+**Current settings** (identical in every scenario until 1 Oct 2026, so the metered history
+is the same):
+
+| scenario | 1 Oct 2025 to 30 Sep 2026 | from 1 Oct 2026 |
+|---|---|---|
+| low | 2.2 | 0.5 (AI fit-outs slow; our own value) |
+| medium | 2.2 | 2.2 (the observed pace continues) |
+| high | 2.2 | 3.3 (1.5 x medium) |
+
+The 2.2 is fitted to AEMO QED actual NSW + VIC load (see `EVIDENCE.md` section 1). The
+second date, 1 Oct 2026, is the first month without metering; when a new QED quarter is added
+it moves forward a quarter (`benchmark-update` skill).
+
+**Worked example.** A hall opened 1 Jul 2024. It is "newer" capacity, so it follows the
+6-year `ramp_up_new`. Medium and low/high are the same until Sep 2026:
+
+| month | plain ramp | clock, medium | share, medium | share, low | share, high |
+|---|---|---|---|---|---|
+| Sep 2025 (before the schedule starts) | 28% | 14 months | 28% | 28% | 28% |
+| Sep 2026 (11 months at 2.2) | 45% | 39 months | 63% | 63% | 63% |
+| Jun 2027 | 58% | 59 months | 91% | 72% | 100% |
+| Jun 2028 | 74% | 85 months | 100% | 80% | 100% |
+| Jun 2030 | 100% | 138 months | 100% | 97% | 100% |
+
+How the clock is built: in Sep 2026 the hall is 26 calendar months old, and 11 of them
+(Oct 2025 to Sep 2026) fell in the 2.2 window, so clock = 26 + 1.2 x 11 = 39.2 months. By Jun
+2027 it is 35 months old; the first window is complete (+1.2 x 12 = 14.4) and the second
+window (from Oct 2026, 8 months) adds 8 x (pace - 1): medium 35 + 14.4 + 9.6 = 59.0, low
+35 + 14.4 - 4.0 = 45.4, high 35 + 14.4 + 18.4 = 67.8. Reading each clock off the 6-year ramp
+gives the shares in the table.
 
 `construction_shift_months` (whole months, may be negative) with `construction_shift_from`
 (a date) moves the first-load date of dated under-construction phases dated on or after
