@@ -444,7 +444,9 @@ above 0 and dates must increase; leaving the keys out changes nothing.
 
 `construction_shift_months` (whole months, may be negative) with `construction_shift_from`
 (a date) moves the first-load date of dated under-construction phases dated on or after
-that date. None moves earlier than that date; built, planned and earlier phases stay put.
+that date. None moves earlier than that date or, when the snapshot is later, earlier than the
+snapshot month (so an earlier shift never starts a phase in the past, and never delays one that
+is already dated before it); built, planned and earlier phases stay put.
 
 `pue_new` and `pue_new_from` work the same way for PUE (IT-load capacity only; grid-rated
 capacity is capped, so PUE does not change its load). No scenario sets them; the driver
@@ -471,7 +473,7 @@ model 710). The cut-off follows Oxford's 2025 Rapid AI sensitivity.
   (Oxford: existing facilities ramp faster in Accelerated Transition).
 - `construction_shift_months` +12 / 0 / -6 for dated under-construction phases from
   1 Oct 2026: our stand-in for Oxford's scenario allocation of whole projects and
-  network-supplied start dates.
+  network-supplied start dates. Floored at the snapshot month.
 
 No segment ramps are set. Oxford's 2026 report has no
 segment split, and its 2025 ramps (mean 14 years hyperscaler, 11 co-locator, 10

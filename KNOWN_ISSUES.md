@@ -109,6 +109,7 @@ contact (B-15).
 - **ESOO QLD** looks low because it seems to miss existing QLD sites (our FY26 QLD 0.28 vs 0.08).
   Explain; do not tune (user steer).
 - **Maturity probabilities in `assumptions.json` differ from HANDOFF register A9** (4 Dec 2026): the working tree has medium progressing 0.15 / early 0.05 / stalled 0.01 and high 0.35 / 0.20 / 0.10 / 0.02, uncommitted and not yet recorded or justified. They put medium FY36 at 39.66 TWh (Step Change 33.69; no longer a target). Confirm or revert, then update A9 and EVIDENCE.md.
+- **Construction shift (`construction_shift_months`) is our own invention** (A7b) and the -6 months in high is floored at the snapshot month (7 Dec 2026): dated phases between the floor and about 6 months after it bunch onto the snapshot month, and the floor moves with every new snapshot, so high shifts slightly each refresh. Dated phases whose date has already passed (before the snapshot month) are left as dated; none is checked against whether it has actually energised, which is what the quarterly review is for.
 - **Two ramp conventions:** future capacity uses a straight line (0% at start, 100% at N years); older and newer capacity use operating-year-average lists (start above zero, 100% at N - 0.5 years), fitted to AEMO metering. A like-for-like comparison of N across them needs care; unifying them would need a QED refit.
 - **Snapshot history** starts with our first local snapshot; a project absent from an export is
   not a confirmed cancellation.

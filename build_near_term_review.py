@@ -175,7 +175,7 @@ def new_capacity_twh(snapshot: Path) -> tuple[pd.DataFrame, date]:
 
     base = run()
     orig = rf.shift_construction_tranches
-    rf.shift_construction_tranches = lambda tr, v: [t for t in orig(tr, v) if t["commissioning"] <= cut]
+    rf.shift_construction_tranches = lambda tr, v, *a: [t for t in orig(tr, v, *a) if t["commissioning"] <= cut]
     try:
         loaded = run()
     finally:

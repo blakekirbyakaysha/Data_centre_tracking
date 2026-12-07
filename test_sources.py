@@ -1256,8 +1256,9 @@ class ConstructionShiftTests(unittest.TestCase):
         "status_timing_years": {"Operating": "operating", "Construction": 1},
     }
 
-    def first_month(self, phases, shift, frm="2026-10-01"):
+    def first_month(self, phases, shift, frm="2026-10-01", as_of="2026-07-01"):
         from datetime import date
+        as_of = date.fromisoformat(as_of) if as_of else None
         project = real_shape("A", "Data Centre", "Construction", "300")
         project["capacity_basis"] = "Facility load"
         project["capacity_phases"] = [
@@ -1268,10 +1269,31 @@ class ConstructionShiftTests(unittest.TestCase):
         if shift is not None:
             scenario.update(construction_shift_months=shift, construction_shift_from=frm)
         result = renewmap_forecast.calculate_project_forecast(
-            project, "manual", scenario, 2026, 2029, as_of=date(2026, 7, 1))
+            project, "manual", scenario, 2026, 2029, as_of=as_of)
         monthly = {row["month"]: row["average_demand_mw"] for row in result["monthly"]}
         first = next(month for month, mw in monthly.items() if mw > 0)
         return first, monthly
+
+    def test_earlier_shift_cannot_start_before_the_snapshot_month(self):
+        # Snapshot Dec 2026: six months earlier than Mar 2027 would be Sep 2026, and
+        # construction_shift_from alone would allow Oct 2026 (already past). Floor: Dec.
+        phase = [("under construction", "2027-03-01")]
+        self.assertEqual("2026-12", self.first_month(phase, -6, as_of="2026-12-02")[0])
+        # Enough room before the date: the shift applies in full.
+        self.assertEqual("2027-01", self.first_month(
+            [("under construction", "2027-07-01")], -6, as_of="2026-12-02")[0])
+
+    def test_snapshot_floor_never_delays_a_phase(self):
+        # Dated Nov 2026, before the Dec snapshot month but after construction_shift_from:
+        # the earlier shift must leave it in Nov, not push it forward to Dec.
+        phase = [("under construction", "2026-11-01")]
+        self.assertEqual("2026-11", self.first_month(phase, -6, as_of="2026-12-02")[0])
+
+    def test_snapshot_floor_leaves_later_shift_and_no_snapshot_alone(self):
+        phase = [("under construction", "2027-03-01")]
+        self.assertEqual("2028-03", self.first_month(phase, 12, as_of="2026-12-02")[0])
+        # Without a snapshot date the floor is construction_shift_from, as before.
+        self.assertEqual("2026-10", self.first_month(phase, -6, as_of=None)[0])
 
     def test_later_and_earlier(self):
         phase = [("under construction", "2027-03-01")]

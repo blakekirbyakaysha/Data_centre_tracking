@@ -854,18 +854,29 @@ def spread_development_tranches(
     return spread
 
 
-def shift_construction_tranches(tranches: list[dict], validated: dict) -> list[dict]:
+def shift_construction_tranches(
+    tranches: list[dict], validated: dict, as_of: date | None = None
+) -> list[dict]:
     """Move dated under-construction phases by ``construction_shift_months``.
 
     Only phases dated on or after ``construction_shift_from`` move (capacity
     already loading is left alone), and none moves earlier than that date.
     Stands in for Oxford's scenario allocation of projects and network-supplied
     start dates: later in a weak market, earlier in a strong one.
+
+    A shift cannot put a start in the past: where the snapshot date ``as_of`` is
+    later than ``construction_shift_from``, the earliest allowed start is the
+    month of ``as_of`` (the same anchor as status timing, so a Commissioning
+    project also starts that month). A phase already dated before that month is
+    left where it is, never pushed later by an earlier shift.
     """
     months = validated["construction_shift_months"]
     shift_from = validated["construction_shift_from"]
     if not months or shift_from is None:
         return tranches
+    floor = shift_from
+    if as_of is not None:
+        floor = max(floor, date(as_of.year, as_of.month, 1))
     shifted = []
     for tranche in tranches:
         start = tranche["commissioning"]
@@ -873,7 +884,8 @@ def shift_construction_tranches(tranches: list[dict], validated: dict) -> list[d
                 and start >= shift_from):
             index = start.year * 12 + start.month - 1 + months
             moved = date(index // 12, index % 12 + 1, 1)
-            tranche = {**tranche, "commissioning": max(moved, shift_from),
+            # min(start, floor): the floor stops an earlier shift, it never delays.
+            tranche = {**tranche, "commissioning": max(moved, min(start, floor)),
                        "construction_shift_months": months}
         shifted.append(tranche)
     return shifted
@@ -960,7 +972,7 @@ def calculate_project_forecast(
         assumed_development_timing, development_da_floor,
     )
     tranches = spread_development_tranches(tranches, project, scenario)
-    tranches = shift_construction_tranches(tranches, validated)
+    tranches = shift_construction_tranches(tranches, validated, as_of)
     if any(tranche.get("da_bound") for tranche in tranches):
         date_source = "da_inferred"
     issues.extend(phase_issues)
