@@ -35,6 +35,9 @@ From *Australia data centre energy demand, 2026 forecast update* (`temp_docs/`; 
   connection requests withdrawn within 12 months) x rated MW x ramp (network-supplied start;
   min 5 / median 6 / mean 7.1 / max 15 years; Slower Growth 20% slower, Accelerated 20% faster)
   x mature load realisation. No phases, no spread.
+- **Future-capacity ramp (user-set 4 Dec 2026):** a straight line, 7.5 / 6 / 4.5 years low / medium / high (first set 8 / 6.5 / 5, revised the same day), for capacity first loaded from 1 Jul 2026: 0% at the start, k/N after k years, 100% at N years. Oxford's median is 6 (min 5, max 15); the user set medium at Oxford's median of 6, low 1.5 years slower and high 1.5 years faster. A user judgement, not a refit: it applies only to unmetered capacity, so the QED fit and FY25-26 are unchanged (I). The older and newer ramps remain operating-year-average lists fitted to metering, so the model now has two ramp conventions.
+- **Medium timing (user-set 4 Dec 2026):** undated Construction 1.5 years and Development 2.5 years from the snapshot (was 1 and 2), to separate medium from high (1 / 2, unchanged); low stays 2 / 4. Our own planning assumption (I); the Construction audit suggested 2-3 years from construction start to first hall.
+- **Oxford is a benchmark, not a target (user, 4 Dec 2026):** Oxford calibrated the early scenarios; it is no longer something the forecast must stay above.
 - Mature load realisation (average ÷ rated capacity): hyperscaler 51%, co-locator 47%,
   edge/telco/enterprise/other 45%; load factor (average ÷ peak) 0.75 / 0.85 / 0.80. Based on
   AEMO peak vs consumption data and the IEA *Energy and AI* base case; flat across scenarios.
@@ -116,6 +119,25 @@ Key project sources:
   leasable ICT MW from Sep 2026 (about 0.64x the old built MW).
 - **171 Leakes Rd** (AWS; DTP officer report: two buildings on 13.15 ha, no MW): 120 MW facility
   sized from site area at 2.5-3.3 VA/m2 (I).
+- **AirTrunk MEL3** (45 Donnybrook Rd, Mickleham): 1,800 MVA ultimate campus capacity, 980 MVA
+  initial, expansion to 1,200 MVA (internal source). Public: 7 buildings, up to 4 storeys, 935,730 m2 GFA, 67.1 ha (The Urban Developer,
+  5 Aug 2026); "each built and commissioned before work starts on the next, over about 10
+  years", A$4.3bn, Donnybrook terminal station 132 kV (Certified Strategic, 6 Nov 2026, from
+  EPBC 2023/09568 documents); "ultimate capacity exceeding one gigawatt" (Real Estate Source,
+  23 Sep 2026).
+- **Yallourn Energy Security Precinct** (VIC): 1,000 MW proposed IT load for each of two sites
+  (internal source).
+- **Julius Avenue** (Macquarie Park): internal source, 170 MW peak IT, 12 data halls, six storeys,
+  132 kV switching station, ~A$2bn; NSW assessment report (Oct 2026) reduced total power
+  consumption from 169 to 120 MW, which the model keeps.
+- **Floor-area density benchmarks:** PGIM Truganina (1 Oroya Dr), eight levels, 80 MW in
+  43,357 m2 = 1.85 MW per 1,000 m2 (Real Estate Source, 23 Sep 2026; basis unstated). Low-rise:
+  2.5-3.3 per 1,000 m2 (171 Leakes Rd method).
+- **Microsoft Cawley Road** (20-28 Cawley Rd, Yarraville/Brooklyn): 130,000 m2 parcel; MEL4 on
+  22,500 m2, ~5,000 m2 data and plant + 1,200 office + 400 circulation, two storeys; MEL5
+  "larger" (The Urban Developer, 22 Mar 2022). Building One operational Feb 2025; Building Two
+  generator commissioning 14 Oct 2026 (local.microsoft.com Cawley Road construction overview).
+  No MW published; MEL04 20 / MEL05 48 / MEL06 48 MW are our size-based estimates (I).
 - **CDC operating campuses:** Infratil Canberra 156 / Sydney 133 MW built at Dec 2025 reconcile
   with our records (Hume One 21 + Fyshwick 45 + Hume Two 51 + BE1 39; EC1-EC4 plus MP1).
 - **AirTrunk SYD1 / MEL1:** buildings 3-4 and phases 2-3 dated Apr 2019 (AirTrunk timeline, DCD

@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import subprocess
 from datetime import date, datetime
 from pathlib import Path
@@ -63,14 +64,14 @@ BASIS = {
     "ramp_old_years": "Older capacity (commissioned before the cut-off, and undated Operating projects). Same in every scenario. Fitted to metered data with utilisation fixed at 50%: 8 years gives FY25 4.12 (metered 3.9) and FY26 4.97 (5.0); FY26 weighted as the latest actual.",
     "ramp_new_years": "Capacity first loaded 1 Jul 2022 to 30 Jun 2026. Oxford Economics 2026 median ramp of 6 years. Same in every scenario: this capacity is in AEMO metering to Sep 2026, which all scenarios share.",
     "ramp_new_from": "Follows Oxford's 2025 Rapid AI convention: capacity from 1 Jul 2022 ramps faster.",
-    "ramp_future_years": "Capacity first loaded from 1 Jul 2026. Same values as the newer ramp: Oxford's median 6 years, 20% slower in Slower Growth and 20% faster in Accelerated Transition (7.2 / 4.8 rounded to whole years).",
+    "ramp_future_years": "Capacity first loaded from 1 Jul 2026. User-set 4 Dec 2026: 7.5 / 6 / 4.5 years (low / medium / high), a straight line from 0% at the start date to 100% exactly that many years later (k/N after k years). Oxford's median is 6 years, 20% slower in Slower Growth and 20% faster in Accelerated Transition; Oxford is a reference, not a target.",
     "ramp_future_from": "First month after the last metered financial year (FY26).",
     "ramp_speed_metered": "Fitted to AEMO Quarterly Energy Dynamics actual data centre load (NSW + VIC average MW, Q1 2025 - Q3 2026): load tracked an 8 / 6-year linear fill to Q3 2025, then accelerated (+47% year on year to Q3 2026, 709 MW). 2.2x from Oct 2025 fits every 2026 quarter within 11 MW and Q3 2026 within 1 MW; ramp lengths or utilisation levels cannot fit the shape. Same in every scenario because it is metered. 2025 quarters are back-calculated from AEMO's rounded year-on-year growth; QED does not report QLD, SA or TAS.",
     "ramp_speed_scenario": "From 1 Oct 2026 (first month without metering). Medium 2.2: the observed pace continues. Low 0.5: AI fit-outs slow and contracted capacity sits idle (Oxford's 'slower utilisation growth' in Slower Growth); our own value. High 3.3 (1.5x medium): existing facilities ramp faster, as in Oxford's Accelerated Transition. Mature load is unchanged, so FY33 onwards is unaffected once halls are full.",
     "construction_shift": "Our stand-in for Oxford's scenario allocation (whole projects in or out by status and connection status) and network-supplied start dates. Moves dated under-construction phases dated from 1 Oct 2026: 12 months later in low, 6 months earlier in high (not earlier than 1 Oct 2026). 1.4 GW of such phases are dated in FY28, so it mainly moves FY28-FY30.",
     "status_probability": "Planning assumption: the share of capacity at this status that is built.",
     "project_probability": "Used only for a project whose status is not listed above and that has no maturity rating.",
-    "status_timing": "Years after the snapshot date that capacity at this status is assumed to start. Development is then moved by the maturity delay (see Development sheet). DA-approved Development first draws load 2 years out in medium and high (a 2-year build, as in the DA build default and the Construction audit's 2-3 years), 4 in low.",
+    "status_timing": "Years after the snapshot date that capacity at this status is assumed to start. Development is then moved by the maturity delay (see Development sheet). Development first draws load 2.5 years out in medium, 2 in high and 4 in low (a 2-3 year build, as in the DA build default and the Construction audit's 2-3 years); Construction 1.5 / 1 / 2 years (medium / high / low). Set 4 Dec 2026 to separate medium from high.",
     "da_defaults": "Not set in the JSON; the forecast uses these defaults. Used only where a Development project has a DA date: the earliest feasible date is a floor on the maturity-delayed date, not added to it (fixed 3 Dec 2026; it used to count the approval wait twice).",
 }
 
@@ -186,14 +187,23 @@ def build_overview(wb, assumptions, source: Path):
 def build_ramp(wb, assumptions):
     ws = wb.create_sheet("Ramp-up")
     scenarios = assumptions["scenarios"]
+    def straight_line_averages(years):
+        """Average share in each operating year of a straight-line ramp (0% -> 100% over ``years``)."""
+        def integral(t):
+            return t * t / (2 * years) if t <= years else years / 2 + (t - years)
+        return [integral(k) - integral(k - 1) for k in range(1, math.ceil(years) + 1)]
+
     longest = max(
-        max(len(s["ramp_up"]), len(s.get("ramp_up_new") or []), len(s.get("ramp_up_future") or []))
+        max(len(s["ramp_up"]), len(s.get("ramp_up_new") or []), len(s.get("ramp_up_future") or []),
+            len(straight_line_averages(s["ramp_up_future_years"])) if s.get("ramp_up_future_years") else 0)
         for s in scenarios.values()
     )
     ws["A1"].value = "Ramp-up: share of mature load reached in each financial year after a project starts"
     ws["A1"].font = TITLE
-    ws["A2"].value = ("Year 1 is the financial year the capacity starts (scaled again by the share of that year it is "
-                      "running). After the last year the final value holds. Mature load is utilisation x rated capacity.")
+    ws["A2"].value = ("Each year column is the average share of mature load over that operating year (year 1 = the first 12 "
+                      "months after the start date). Future capacity is a straight line: 0% at the start, 100% exactly N years "
+                      "later, so it is k/N at the end of year k (shown here as yearly averages). After the last year the final "
+                      "value holds. Mature load is utilisation x rated capacity.")
     ws["A2"].font = MUTED
     header(ws, 4, ["Scenario", "Capacity", "Years to full"] + [f"Year {i}" for i in range(1, longest + 1)])
     refs: dict[tuple[str, str], str] = {}
@@ -203,6 +213,16 @@ def build_ramp(wb, assumptions):
         for kind, key in (("Older capacity", "ramp_up"), ("Newer capacity", "ramp_up_new"),
                           ("Future capacity", "ramp_up_future")):
             ramp = scenario.get(key)
+            straight = key == "ramp_up_future" and scenario.get("ramp_up_future_years")
+            if straight:
+                put(ws, f"A{row}", LABELS[name], BOLD)
+                put(ws, f"B{row}", kind + " (straight line)", BODY)
+                put(ws, f"C{row}", scenario["ramp_up_future_years"], INPUT, INT_YEARS, align=CENTER)
+                for offset, value in enumerate(straight_line_averages(scenario["ramp_up_future_years"])):
+                    put(ws, f"{get_column_letter(4 + offset)}{row}", value, FORMULA, PCT, align=CENTER)
+                refs[(name, key)] = f"'Ramp-up'!$C${row}"
+                row += 1
+                continue
             if not ramp:
                 continue
             put(ws, f"A{row}", LABELS[name], BOLD)
@@ -353,7 +373,7 @@ def build_scenarios(wb, assumptions, ramp_refs):
     line("Newer capacity starts from", "ramp_up_new_from",
          [as_date(scenarios[n].get("ramp_up_new_from", "")) for n in SCENARIOS], "d mmm yyyy",
          units.get("ramp_up_new_from", ""), BASIS["ramp_new_from"])
-    line("Future capacity: years to full", "ramp_up_future (length)",
+    line("Future capacity: years to full", "ramp_up_future_years",
          [f"={ramp_refs[(n, 'ramp_up_future')]}" if (n, 'ramp_up_future') in ramp_refs else "not set"
           for n in SCENARIOS], INT_YEARS,
          "Used for capacity commissioned on or after the date below (takes precedence over the newer ramp).",

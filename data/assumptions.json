@@ -16,8 +16,9 @@
     "ramp_up_by_segment": "optional per scenario; segment -> ramp_up list used instead of ramp_up for projects in that segment. Each entry is one financial year, as for ramp_up",
     "ramp_up_new": "optional per scenario; ramp_up list for capacity (a phase, or a project with no phases) commissioned on or after ramp_up_new_from and before ramp_up_future_from (FY23-FY26 capacity, already in metered data): Oxford 2026 median 6 years, the same in every scenario because AEMO metering to Sep 2026 is common to all. ramp_up applies to older capacity and to undated Operating projects. Must be given with ramp_up_new_from",
     "ramp_up_new_from": "date (YYYY-MM-DD or D/MM/YYYY) from which ramp_up_new applies; 2022-07-01 follows Oxford's 2025 Rapid AI convention",
-    "ramp_up_future": "optional per scenario; ramp_up list for capacity commissioned on or after ramp_up_future_from (takes precedence over ramp_up_new). Oxford 2026 median 6 years, 20% slower in Slower Growth and 20% faster in Accelerated Transition, rounded to whole years: 7 / 6 / 5. Must be given with ramp_up_future_from",
-    "ramp_up_future_from": "date (YYYY-MM-DD or D/MM/YYYY) from which ramp_up_future applies; 2026-07-01 is the first month after the metered years",
+    "ramp_up_future_years": "optional per scenario; straight-line ramp for capacity commissioned on or after ramp_up_future_from (takes precedence over ramp_up_new): 0% of mature load at the start date rising evenly month by month to 100% exactly this many years later, so after k of N years the share is k / N (a 4-year ramp is 25% / 50% / 75% / 100% at the end of years 1-4). 7.5 / 6 / 4.5 years (low / medium / high), user-set 4 Dec 2026. The other ramps are operating-year averages (see ramp_up). Must be given with ramp_up_future_from",
+    "ramp_up_future": "optional alternative to ramp_up_future_years (give one, not both): a ramp_up-style list of operating-year averages for capacity commissioned on or after ramp_up_future_from. Not used in any scenario now",
+    "ramp_up_future_from": "date (YYYY-MM-DD or D/MM/YYYY) from which ramp_up_future_years (or ramp_up_future) applies; 2026-07-01 is the first month after the metered years",
     "ramp_speed_schedule": "optional per scenario; list of [date, speed]. Capacity first loaded before ramp_speed_capacity_before moves along its own ramp at each entry's speed from that entry's date until the next entry's date (the last entry applies from then on); elapsed time = (month - start) + sum of (speed - 1) x months spent in each window. Mature load is unchanged. First entry, 2.2 from 2025-10-01 in every scenario: fitted to AEMO Quarterly Energy Dynamics actual data centre load, NSW + VIC, Q1 2025 - Q3 2026 (Q3 2026 709 MW, model 710). Second entry, from 2026-10-01 (first month without metering): 0.5 / 2.2 / 3.3 (low: AI fit-outs slow, Oxford's 'slower utilisation growth'; medium: observed pace continues; high: existing facilities ramp faster, as in Oxford's Accelerated Transition)",
     "ramp_speed_capacity_before": "date; ramp_speed_schedule applies only to capacity first loaded before it (2026-07-01: capacity on ramp_up_future has its own scenario ramp)",
     "construction_shift_months": "optional per scenario; whole months added to the first-load date of dated under-construction phases dated on or after construction_shift_from (none moves earlier than that date). 12 / 0 / -6: stands in for Oxford's scenario allocation of projects and network-supplied start dates (later in a weak market, developer dates in a strong one). Must be given with construction_shift_from",
@@ -49,7 +50,7 @@
       "status_probability": {
         "Operating": 1.0,
         "Commissioning": 1.0,
-        "Construction": 0.9
+        "Construction": 1.0
       },
       "status_timing_years": {
         "Operating": "operating",
@@ -83,15 +84,7 @@
         1.0
       ],
       "ramp_up_new_from": "2022-07-01",
-      "ramp_up_future": [
-        0.1429,
-        0.2857,
-        0.4286,
-        0.5714,
-        0.7143,
-        0.8571,
-        1.0
-      ],
+      "ramp_up_future_years": 7.5,
       "ramp_up_future_from": "2026-07-01",
       "ramp_speed_schedule": [
         [
@@ -126,21 +119,21 @@
       "status_probability": {
         "Operating": 1.0,
         "Commissioning": 1.0,
-        "Construction": 0.95
+        "Construction": 1.0
       },
       "status_timing_years": {
         "Operating": "operating",
         "Commissioning": 0,
-        "Construction": 1,
-        "Development": 2,
+        "Construction": 1.5,
+        "Development": 2.5,
         "Abandoned": null,
         "Decommissioned": null
       },
       "maturity_probability": {
         "advanced": 0.28,
-        "progressing": 0.1,
-        "early": 0.04,
-        "stalled": 0.012
+        "progressing": 0.15,
+        "early": 0.05,
+        "stalled": 0.01
       },
       "development_spread": [
         1.0
@@ -160,14 +153,7 @@
         1.0
       ],
       "ramp_up_new_from": "2022-07-01",
-      "ramp_up_future": [
-        0.1667,
-        0.3333,
-        0.5,
-        0.6667,
-        0.8333,
-        1.0
-      ],
+      "ramp_up_future_years": 6,
       "ramp_up_future_from": "2026-07-01",
       "ramp_speed_schedule": [
         [
@@ -213,10 +199,10 @@
         "Decommissioned": null
       },
       "maturity_probability": {
-        "advanced": 0.3,
-        "progressing": 0.18,
-        "early": 0.09,
-        "stalled": 0.018
+        "advanced": 0.35,
+        "progressing": 0.2,
+        "early": 0.1,
+        "stalled": 0.02
       },
       "development_spread": [
         1.0
@@ -236,13 +222,7 @@
         1.0
       ],
       "ramp_up_new_from": "2022-07-01",
-      "ramp_up_future": [
-        0.2,
-        0.4,
-        0.6,
-        0.8,
-        1.0
-      ],
+      "ramp_up_future_years": 4.5,
       "ramp_up_future_from": "2026-07-01",
       "ramp_speed_schedule": [
         [

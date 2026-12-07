@@ -147,9 +147,8 @@ them). Claude turns each decision into edits to `data/capacity_phases.csv` or
 section 7:
 
 - QED fit unchanged (`check_qed.py`);
-- FY30 not below Oxford / ESOO in any scenario (low against Slower Growth has little
-  headroom);
-- medium FY36 near but above Step Change; low < medium < high in every year;
+- low < medium < high in every year; report the gap to ESOO FY30 and FY36 (a benchmark,
+  not a target since 4 Dec 2026);
 - the review builder reports no unexpected `PROBLEM:` lines.
 
 The final forecast is `outputs/forecast_fy25_fy36/` (`annual_totals.csv`,
@@ -430,8 +429,10 @@ or `D/MM/YYYY`; both must be given together):
   that segment's capacity and takes precedence over vintage.
 - A scenario without these settings behaves as before.
 
-A third tier, `ramp_up_future` with `ramp_up_future_from`, works the same way and takes
-precedence over `ramp_up_new` for capacity first loaded on or after its date. Order:
+A third tier, `ramp_up_future_years` (a straight line, 0% at the start and 100% exactly N
+years later; or `ramp_up_future`, an operating-year-average list like the others) with
+`ramp_up_future_from`, takes precedence over `ramp_up_new` for capacity first loaded on or
+after its date. Order:
 segment ramp, then future, then newer, then `ramp_up`.
 
 `ramp_speed_schedule` (a list of `[date, pace]`) with `ramp_speed_capacity_before` (a
@@ -460,8 +461,11 @@ the plain ramps to Q3 2025 and then accelerated (+47% year on year to 709 MW in 
 model 710). The cut-off follows Oxford's 2025 Rapid AI sensitivity.
 
 **Scenarios, from the first unmetered month:**
-- `ramp_up_future` 7 / 6 / 5 years for capacity first loaded from 1 Jul 2026 (Oxford's
-  median 6, 20% slower in Slower Growth and faster in Accelerated Transition).
+- `ramp_up_future_years` 7.5 / 6 / 4.5 years for capacity first loaded from 1 Jul 2026 (user-set
+  4 Dec 2026): a straight line from 0% at the start to 100% exactly N years later (k/N after k
+  years). Oxford's median is 6 years; Oxford is a reference, not a target.
+- `status_timing_years` for undated projects: Construction 2 / 1.5 / 1 and Development
+  4 / 2.5 / 2 years from the snapshot (low / medium / high).
 - Fill pace from 1 Oct 2026, capacity already loaded: 0.5 / 2.2 / 3.3. Medium keeps the
   observed pace; low (our own value) assumes AI fit-outs slow; high is 1.5x medium
   (Oxford: existing facilities ramp faster in Accelerated Transition).

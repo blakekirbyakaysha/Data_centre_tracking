@@ -16,8 +16,9 @@ Ranked within each section by likely effect on FY27-29.
 | I010 | MEL01C: modelled first load 1 Jan 2027 rests on a year-only tracker. Recheck; if no opening, propose Building C mid-2027 | Jan 2027 |
 | I005 | Results season (NEXTDC, Macquarie Technology, Goodman): agent pass on M2, M3, S3, S4, IC3 timing | Feb 2027 |
 | I011 | CDC Marsden Park: open the NSW portal amendment documents (two 144 MW buildings? DA-26-00662 lifts MP1 5 -> 12.5 MW) and propose stage MW | next pass |
-| I009 | Draft review notes for Apollo, SYD01 (Huntingwood), Project Duke | next pass |
-| I006 | Watch: low FY30 10.74 vs ESOO Slower Growth 10.51. Any change that lowers demand can breach the "not below Oxford" steer | every change |
+| I012 | Apollo: Certified Strategic says lodged March 2025 (our override 26 Jul 2024); read the consent for the 135 MW cap and staging (C-01, C-03) | next pass |
+| I013 | Project Duke: portal says 90 MVA, our 120 MW is from urbandigest; read the determination and EIS attachments (C-05) | next pass |
+| I006 | CLOSED 4 Dec 2026: the "not below Oxford" steer is retired (user: Oxford was a calibration step, not a target). FY30 is now below ESOO in all three scenarios by design; keep reporting the gap | closed |
 | I008 | Supernode: blank DA approval date in the snapshot (evidence age only) | low |
 | I007 | Many VIC / NEXTDC projects have no network service provider in Renewmap (no model effect) | low |
 
@@ -45,6 +46,28 @@ contact (B-15).
 120-200), 171 Leakes Rd 120 (sized from site area), all facility load. PAC1 Leakes Road
 (114-146 Leakes Rd) has no MW at all (possibly 2 x 40 MW, unverified).
 
+**Added 4 Dec 2026:**
+- **AirTrunk MEL3** (Mickleham) 1,800 MW facility, from an internal source (980 MVA
+  initial, 1,200 MVA, 1,800 MVA ultimate). Size-based
+  cross-check ~1,700 MW (935,730 m2 GFA x 1.85 MW per 1,000 m2, PGIM Truganina). Open: seven
+  equal planned phases, Jan 2030 then every 18 months (sequential "over about 10 years"); the
+  building split and dates are ours, and dated phases do not move by scenario. The internal
+  source may give stage timing: check it.
+- **Microsoft Cawley Road (size-based estimates, user request; facility load, basis
+  unpublished; replace when a figure appears):** MEL04 20 MW (6,600 m2 GFA, operating Feb 2025); MEL05 48 MW
+  (Building Two, first load Nov 2026); MEL06 48 MW, maturity set to `progressing`. MEL05 and
+  MEL06 have no GFA: remaining ~10.75 ha of the 13 ha parcel at ~9 MW/ha, split equally.
+  Open: MEL06 may be a Renewmap duplicate of MEL05 (Microsoft describes two buildings; same
+  permit PA220411; ask Renewmap); one recruiter page places MEL05 at 385-397 Francis St,
+  Brooklyn instead (unconfirmed). Third-party programme figure "324MW ... across MEL04, MEL05
+  and MEL11" (Nomad SPS) is a cross-check only.
+- **Yallourn Data Centres 1 and 2:** basis now IT load (internal source:
+  1,000 MW IT per site). Still `early`, no timing.
+- **Julius Avenue:** internal source says 170 MW peak IT (12 halls, six storeys, ~A$2bn); kept at
+  the approved 120 MW facility (user, 4 Dec). Watch for a modification lifting the power cap.
+- MEL04 sits inside the metered period: QED Q3 2026 fit moved from 710 to 715-717 MW (AEMO
+  709). Acceptable; recheck at I004.
+
 **Possibly missing or double-counted projects:**
 - Goodman "MEL02 Building A", Truganina (~180 MVA, FID Oct 2026, commissioning Jun 2029): not
   STACK's MEL02 and not in Renewmap; may be a missing project.
@@ -57,7 +80,9 @@ contact (B-15).
   Campus Two = P569/2023); BK2/BK3 MW and BK3 timing not found; split is a judgement.
 
 **Operating fleet (lower impact):**
-- 32 operating sites with no MW (listed in the override review list).
+- 31 operating sites with no MW (listed in the override review list; MEL04 and MEL05 sized
+  4 Dec 2026). Other Microsoft VIC rows still have none: Woods Road, Garden Drive MEL07,
+  "Australia Southeast-Victoria".
 - 265 MW of small sites with an inferred IT basis: spot-check the largest (AWS Syd5 16, NEXTDC
   M1 15, MEL10 11.5, DCI SYD01 11 MW).
 - DCI SYD01 still has the 1900 placeholder date (DA for extension Sep 2019; Baxtel 2010).
@@ -83,6 +108,8 @@ contact (B-15).
   and 2.5 would be better supported (FY36 effect under 1 TWh).
 - **ESOO QLD** looks low because it seems to miss existing QLD sites (our FY26 QLD 0.28 vs 0.08).
   Explain; do not tune (user steer).
+- **Maturity probabilities in `assumptions.json` differ from HANDOFF register A9** (4 Dec 2026): the working tree has medium progressing 0.15 / early 0.05 / stalled 0.01 and high 0.35 / 0.20 / 0.10 / 0.02, uncommitted and not yet recorded or justified. They put medium FY36 at 39.66 TWh (Step Change 33.69; no longer a target). Confirm or revert, then update A9 and EVIDENCE.md.
+- **Two ramp conventions:** future capacity uses a straight line (0% at start, 100% at N years); older and newer capacity use operating-year-average lists (start above zero, 100% at N - 0.5 years), fitted to AEMO metering. A like-for-like comparison of N across them needs care; unifying them would need a QED refit.
 - **Snapshot history** starts with our first local snapshot; a project absent from an export is
   not a confirmed cancellation.
 

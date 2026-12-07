@@ -150,7 +150,8 @@ def sensitivities(base):
 
     def ramp_future(years):
         def apply(s):
-            s["ramp_up_future"] = linear_ramp(years)
+            s.pop("ramp_up_future", None)
+            s["ramp_up_future_years"] = years
         return apply
 
     def pace(index, value):
@@ -199,7 +200,7 @@ def sensitivities(base):
         ("Ramp-up", f"Newer capacity (FY23-26) {len(medium['ramp_up_new'])} years (base)",
          "Newer ramp 5 / 7 years (FY23-26 capacity)",
          ramp_new(5), ramp_new(7)),
-        ("Ramp-up", f"Future capacity (from FY27) {len(medium.get('ramp_up_future') or medium['ramp_up_new'])} years (base)",
+        ("Ramp-up", f"Future capacity (from FY27) {medium.get('ramp_up_future_years') or len(medium['ramp_up_new']):g} years (base)",
          "Future ramp 5 / 7 years (Oxford mean 7.1)",
          ramp_future(5), ramp_future(7)),
         ("Ramp-up", f"Metered fill pace {medium['ramp_speed_schedule'][0][1]} from Oct 2025 (base)",

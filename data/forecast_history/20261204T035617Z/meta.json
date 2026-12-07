@@ -1,0 +1,16 @@
+{
+  "id": "20261204T035617Z",
+  "generated": "2026-12-04T03:56:17Z",
+  "local_date": "2026-12-04",
+  "as_of": "2026-12-02",
+  "snapshot": "data/renewmap/snapshots/20261202T223120917703Z.json",
+  "label": "Intermediate, superseded by 20261204T035758Z (MEL3 at 1,700 MW size-based estimate)",
+  "commit": "480a8d6",
+  "inputs_uncommitted": true,
+  "inputs": {
+    "data/assumptions.json": "0a6e79d5d0307c3b41f397acbef1dbf18151186bf36439aff514afe45beb26d1",
+    "data/capacity_phases.csv": "4c676c1946f18417243713e3159cfa754c3a49194ae6f11ad9848ca3e7b5448b",
+    "data/manual_overrides.csv": "6c27fbb49637158cf1c352e5ba1960bd38a14ba7ab240912635839e925521c2b"
+  },
+  "content_hash": "dd5de596a4e2081f57876fa4bd2f0c137354bd4debc59c1ba01bd912005dd4ab"
+}

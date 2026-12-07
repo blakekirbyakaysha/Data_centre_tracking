@@ -1,0 +1,16 @@
+{
+  "id": "20261204T035758Z",
+  "generated": "2026-12-04T03:57:58Z",
+  "local_date": "2026-12-04",
+  "as_of": "2026-12-02",
+  "snapshot": "data/renewmap/snapshots/20261202T223120917703Z.json",
+  "label": "MEL3 1,800 MW (internal source) + Microsoft Cawley Road MEL04/05/06 size-based estimates",
+  "commit": "480a8d6",
+  "inputs_uncommitted": true,
+  "inputs": {
+    "data/assumptions.json": "0a6e79d5d0307c3b41f397acbef1dbf18151186bf36439aff514afe45beb26d1",
+    "data/capacity_phases.csv": "3036416af9def2978a03d2bff2efa184d56f0a5297de5cef0a78bdb90834711c",
+    "data/manual_overrides.csv": "71ab5791d7c7bff081b3c90346d76f015526c6de75e6303f39828bb087a73d36"
+  },
+  "content_hash": "20f408526463acaaff969b3c363a819b530cf45a0c788950746f43f2c9aefa74"
+}

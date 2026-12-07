@@ -7,6 +7,8 @@ the evidence behind each calibration is in `EVIDENCE.md`; how to run each script
 
 ## START HERE (next session)
 
+**Latest change (4 Dec 2026, user-set):** (1) future-capacity ramp is now a straight line, `ramp_up_future_years` 7.5 / 6 / 4.5 (low / medium / high; first set 8 / 6.5 / 5, changed the same day by the user): 0% at the start date rising evenly by month to 100% exactly N years later (k/N after k years); new `LinearRamp` in `renewmap_forecast.py`, the older and newer ramps are unchanged (they are fitted to metering). (2) Medium timing: Development 2 -> 2.5 years, undated Construction 1 -> 1.5 years from the snapshot (high stays 2 / 1, low stays 4 / 2) to separate medium from high. (3) **Oxford is a benchmark, no longer a target** (section 7). QED fit unchanged; 108 tests pass. `outputs/scenario_assumptions.xlsx` was open in Excel and not refreshed: the current one is `outputs/scenario_assumptions_new.xlsx`; rerun `python export_assumptions_workbook.py` once the old one is closed.
+
 **State.** Branch `monthly-engine-and-scenario-restructure`, pushed to GitHub, not yet
 merged to `main` (a fast-forward: `main` has not moved). Docs consolidated 4 Dec 2026 into
 `README.md`, this file, `KNOWN_ISSUES.md` and `EVIDENCE.md`. Do not commit unprompted. 106
@@ -18,7 +20,7 @@ the task at hand (below). Sections 3-5 explain the model; section 8 the benchmar
 **Quick health check:**
 ```powershell
 python regenerate_all.py      # tests, forecast, charts, drivers, workbook, QED fit, review list
-python check_qed.py           # alone: Q3 2026 NSW+VIC model 710 vs AEMO 709 MW
+python check_qed.py           # alone: Q3 2026 NSW+VIC model 714 (medium) vs AEMO 709 MW
 ```
 
 **Project skills (`.claude/skills/`) for the recurring, judgement-heavy work:**
@@ -46,7 +48,9 @@ You / Claude), `data/review_notes.csv` (per-project evidence summary and next ch
 
 **Open items:** all in `KNOWN_ISSUES.md` (section 1 = scheduled and review follow-ups,
 mirrored from `data/review_issues.csv`). Next due: AEMO QED Q4 2026 (late Jan 2027; I004) ->
-`benchmark-update` then `quarterly-review`.
+`benchmark-update` then `quarterly-review`. Cycle C (4 Dec, Apollo, SYD01 Huntingwood, Project
+Duke; proposals C-01 to C-06): no dated evidence for any, status defaults kept, review notes
+written, no model change; one optional user item (C-01, Apollo 130 -> 135 MW, negligible).
 
 **Quarterly review cycle (agreed 4 Dec):** regenerate -> `build_near_term_review.py` -> agent
 first pass on the top ~10 by FY27-29 exposure (research only; proposals with URL + verbatim
@@ -57,7 +61,7 @@ dates; the agent's value is verification and surfacing judgement calls. Details:
 
 **User steers worth remembering:** FY27-FY29 are the priority years and should be defensible
 against AEMO metering and Oxford; near term we aim to beat ESOO on timing (metering to Sep
-2026, physical milestones, quarterly updates), from FY30 stay anchored to Oxford; do not tune
+2026, physical milestones, quarterly updates), Oxford / ESOO are reference benchmarks, not targets (user, 4 Dec); do not tune
 QLD / SA / TAS to ESOO; the existing-fleet fill pace is an accepted method; say plainly when
 a lever is our own; never print the API key; the user often has files open in Excel (never
 kill Excel; copy rather than move locked files). Full list: section 7.
@@ -88,15 +92,17 @@ kill Excel; copy rather than move locked files). Full list: section 7.
 
 | | FY25 | FY26 | FY27 | FY28 | FY29 | FY30 | FY36 |
 |---|---|---|---|---|---|---|---|
-| Low | 4.12 | 5.22 | 7.07 | 7.75 | 8.98 | 10.74 | 24.73 |
+| Low | 4.12 | 5.25 | 7.10 | 7.76 | 8.65 | 10.25 | 24.68 |
 | ESOO 2026 Slower Growth | | 5.03 | 6.39 | 7.93 | 9.35 | 10.51 | 15.14 |
-| Medium | 4.12 | 5.22 | 7.50 | 10.21 | 13.04 | 16.25 | 35.95 |
+| Medium | 4.12 | 5.25 | 7.49 | 9.76 | 12.05 | 14.56 | 39.66 |
 | ESOO 2026 Step Change | | 5.03 | 7.74 | 10.13 | 12.80 | 15.45 | 33.69 |
-| High | 4.12 | 5.22 | 8.21 | 12.57 | 16.15 | 22.22 | 53.77 |
+| High | 4.12 | 5.25 | 7.90 | 11.73 | 15.18 | 20.69 | 59.18 |
 | ESOO 2026 Accelerated Transition | | 5.03 | 8.77 | 12.30 | 16.36 | 20.07 | 52.45 |
 | Metered (AEMO, via Oxford) | 3.9 | 5.0 | | | | | |
 
-ESOO 2026 data centre series = Oxford Economics' 2026 forecast. FY26 5.22 vs 5.03 is mostly
+Figures above regenerated 4 Dec 2026 after the straight-line future ramp (7.5 / 6 / 4.5 yrs) and the medium timing change (Development 2.5, Construction 1.5 yrs), on top of the uncommitted `maturity_probability` edits in `assumptions.json` (medium progressing 0.15, early 0.05, stalled 0.01; high 0.35 / 0.20 / 0.10 / 0.02), which are higher than register row A9 below. Against ESOO 2026, FY30 is below Slower Growth (low 10.25 vs 10.51) and Step Change (medium 14.56 vs 15.45) but above Accelerated Transition (high 20.69 vs 20.07); the gap is reported, Oxford is no longer a target.
+
+ESOO 2026 data centre series = Oxford Economics' 2026 forecast. FY26 5.25 vs 5.03 is mostly
 our QLD (0.28 vs ESOO 0.08; ESOO appears to miss existing QLD sites).
 
 AEMO QED fit, NSW+VIC average MW (all scenarios identical to Sep 2026, bar up to 2 MW):
@@ -104,7 +110,7 @@ AEMO QED fit, NSW+VIC average MW (all scenarios identical to Sep 2026, bar up to
 | | Q1'25 | Q2'25 | Q3'25 | Q1'26 | Q2'26 | Q3'26 |
 |---|---|---|---|---|---|---|
 | AEMO QED actual | 433 | 438 | 482 | 585 | 655 | 709 |
-| Model | 438 | 457 | 476 | 575 | 644 | 710 |
+| Model (medium) | 439 | 459 | 478 | 579 | 648 | 714 |
 
 QED sources: `https://www.aemo.com.au/-/media/files/major-publications/qed/2026/qed-q1-2026.pdf`
 (q2, q3 likewise). Q1 2026 NSW 398 / VIC 187; Q2 451 / 204; Q3 484 / 225. 2025 quarters are
@@ -136,7 +142,7 @@ load is used as is; unknown basis is treated as facility load. Utilisation is
 `utilization_new` for capacity commissioned from 1 Jul 2026, else `utilization`. The
 ramp share starts from the commissioning month (phase date, override date, or the status
 timing assumption plus maturity delay, with any DA-derived date as a floor) and follows
-the ramp list as operating-year averages: (t + 0.5) / N for a linear N-year ramp. Probability depends on
+the ramp: older and newer capacity follow a list of operating-year averages ((t + 0.5) / N for a linear N-year list), future capacity (first loaded from 1 Jul 2026) a straight line, t / N, reaching 100% exactly N years after the start. Probability depends on
 status (Operating / Commissioning / Construction) or, for Development, on the maturity
 rating (manual override, else from DA status).
 
@@ -156,14 +162,14 @@ use it for direction and rough size only, and take current figures from
 | A2 | PUE = rated facility MW / IT MW (IT-load capacity only) | 1.35 all | `pue` | Planning documents: 1.21-1.45, median 1.39 (EVIDENCE.md section 4). Not a scenario driver. Old low 1.5 / high 1.25 ran against the scenarios | 1.25 / 1.45: FY36 33.9 / 36.3 | Metered FY25/26 |
 | A3 | Ramp, older capacity (before cut-off, and undated Operating) | 8 yrs all | `ramp_up` | Refit with utilisation fixed at 0.50 under the monthly engine: FY25 4.12 / FY26 4.97 (metered 3.9 / 5.0) | 7 / 9 yrs: FY26 5.13 / 4.79 | Metered FY25/26 |
 | A4 | Ramp, newer capacity (first loaded 1 Jul 2022 to 30 Jun 2026) | 6 yrs all | `ramp_up_new` | Oxford 2026 **median** 6 yrs (mean 7.1). Same in every scenario: in metering to Sep 2026 | see workbook | Metered (QED) |
-| A4b | Ramp, future capacity (first loaded from 1 Jul 2026) | 7 / 6 / 5 yrs | `ramp_up_future`, `ramp_up_future_from` | Oxford median 6 yrs, ±20% by scenario | 5 / 7 yrs: FY30 17.35 / 15.13, FY36 36.30 / 34.91 | |
+| A4b | Ramp, future capacity (first loaded from 1 Jul 2026), **straight line** | 7.5 / 6 / 4.5 yrs | `ramp_up_future_years`, `ramp_up_future_from` | User-set 4 Dec 2026 (was 7 / 6 / 5 as operating-year-average lists: Oxford median 6 yrs, ±20%). Share = months since start / (12 x N): 0% at the start, k/N after k years, 100% at N years. Our own definition; the older and newer ramps (A3, A4) stay as operating-year-average lists fitted to metering. Versus the earlier operating-year-average lists (7 / 6 / 5), FY30: low -0.67, medium -2.08 (with the medium timing change), high -2.43 | |
 | A4c | Fill pace, metered period (capacity first loaded before 1 Jul 2026) | 2.2 from 1 Oct 2025, all | `ramp_speed_schedule[0]`, `ramp_speed_capacity_before` | Fitted to AEMO QED actual NSW+VIC load Q1 2025 - Q3 2026 (709 MW, model 710) | 2.4 / 2.0: FY26 5.26 / 5.18; FY30, FY36 unchanged | Metered (QED) |
 | A4d | Fill pace from 1 Oct 2026 (same capacity) | 0.5 / 2.2 / 3.3 | `ramp_speed_schedule[1]` | Medium: observed pace continues. Low our own (AI fit-outs slow; Oxford 'slower utilisation growth'). High 1.5x (Oxford: existing ramps faster in AT) | 3.3 / 0.5: FY30 16.06 / 14.80; FY36 unchanged | |
 | A7b | Construction timing (dated phases from 1 Oct 2026) | +12 / 0 / -6 months | `construction_shift_months`, `construction_shift_from` | Stand-in for Oxford's scenario allocation of whole projects and network-supplied start dates. 1.4 GW of phases dated in FY28 | -6 / +12 months: FY30 16.89 / 14.35; FY36 unchanged | |
 | A5 | Newer-ramp cut-off date | 1 Jul 2022 (all) | `ramp_up_new_from` | Oxford 2025 Rapid AI convention | 2020: 5.20 / 15.15 / 35.91; 2025: 4.42 / 14.38 / 35.91 (pre-restructure) | Metered |
 | A6 | Construction probability | 0.90 / 0.95 / 1.0 | `status_probability.Construction` | Planning assumption; Oxford gives no construction-stage figure in text | 80%: 4.93 / 14.32 / 34.14; 100%: 4.93 / 15.40 / 36.51 | |
-| A7 | Construction timing (undated) | 2 / 1 / 1 yrs | `status_timing_years.Construction` | Planning assumption; most big campuses now have dated phases | 0 yrs: FY30 15.85; 2 yrs: FY30 14.35; FY36 unchanged | |
-| A8 | Development timing (first load, years after snapshot, before maturity delay) | 4 / 2 / 2 yrs (later session: high 3 -> 2 to reach Accelerated FY30; medium 3 -> 2 with re-graded probabilities to reach Step Change FY30) | `status_timing_years.Development` | Audit: campuses under way take 2-3 yrs from construction start to first hall. User rejected 5-6 yrs as not credible | 1 yr earlier: 4.93 / 15.96 / 36.67; 1 yr later: 4.93 / 14.84 / 34.08 | |
+| A7 | Construction timing (undated) | 2 / 1.5 / 1 yrs | `status_timing_years.Construction` | Planning assumption; most big campuses now have dated phases. Medium 1 -> 1.5 on 4 Dec 2026 (user) to separate medium from high | 0 yrs: FY30 15.85; 2 yrs: FY30 14.35; FY36 unchanged (earlier vintage) | |
+| A8 | Development timing (first load, years after snapshot, before maturity delay) | 4 / 2.5 / 2 yrs (4 Dec 2026: medium 2 -> 2.5 on user instruction to separate medium from high; earlier session: high 3 -> 2 to reach Accelerated FY30; medium 3 -> 2 with re-graded probabilities to reach Step Change FY30) | `status_timing_years.Development` | Audit: campuses under way take 2-3 yrs from construction start to first hall. User rejected 5-6 yrs as not credible | 1 yr earlier: 4.93 / 15.96 / 36.67; 1 yr later: 4.93 / 14.84 / 34.08 | |
 | A9 | Maturity probability (advanced / progressing / early / stalled) | L 0.15 / 0.072 / 0.03 / 0; M 0.28 / 0.10 / 0.04 / 0.012 (re-graded later session: advanced = Oxford median 28%); H 0.30 / 0.18 / 0.09 / 0.018 | `maturity_probability` | x0.6 of the earlier set, calibrated so medium FY36 sits just above Step Change. Argued by MW-weighted realisation (Oxford Step Change implies about 5.8 GW of new rated capacity at full load by FY36), not Oxford's 28% count median | x0.5: 4.93 / 14.91 / 28.77; x1.5: 4.93 / 15.35 / 43.06 | FY36 steer |
 | A10 | Maturity delay (advanced / progressing / early / stalled) | 0 / 1 / 2 / 3 yrs, except early: low 3 / medium 2 / high 1 | `maturity_delay_years` | Our own stand-in for NSP start dates. `early` (DA not lodged) also carries policy risk: tighter approvals in low, fast-tracking in high (user: intervention most likely hits unlodged DAs) | none: FY36 36.7; +1 each: 33.0 | |
 | A11 | DA status to maturity | Approved advanced, Assessment progressing, Not Submitted early, Not Approved / Withdrawn stalled | `da_status_maturity` | Judgement; overridden per project by `maturity` in overrides | | |
@@ -200,6 +206,16 @@ an applied override). Both are now listed in full in `outputs/scenario_assumptio
   743.5 MW IT, is pre-lodgement and in community engagement (user, 3 Dec): planned phase rated
   `early`, 342 MW facility (239.5 MW IT x 1.43, the approved SSD's ratio); project total
   1,072 MW facility.
+- **Added 4 Dec 2026 (no MW in Renewmap):** AirTrunk MEL3 1,800 MW facility from an internal
+  source (980 MVA initial, 1,200, 1,800 MVA ultimate), seven equal planned
+  phases Jan 2030 to Jan 2039 (split and dates ours). Microsoft Cawley Road sized from floor and
+  land area at the user's request: MEL04 20 MW (operating Feb 2025), MEL05 48 MW (Nov 2026),
+  MEL06 48 MW (`progressing`; may duplicate MEL05). Medium effect: FY27 +0.07, FY30 +0.22,
+  FY36 +0.64 TWh; QED Q3 2026 710 -> 716 MW. Details in `KNOWN_ISSUES.md` section 2.
+- **Yallourn Data Centres 1 and 2 (YESP):** basis changed to IT load, 1,000 MW IT per site
+  (internal source), so 1,350 MW facility each; still `early`. FY36
+  +0.03 / +0.12 / +0.33 TWh. **Julius Avenue:** an internal source gives 170 MW peak IT; user
+  (4 Dec) kept 120 MW facility (approved DA cap; 170 matches the pre-reduction 169 MW).
 - **Other project data:** user is content to leave the remaining items until review or the
   next Renewmap update.
 - **Southgate:** "Southgate" is ambiguous (Firmus uses it for Launceston, George Town,
@@ -240,13 +256,10 @@ short:
 - **Metered fit (primary):** AEMO QED quarterly NSW+VIC actual load to Q3 2026 (table in
   section 2; rerun `python check_qed.py`); all scenarios identical through Sep 2026
   except up to 2 MW from capacity first loaded Jul-Sep 2026. Annual: FY25 4.12 vs metered 3.9 (2025 quarters fit; difference
-  is mainly our larger QLD), FY26 5.22 vs ESOO 5.03 (QLD 0.28 vs 0.08). Moving A1-A5 or A4c
+  is mainly our larger QLD), FY26 5.25 vs ESOO 5.03 (QLD 0.28 vs 0.08). Moving A1-A5 or A4c
   breaks the fit unless refitted to QED. A1, A2 and A3 are flat across scenarios.
-- **FY30:** the steer is "not below Oxford in any scenario". Now low 10.74 vs 10.51 (little headroom:
-  issue I006), medium 16.25 vs 15.45, high 22.22 vs 20.07.
-- **FY36:** medium near, but above, Step Change 33.69 (now 35.95, +6.7%: accepted as the cost
-  of matching FY30). Low and high were
-  moved in step with medium to keep the ordering; the user has not set targets for them.
+- **Oxford is a benchmark, not a target (user, 4 Dec 2026):** "we are no longer fixated on Oxford's projections, it was just a calibration step to begin with". The old steers "FY30 not below Oxford in any scenario" and "medium FY36 near but above Step Change" are retired. Now FY30 low 10.25 / medium 14.56 / high 20.69 vs ESOO 10.51 / 15.45 / 20.07; FY36 medium 39.66 vs Step Change 33.69. Still report the gap to ESOO after each change. The metered fit (AEMO QED) remains the primary constraint.
+- **FY36:** no target now (see above). Low and high keep the ordering low < medium < high; the user has not set targets for them.
 - **Ordering** low < medium < high in every year.
 - **Structure:** prefer Oxford-consistent mechanisms (probability x rated MW x ramp x mature
   load; one start date and a ramp per project). Every lever must be defensible to the user's
@@ -262,7 +275,7 @@ short:
   Tasmania submission 85% of 444 MW contracted; EIS greenhouse chapters assume 100%.
 - **FY27-FY29 are the priority years**, defensible against AEMO metering and Oxford; growth
   should come mainly from Operating, Commissioning and late-stage Construction. Near term we
-  aim to beat ESOO on timing; from FY30 stay anchored to Oxford. FY27 scenario spread: explain
+  aim to beat ESOO on timing. FY27 scenario spread: explain
   it (section 2), do not tune it.
 - The existing-fleet fill pace (`ramp_speed_schedule`) is an approved, QED-fitted method;
   never describe it as rejected.

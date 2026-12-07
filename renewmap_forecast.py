@@ -298,7 +298,7 @@ def validate_scenario(name: str, scenario: dict) -> dict:
         "ramp_up_by_segment": {},
         "ramp_up_new": None,
         "ramp_up_new_from": None,
-        "ramp_up_future": None,
+        "ramp_up_future": None,  # list, or LinearRamp when ramp_up_future_years is given
         "ramp_up_future_from": None,
         "ramp_speed_schedule": [],
         "ramp_speed_capacity_before": None,
@@ -417,18 +417,30 @@ def validate_scenario(name: str, scenario: dict) -> dict:
                 f"{name}.ramp_up_new_from must be a YYYY-MM-DD or D/MM/YYYY date"
             ) from exc
     ramp_up_future = scenario.get("ramp_up_future")
+    future_years = scenario.get("ramp_up_future_years")
     future_from = scenario.get("ramp_up_future_from")
-    if (ramp_up_future is None) != (future_from is None):
+    if ramp_up_future is not None and future_years is not None:
         raise ValueError(
-            f"{name}.ramp_up_future and {name}.ramp_up_future_from must be given together"
+            f"{name}: give ramp_up_future or ramp_up_future_years, not both"
         )
-    if ramp_up_future is not None:
+    if (ramp_up_future is None and future_years is None) != (future_from is None):
+        raise ValueError(
+            f"{name}.ramp_up_future (or ramp_up_future_years) and "
+            f"{name}.ramp_up_future_from must be given together"
+        )
+    if future_years is not None:
+        if (not isinstance(future_years, (int, float)) or isinstance(future_years, bool)
+                or not math.isfinite(future_years) or future_years <= 0):
+            raise ValueError(f"{name}.ramp_up_future_years must be a number above 0")
+        validated["ramp_up_future"] = LinearRamp(float(future_years))
+    elif ramp_up_future is not None:
         if not isinstance(ramp_up_future, list) or not ramp_up_future:
             raise ValueError(f"{name}.ramp_up_future must be a non-empty list")
         validated["ramp_up_future"] = [
             fraction(value, f"{name}.ramp_up_future[{index}]")
             for index, value in enumerate(ramp_up_future)
         ]
+    if future_from is not None:
         try:
             validated["ramp_up_future_from"] = parse_override_date(str(future_from))
         except ValueError as exc:
@@ -670,8 +682,25 @@ def month_hours(month: date) -> float:
     return (following - date(month.year, month.month, 1)).days * 24.0
 
 
-def ramp_share(ramp_up: list[float], years: float) -> float:
+class LinearRamp:
+    """Straight-line ramp: 0% at the start date, 100% exactly ``years`` later.
+
+    The share rises evenly month by month, so after k of N years it is k / N
+    (25% / 50% / 75% / 100% at the end of years 1-4 of a 4-year ramp). Unlike
+    the list ramps below, whose entries are operating-year averages.
+    """
+
+    def __init__(self, years: float):
+        self.years = years
+
+    def share(self, years: float) -> float:
+        return 0.0 if years < 0 else min(1.0, years / self.years)
+
+
+def ramp_share(ramp_up: "list[float] | LinearRamp", years: float) -> float:
     """Share of mature load ``years`` after the ramp starts.
+
+    A ``LinearRamp`` is a straight line (see that class). For a list:
 
     ``ramp_up[i]`` is the average share over operating year i + 1, as in an
     annual model (Oxford Economics applies its ramps by year). Monthly, the
@@ -682,6 +711,8 @@ def ramp_share(ramp_up: list[float], years: float) -> float:
     average exactly their listed share, mature load is reached N - 0.5 years
     in, and year N averages 1 - 1/(8N) because the share caps there.
     """
+    if isinstance(ramp_up, LinearRamp):
+        return ramp_up.share(years)
     if years < 0:
         return 0.0
     if years >= len(ramp_up) - 0.5:

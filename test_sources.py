@@ -1200,6 +1200,40 @@ class FutureRampAndSpeedTests(unittest.TestCase):
         from datetime import date
         self.assertEqual([(date(2026, 7, 1), 1.2)], validated["ramp_speed_schedule"])
 
+    def test_straight_line_future_ramp(self):
+        """ramp_up_future_years: 0% at the start, k / N after k of N years, 100% at N."""
+        ramp = renewmap_forecast.LinearRamp(4)
+        for years, share in ((-0.1, 0.0), (0.0, 0.0), (1.0, 0.25), (2.0, 0.5),
+                             (3.0, 0.75), (4.0, 1.0), (9.0, 1.0)):
+            self.assertAlmostEqual(share, renewmap_forecast.ramp_share(ramp, years), msg=years)
+        scenario = {k: v for k, v in self.SCENARIO.items() if k != "ramp_up_future"}
+        scenario["ramp_up_future_years"] = 4
+        # Phase starts Jan 2027; Dec 2027 is month 11, mid-month 11.5 / 12 years in.
+        months = self.monthly("2027-01-01", scenario, years=(2027, 2032))
+        self.assertAlmostEqual(100 * (0.5 / 12) / 4, months["2027-01"], places=6)
+        self.assertAlmostEqual(100 * (11.5 / 12) / 4, months["2027-12"], places=6)
+        self.assertAlmostEqual(100 * (12.5 / 12) / 4, months["2028-01"], places=6)
+        self.assertAlmostEqual(100.0, months["2031-01"], places=6)
+        # Capacity before the future date still uses the newer ramp.
+        before = self.monthly("2023-01-01", scenario, years=(2028, 2028))
+        self.assertAlmostEqual(
+            100 * renewmap_forecast.ramp_share(self.NEW, (60 + 0.5) / 12),
+            before["2028-01"], places=5)
+
+    def test_straight_line_ramp_validation(self):
+        def scenario(**changes):
+            base = {k: v for k, v in self.SCENARIO.items() if k != "ramp_up_future"}
+            return {**base, "ramp_up_future_years": 6.5, **changes}
+        validated = renewmap_forecast.validate_scenario("s", scenario())
+        self.assertEqual(6.5, validated["ramp_up_future"].years)
+        with self.assertRaisesRegex(ValueError, "not both"):
+            renewmap_forecast.validate_scenario("s", scenario(ramp_up_future=[1.0]))
+        with self.assertRaisesRegex(ValueError, "given together"):
+            renewmap_forecast.validate_scenario("s", scenario(ramp_up_future_from=None))
+        for bad in (0, -2, True, float("inf"), "6"):
+            with self.assertRaisesRegex(ValueError, "above 0", msg=repr(bad)):
+                renewmap_forecast.validate_scenario("s", scenario(ramp_up_future_years=bad))
+
     def test_scenario_without_the_new_keys_is_unchanged(self):
         scenario = {k: v for k, v in self.SCENARIO.items()
                     if k not in ("ramp_up_future", "ramp_up_future_from")}
