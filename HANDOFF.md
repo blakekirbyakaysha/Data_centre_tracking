@@ -28,11 +28,11 @@ the evidence behind each calibration is in `EVIDENCE.md`; how to run each script
   from the snapshot (high stays 2 / 1, low 4 / 2) to separate medium from high. (3) **Oxford is
   a benchmark, no longer a target** (section 7).
 
-**State.** Branch `monthly-engine-and-scenario-restructure`, pushed to GitHub, is the release
-candidate for `main` (a fast-forward: `main` has not moved since `cd4893b`). Docs were
-consolidated 4 Dec 2026 into `README.md`, this file, `KNOWN_ISSUES.md` and `EVIDENCE.md`; the
-7 Dec 2026 tidy-up corrected stale counts and statements in all four. 111 tests pass;
-`outputs/` is git-ignored and was regenerated 7 Dec. Do not commit unprompted.
+**State.** Everything is on `main` and pushed (the restructure branch was merged by PR #1 on
+7 Dec 2026, then deleted). Docs were consolidated 4 Dec 2026 into `README.md`, this file,
+`KNOWN_ISSUES.md` and `EVIDENCE.md`; the 7 Dec 2026 tidy-up corrected stale counts and
+statements in all four. 111 tests pass; `outputs/` is git-ignored and was regenerated 7 Dec.
+Do not commit unprompted.
 
 **Read in this order:** this section, section 7 (constraints and steers), then the skill for
 the task at hand (below). Sections 3-5 explain the model; section 8 the benchmarks.

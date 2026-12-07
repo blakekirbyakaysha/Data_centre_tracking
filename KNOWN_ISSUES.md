@@ -136,7 +136,5 @@ contact (B-15).
 
 ## 6. Housekeeping
 
-- After `monthly-engine-and-scenario-restructure` is fast-forwarded into `main` and pushed,
-  delete the branch (local and `origin`).
-- The commit message of `8c3ec76` ("changes") is uninformative; the branch is already pushed,
+- The commit message of `8c3ec76` ("changes") is uninformative; it is already pushed,
   so leave it. The details are in `HANDOFF.md` "Recent changes".
