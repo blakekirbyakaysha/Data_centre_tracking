@@ -42,6 +42,7 @@ OVERRIDE_FIELDS = {
     "da_submission_date": "da_submission_prj",
     "da_approval_date": "da_approval_prj",
     "maturity": "maturity",
+    "segment": "segment",
 }
 CONTEXT_FIELDS = [
     "project_name",
@@ -80,10 +81,15 @@ SOURCE_VALUE_FIELDS = {
     "da_submission_date": ("da_submission_prj",),
     "da_approval_date": ("da_approval_prj",),
     "maturity": ("maturity",),
+    "segment": (),
 }
 # Development-maturity ratings; each maps to a scenario probability
 # (``maturity_probability`` in the assumptions file).
 MATURITY_VALUES = ("advanced", "progressing", "early", "stalled")
+# Market segments; each can carry its own ramp-up (``ramp_up_by_segment`` in the
+# assumptions file). Oxford Economics labels: Hyperscaler, Co-locator and
+# Edge/Telco/Enterprise/Other.
+SEGMENT_VALUES = ("hyperscale", "colocation", "enterprise")
 CAPACITY_BASIS_VALUES = {
     "it load": "IT load",
     "facility load": "Facility load",
@@ -288,6 +294,7 @@ def prepopulated_rows(payload: dict) -> list[dict[str, str]]:
             "da_submission_date": "",
             "da_approval_date": "",
             "maturity": "",
+            "segment": "",
             "notes": "",
         })
     return sorted(rows, key=lambda row: (row["project_name"].casefold(), row["project_id"]))
@@ -423,6 +430,14 @@ def load_overrides(path: Path = OVERRIDES_FILE) -> dict[str, dict]:
                         raise ValueError(
                             f"{path}:{line_number} maturity must be one of: "
                             + ", ".join(MATURITY_VALUES)
+                        )
+                    project_overrides[OVERRIDE_FIELDS[field]] = normalized
+                elif field == "segment":
+                    normalized = value.casefold()
+                    if normalized not in SEGMENT_VALUES:
+                        raise ValueError(
+                            f"{path}:{line_number} segment must be one of: "
+                            + ", ".join(SEGMENT_VALUES)
                         )
                     project_overrides[OVERRIDE_FIELDS[field]] = normalized
                 else:
@@ -640,7 +655,10 @@ def load_capacity_phases(path: Path = PHASES_FILE) -> dict[str, list[dict]]:
     basis (IT or facility) as the project. ``first_operation_date`` accepts
     YYYY-MM-DD or D/MM/YYYY. ``status`` is built, under construction or
     planned; when blank it is built if a date is given, otherwise planned.
-    Built phases need a date. A missing file means no phases.
+    Built phases need a date. Optional ``maturity`` (planned phases only)
+    replaces the project's maturity rating for that phase, e.g. an expansion
+    not yet lodged on a campus whose main DA is approved. A missing file
+    means no phases.
     """
     path = Path(path)
     if not path.exists():
@@ -685,7 +703,15 @@ def load_capacity_phases(path: Path = PHASES_FILE) -> dict[str, list[dict]]:
                 )
             if status == "built" and first_operation is None:
                 raise ValueError(f"{path}:{line_number} built phase needs a first_operation_date")
+            maturity = values.get("maturity", "").casefold() or None
+            if maturity is not None and maturity not in MATURITY_VALUES:
+                raise ValueError(
+                    f"{path}:{line_number} maturity must be one of: {', '.join(MATURITY_VALUES)}"
+                )
+            if maturity is not None and status != "planned":
+                raise ValueError(f"{path}:{line_number} maturity applies to planned phases only")
             phases.setdefault(project_id, []).append({
+                "maturity": maturity,
                 "phase": values.get("phase") or str(len(phases.get(project_id, [])) + 1),
                 "capacity_mw": capacity,
                 "first_operation_date": first_operation,

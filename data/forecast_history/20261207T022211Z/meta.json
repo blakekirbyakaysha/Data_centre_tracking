@@ -1,0 +1,16 @@
+{
+  "id": "20261207T022211Z",
+  "generated": "2026-12-07T02:22:11Z",
+  "local_date": "2026-12-07",
+  "as_of": "2026-12-02",
+  "snapshot": "data/renewmap/snapshots/20261202T223120917703Z.json",
+  "label": "Construction shift floored at the snapshot month (high scenario no longer starts phases before the snapshot)",
+  "commit": "7b9b4b5",
+  "inputs_uncommitted": true,
+  "inputs": {
+    "data/assumptions.json": "d8e1f5fd4a6ce566b3738f3b2e584dd4c34723bada96b1524c179b8ba0ed0ee5",
+    "data/capacity_phases.csv": "aeef2eff7cd8f74ca318574410686a9f2cd90c98ecd6b5a65f58f557fdb1dacb",
+    "data/manual_overrides.csv": "3336fe9af70f40d087542247f439b9b913c2b192917ae8bfd42743869a3c349f"
+  },
+  "content_hash": "a99f45f3f3c253adb11ee8df5e1e31fc4246ea81140c175902cceeb30a79d7db"
+}

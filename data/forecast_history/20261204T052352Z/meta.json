@@ -1,0 +1,16 @@
+{
+  "id": "20261204T052352Z",
+  "generated": "2026-12-04T05:23:52Z",
+  "local_date": "2026-12-04",
+  "as_of": "2026-12-02",
+  "snapshot": "data/renewmap/snapshots/20261202T223120917703Z.json",
+  "label": null,
+  "commit": "480a8d6",
+  "inputs_uncommitted": true,
+  "inputs": {
+    "data/assumptions.json": "5832a6707d20c7307c48cbe93f2d31b07e65daddd69ea1dee395793add1137f0",
+    "data/capacity_phases.csv": "aeef2eff7cd8f74ca318574410686a9f2cd90c98ecd6b5a65f58f557fdb1dacb",
+    "data/manual_overrides.csv": "3336fe9af70f40d087542247f439b9b913c2b192917ae8bfd42743869a3c349f"
+  },
+  "content_hash": "9d4131f1761f2773e6db23b280f9d9d19197fd6048e473b1dd2ff72f56ae4121"
+}
